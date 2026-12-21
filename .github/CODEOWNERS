@@ -1,0 +1,15 @@
+# Maintainer review for collaboration policy and shared teaching boundaries.
+/AGENTS.md @ben6byte
+/CONTRIBUTING.md @ben6byte
+/CLAUDE.md @ben6byte
+/GEMINI.md @ben6byte
+/.cursor/ @ben6byte
+/.github/ @ben6byte
+/.githooks/ @ben6byte
+/.gitignore @ben6byte
+/.gitattributes @ben6byte
+/tools/ @ben6byte
+/docs/team/ @ben6byte
+/prototype/js/domain/ @ben6byte
+/prototype/js/services/ @ben6byte
+/prototype/plugin-host/contract.js @ben6byte

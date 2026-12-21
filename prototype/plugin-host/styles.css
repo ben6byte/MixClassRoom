@@ -1,0 +1,519 @@
+/* 教学插件宿主 — 跟随黑白工作区，独立于主 main 重绘 */
+@import url('./canvas.css');
+
+#plugin-host-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  background: #fafafa;
+  color: #111;
+  font-family: "IBM Plex Sans", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+}
+
+#plugin-host-root.is-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.lab-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid #d0d0d0;
+  background: #fff;
+}
+
+.lab-topbar h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.lab-topbar .lab-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: #555;
+}
+
+.lab-badge {
+  display: inline-block;
+  border: 1px solid #bbb;
+  padding: 0.1rem 0.4rem;
+  border-radius: 2px;
+  background: #f3f3f3;
+}
+
+.lab-badge.warn { border-color: #888; background: #eee; }
+.lab-badge.err { border-color: #444; background: #e8e8e8; }
+.lab-badge.ok { border-color: #666; background: #f7f7f7; }
+
+.lab-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 280px;
+  gap: 0;
+  flex: 1;
+  min-height: 0;
+}
+
+.lab-col {
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem;
+  border-right: 1px solid #ddd;
+  background: #fff;
+}
+
+.lab-col:last-child { border-right: 0; background: #f7f7f7; }
+
+.lab-col h2, .lab-col h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.92rem;
+}
+
+.lab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.lab-shell button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #888;
+  background: #fff;
+  padding: 0.28rem 0.55rem;
+  border-radius: 2px;
+}
+
+.lab-shell button.primary {
+  background: #111;
+  color: #fff;
+  border-color: #111;
+}
+
+.lab-shell button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lab-list button.block {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 0.35rem;
+}
+
+.lab-list button.block.selected {
+  outline: 2px solid #111;
+}
+
+.lab-panel {
+  border: 1px solid #ddd;
+  padding: 0.65rem;
+  margin-bottom: 0.65rem;
+  background: #fff;
+}
+
+.lab-canvas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-height: 140px;
+  border: 1px dashed #bbb;
+  padding: 0.75rem;
+  background: #fcfcfc;
+}
+
+.lab-canvas figure {
+  margin: 0;
+  width: 120px;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.lab-canvas img {
+  width: 100%;
+  height: auto;
+  border: 1px solid #ccc;
+  background: #fff;
+}
+
+.lab-shot {
+  border: 1px solid #ccc;
+  padding: 0.5rem;
+  margin-bottom: 0.45rem;
+  background: #fff;
+}
+
+.lab-shot.selected { border-color: #111; box-shadow: inset 3px 0 #111; }
+
+.lab-shot textarea,
+.lab-panel textarea,
+.lab-panel input:not([type="radio"]):not([type="checkbox"]),
+.lab-panel select {
+  width: 100%;
+  font: inherit;
+  box-sizing: border-box;
+  border: 1px solid #bbb;
+  padding: 0.35rem;
+  background: #fff;
+}
+
+/* radio／checkbox 不得继承 100% 宽，否则与标签折成上下行 */
+.lab-shell input[type="radio"],
+.lab-shell input[type="checkbox"] {
+  width: auto;
+  max-width: none;
+  height: auto;
+  margin: 0 0.4rem 0 0;
+  padding: 0;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  accent-color: #111;
+}
+
+/* 简单选项行：排除 .lab-req-row，避免盖过提交要求的 grid */
+.lab-shell label.lab-choice-row,
+.lab-shell label:has(> input[type="radio"]):not(.lab-req-row),
+.lab-shell label:has(> input[type="checkbox"]):not(.lab-req-row) {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 0.4rem;
+  font-size: 0.82rem;
+  white-space: normal;
+}
+
+.lab-section-title {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.lab-table th, .lab-table td {
+  border: 1px solid #ccc;
+  padding: 0.25rem 0.35rem;
+  text-align: left;
+}
+
+.lab-feedback {
+  min-height: 1.2em;
+  font-size: 0.82rem;
+  color: #333;
+  margin: 0.35rem 0;
+}
+
+.lab-workflow {
+  border: 1px solid #ccc;
+  border-left: 3px solid #111;
+  background: #f7f7f7;
+  padding: 0.55rem 0.7rem;
+  margin: 0 0 0.75rem;
+}
+
+.lab-storage-warn {
+  border: 1px solid #888;
+  border-left: 3px solid #444;
+  background: #f0f0f0;
+  padding: 0.55rem 0.7rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+}
+
+.lab-storage-warn p {
+  margin: 0.25rem 0;
+}
+
+.lab-workflow-next,
+.lab-workflow-blockers {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.82rem;
+}
+
+.lab-workflow-blockers {
+  color: #444;
+  list-style: disc;
+}
+
+.lab-toolbar-primary {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.lab-muted { color: #666; font-size: 0.78rem; }
+
+textarea[readonly],
+input[readonly] {
+  background: #f3f3f3;
+  color: #222;
+}
+
+.lab-inline { margin-left: 1rem; }
+
+.lab-thread {
+  border-top: 1px solid #ddd;
+  padding-top: 0.45rem;
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+}
+
+/* 提交要求：保留按行 grid；复选框与主标题首行对齐，数量列独立 */
+.lab-req-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4.5rem;
+  column-gap: 0.55rem;
+  row-gap: 0.2rem;
+  align-items: start;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+}
+
+.lab-req-row.is-unsupported { opacity: 0.55; }
+
+.lab-req-row > input[type="checkbox"] {
+  margin: 0.18em 0 0;
+  align-self: start;
+}
+
+.lab-req-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.lab-req-title {
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.lab-req-row input[type="number"] {
+  width: 100%;
+  max-width: 4.5rem;
+  margin-top: 0;
+  justify-self: end;
+  align-self: start;
+}
+
+.lab-req-row .lab-req-note {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+
+.lab-asset-list {
+  list-style: none;
+  margin: 0 0 0.65rem;
+  padding: 0;
+}
+
+.lab-asset-list li {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #eee;
+  font-size: 0.82rem;
+}
+
+.lab-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid #ccc;
+  background: #fff;
+  flex: 0 0 auto;
+}
+
+.lab-tech {
+  margin: 0.5rem 0 0.75rem;
+  border: 1px solid #ddd;
+  padding: 0.35rem 0.5rem;
+  background: #fafafa;
+  font-size: 0.78rem;
+}
+
+.lab-tech summary {
+  cursor: pointer;
+  color: #444;
+}
+
+.lab-tech-pre {
+  margin: 0.45rem 0 0;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.lab-panel label:not(.lab-req-row):not(.lab-choice-row) {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.lab-panel label.lab-req-row,
+.lab-panel label.lab-choice-row {
+  /* 覆盖上方通用 block，保留各自 grid／flex */
+  margin-bottom: 0.4rem;
+}
+
+.lab-brief {
+  white-space: normal;
+  line-height: 1.45;
+  font-size: 0.88rem;
+  margin: 0.35rem 0 0.65rem;
+}
+
+.lab-req-readable {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.2rem;
+  font-size: 0.82rem;
+}
+
+.lab-media-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
+.lab-media-card {
+  margin: 0;
+  width: 120px;
+  text-align: center;
+  font-size: 0.72rem;
+  border: 1px dashed #bbb;
+  padding: 0.35rem;
+  background: #fcfcfc;
+}
+
+.lab-media-card img {
+  width: 100%;
+  height: auto;
+  border: 1px solid #ccc;
+  background: #fff;
+}
+
+.lab-media-card.is-empty {
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.lab-result-block,
+.lab-gen-hist {
+  border-top: 1px solid #eee;
+  padding-top: 0.45rem;
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.lab-fold {
+  border: 0;
+  margin: 0;
+}
+
+.lab-fold-summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  margin-bottom: 0.35rem;
+  list-style: none;
+}
+
+.lab-fold-summary::-webkit-details-marker { display: none; }
+
+.lab-fold-body { min-width: 0; }
+
+@media (min-width: 901px) {
+  /*
+   * 桌面三栏：默认 open 时常显内容。
+   * summary 必须保持可点——窄屏关闭 details 后回到桌面时，
+   * 不可把 summary 藏掉（否则 closed 状态下整栏高度为 0，无法恢复）。
+   * 不使用 display:block 强行覆盖浏览器对 closed details 的内容隐藏。
+   */
+  .lab-fold-summary {
+    display: block;
+    cursor: pointer;
+  }
+  .lab-fold[open] > .lab-fold-summary {
+    color: #666;
+    font-weight: 500;
+  }
+}
+
+@media (max-width: 900px) {
+  /* 窄屏：单一纵向滚动，取消三栏各自锁高 */
+  .lab-shell {
+    overflow: auto;
+  }
+  .lab-body {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    grid-template-rows: none;
+    overflow: visible;
+    flex: none;
+    min-height: auto;
+  }
+  .lab-col {
+    border-right: 0;
+    border-bottom: 1px solid #ddd;
+    max-height: none;
+    overflow: visible;
+  }
+  .lab-col[data-lab-main] {
+    order: 2;
+  }
+  .lab-col[data-lab-nav] {
+    order: 1;
+  }
+  .lab-col[data-lab-side] {
+    order: 3;
+  }
+  .lab-toolbar-primary {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    padding: 0.35rem 0;
+    z-index: 1;
+  }
+}

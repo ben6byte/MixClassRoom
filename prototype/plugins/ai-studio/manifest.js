@@ -1,0 +1,50 @@
+import { PROTOCOL_VERSION } from '../../plugin-host/contract.js';
+
+export const AI_STUDIO_MANIFEST = Object.freeze({
+  pluginId: 'miframe.ai-studio',
+  name: 'AI 创作室',
+  pluginVersion: '0.1.0',
+  protocolRange: [PROTOCOL_VERSION],
+  projectFormatVersion: '1',
+  enabled: true,
+  capabilities: [
+    'configure',
+    'validateAssignment',
+    'initializeOrResume',
+    'saveWorkspace',
+    'observe',
+    'questionAnchor',
+    'prepareResults',
+    'submitCoordinate',
+    'prepareInputs',
+    'asyncOperation',
+    'billingOptional',
+  ],
+  inputSlots: [
+    { slotId: 'characters', kind: 'image', maxCount: 8, required: false },
+    { slotId: 'script', kind: 'document', maxCount: 1, required: true },
+    { slotId: 'shotRequirements', kind: 'structured_data', maxCount: 1, required: false },
+  ],
+  outputKinds: [
+    'structured_data',
+    'image',
+    'video',
+    'text',
+    'project',
+    'evidence',
+    'ai.shot_prompt_list.v1',
+  ],
+  entrypoints: {
+    configure: 'plugins/ai-studio/ui.js#configure',
+    runtime: 'plugins/ai-studio/ui.js#runtime',
+    observe: 'plugins/ai-studio/ui.js#observe',
+  },
+  errorTypes: [
+    'INPUT_INVALID',
+    'ASSET_UNAVAILABLE',
+    'REVISION_CONFLICT',
+    'QUOTA_EXCEEDED',
+    'OPERATION_PENDING',
+  ],
+  extensionSchema: 'ai.exercise.v1',
+});

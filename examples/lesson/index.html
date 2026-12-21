@@ -1,0 +1,36 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>弥帧上课 · 从备课到授课</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f2;color:#213734;font:15px/1.65 system-ui}header,footer{display:flex;align-items:center;gap:10px;padding:12px 2%;background:white;border-bottom:1px solid #dde4de;flex-wrap:wrap}b,h2,h3{color:#145f53}header b{font-size:19px;margin-right:auto}button,textarea{font:inherit;color:inherit;border:1px solid #d9e2dc;border-radius:9px;background:white;padding:7px 12px;cursor:pointer}button:hover,.on{background:#e1f4ed;color:#115d50;border-color:#69b4a1}.go{background:#126452;color:white}main{display:grid;grid-template-columns:21% 48% 31%;height:calc(100dvh - 68px)}section,aside,article{padding:24px;overflow:auto}article,aside{background:white;border-left:1px solid #dee4de}small{color:#607570}h2,h3{margin:6px 0 14px}section button{width:100%;text-align:left;margin:4px 0}p{margin:10px 0 18px}summary{cursor:pointer;font-weight:600;font-size:17px}details{padding:17px 0;border-bottom:1px solid #dee4de}i{float:right;font:14px system-ui;color:#58776f}.note,#log p{background:#edf4ef;padding:14px;border-radius:12px}aside{display:flex;flex-direction:column;gap:9px}#log{overflow:auto;flex:1}#log .me{margin-left:15%;background:#f3eee3}textarea{width:100%;cursor:text;resize:vertical}.board{background:#113937;color:#fff9ee;overflow:auto;padding:5%;height:100%}.board h1{font-size:clamp(25px,3vw,54px);line-height:1.3}.board li{font-size:clamp(18px,1.7vw,32px);margin-bottom:15px}.board small{color:#a8d7c8}.board strong{color:#efcf83}#stage{height:calc(100dvh - 68px);grid-template-rows:1fr auto}#screen{min-height:0;display:grid;grid-template-columns:1fr 310px}#screen section{background:white}footer span{margin:auto}button:disabled{opacity:.45;cursor:default} @media(max-width:850px){main,#screen{display:block;height:auto}aside{min-height:550px}#stage{height:auto}.board{min-height:52vh;height:auto}}
+</style>
+<header><b>弥帧上课　/　微电影编导</b><small>交互演示 · 样例数据</small><nav id="tabs"></nav></header>
+<main id="desk"><section><small>项目一　/　第 3 次课</small><h3>本次课资源</h3><div id="refs"></div><p id="info"></p></section>
+<article><small>02 × 45 分钟　 ·　 BOPPPS 变式</small><h2>双人对话的轴线与机位</h2><div class="note">本班上次课有 9 人能指出方向突变，其中 5 人在课后分镜中仍选错机位。建议增加一次摆机练习。</div><div id="plan"></div></article>
+<aside><h3>备课对话 <small>· 本地脚本演示</small></h3><div id="log"><p>我会把课堂判断题和课后作品分开看。要把讲解的 5 分钟移给摆机练习吗？</p></div><button onclick="ask('把讲解的 5 分钟移给摆机练习')">试试「给摆机多 5 分钟」</button><button onclick="ask('撤销')">撤销调整</button><textarea id="msg" rows="3" placeholder="试输「为什么」「调整」「撤销」"></textarea><button class="go" onclick="ask($('msg').value)">发送</button></aside></main>
+<div id="stage" style="display:none"><div id="screen"><div class="board" id="board"></div><section id="control"></section></div><footer><button id="prev" onclick="move(-1)">← 上一环节</button><span id="count"></span><button id="next" onclick="move(1)">下一环节 →</button></footer></div>
+<script>
+const $=id=>document.getElementById(id),names=['备课','授课控制','大屏预览','学生自学'],rows=[
+['观察两段对话',5,'两个人明明在交谈，为什么看起来朝着同一侧？'],
+['前测 · 先看，再判断',8,'先独立指出哪里看起来不对。可以用自己的话描述。'],
+['明确本次目标',2,'能判断方向变化，能摆出一对相互衔接的机位。'],
+['讨论 · 怎样让对话接得上？',15,'你会先检查哪个细节？说说你的依据。'],
+['示范 · 画出轴线',15,'连接两位人物的位置，先标出摄影机所在侧，再看两人的视线。'],
+['实践 · 给两个人摆机位',30,'画出两个机位并交换检查，提交一张机位图。'],
+['作品复核',10,'交换作品，说出机位选择的依据，再尝试修正一次。'],
+['学生总结与课后任务',5,'用自己的话解释如何保持方向，课后提交包含四个镜头的分镜。']];
+const points=['辨认人物的位置','画出人物关系轴线','确定摄影机在哪一侧','观察画面中的左右位置','核对两个人的视线','比较正反打的景别','检查过肩镜头的前景','观察运动方向','找到方向突变的剪接点','设计一个交代空间的过渡镜头'];
+let mode=0,at=3,seen=[],shifted=false,own=[];
+function planView(){$('plan').innerHTML=rows.map(([n,t,d],j)=>'<details '+(j===at?'open':'')+'><summary><i>'+t+' 分钟</i>'+String(j+1).padStart(2,'0')+'　'+n+'</summary><p>'+d+'</p><button onclick="at='+j+';view(1)">在授课控制中打开</button></details>').join('')}
+function say(t,c=''){let p=document.createElement('p');p.textContent=t;p.className=c;$('log').append(p);p.scrollIntoView({block:'nearest'})}
+function ask(t){if(!t.trim())return;say(t,'me');$('msg').value='';if(/撤销|调整|5 分钟/.test(t)){shifted=!t.includes('撤销');rows[4][1]=shifted?10:15;rows[5][1]=shifted?35:30;planView();say('当前示范 '+rows[4][1]+' 分钟，实践 '+rows[5][1]+' 分钟，总计 90 分钟。')}else say(/为什么|依据/.test(t)?'5 人能识别问题却没能把判断落实到机位图。建议先让他们试摆，再说明理由。':'这里仅演示对话与流程联动。可试「调整」「为什么」「撤销」。')}
+const sources={'课堂作业':'上次课的方向判断题中，9 人指出了方向突变。','课后分镜':'这 9 人中有 5 人的分镜仍存在机位问题。','知识与技能':'轴线规则 → 判断空间方向 → 选择摄影机位置。','本课活动':'观察、讨论、机位图互评、分镜提交。'};
+Object.keys(sources).forEach(k=>{let b=document.createElement('button');b.textContent=k;b.onclick=()=>{$('info').textContent=sources[k];[...$('refs').children].forEach(x=>x.className=x===b?'on':'')};$('refs').append(b)});$('refs').firstChild.click();
+function move(d){at+=d;view(mode)}
+function toggle(i){let a=mode===3?own:seen;a.includes(i)?a.splice(a.indexOf(i),1):a.push(i);view(mode)}
+function view(m){mode=m;window.speechSynthesis?.cancel();$('tabs').innerHTML=names.map((n,i)=>'<button class="'+(i===m?'go':'')+'" onclick="view('+i+')">'+n+'</button>').join(' ');$('desk').style.display=m?'none':'';$('stage').style.display=m?'grid':'none';if(!m){planView();return}
+let a=m===3?own:seen,[n,t,d]=rows[at];$('screen').style.gridTemplateColumns=m===2?'1fr':'';$('control').style.display=m===2?'none':'';
+$('board').innerHTML='<small>微电影编导　 /　 0'+(at+1)+'　 ·　'+(m===3?'自学':'课堂')+'</small><h1>'+n+'</h1><p>'+d+'</p>'+(at===3?'<ul>'+a.map(i=>'<li><strong>'+String(i+1).padStart(2,'0')+'</strong>　'+points[i]+'</li>').join('')+'</ul>':'');$('board').scrollTop=0;
+$('control').innerHTML=(m===3?'<h3>自主学习</h3><button onclick="listen()">听当前内容 · 设备朗读</button><small id="voice"></small>':'<h3>教师可见</h3>')+(at===3?'<p>'+(m===3?'自己选择要听的要点。':'任意点选，再点收起。切到大屏检查学生所见。')+'</p>'+points.map((p,i)=>'<button class="'+(a.includes(i)?'on':'')+'" onclick="toggle('+i+')">'+(a.includes(i)?'✓ ':'')+(i+1)+'　'+p+'</button>').join('')+'<button onclick="clearList()">全部收起</button>':'<p>第 4 环节可体验任意顺序揭示。</p><button onclick="at=3;view(mode)">回到第 4 环节</button>');$('count').textContent=(at+1)+' / 8';$('prev').disabled=!at;$('next').disabled=at===7}
+function clearList(){(mode===3?own:seen).length=0;view(mode)}
+function listen(){if(!window.speechSynthesis){$('voice').textContent='设备未提供朗读';return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(rows[at][1]+'分钟。'+rows[at][2]+(at===3?own.map(i=>points[i]).join('。'):''));u.lang='zh-CN';u.onerror=()=>{if($('voice'))$('voice').textContent='请检查设备中文语音支持'};speechSynthesis.speak(u)}
+planView();view(0)
+</script></html>

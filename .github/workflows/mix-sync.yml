@@ -1,0 +1,45 @@
+name: MixClassRoom checks
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  sync:
+    name: Mix sync
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read policy from the base commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Check task assignment, overlap, deletions and base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I tools/mixsync.py review "$PR_NUMBER" --head "$PR_HEAD"
+  verify:
+    name: Mix tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Guard tests
+        run: python3 -B -m unittest discover -s tools/tests -q
+      - name: Interface and documentation checks
+        run: python3 tools/check_materials.py
+      - name: Teacher and plugin regressions
+        run: node prototype/tools/check-studio.mjs --jobs 2

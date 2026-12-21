@@ -1,0 +1,500 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>弥帧上课 · 演示方案与界面评审</title><style>:root{--ink:#162332;--navy:#172332;--muted:#637083;--paper:#f4f5f7;--line:#dfe3e9;--lilac:#eeedff;--blue:#574bd7;--mint:#bcf6c7;--green:#147458;--cream:#fff1d9;--shadow:0 12px 36px #19263b0e;--mono:"SFMono-Regular",Menlo,monospace}
+*{box-sizing:border-box}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}button,a,select{touch-action:manipulation}button,select{cursor:pointer}button{border:0;background:none;padding:0;line-height:1.35;display:inline-flex;align-items:center;justify-content:center;gap:6px}button:hover{filter:brightness(.95);color:var(--blue)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9788ff;outline-offset:3px}button:disabled{opacity:.45;cursor:default}a{color:var(--blue);text-decoration:none}h1,h2,h3,h4,p,figure{margin:0}h1,h2,h3,h4{line-height:1.32;letter-spacing:-.03em}h4{font-size:16px}small,.micro{color:var(--muted);font-size:13px;line-height:1.5}i,em{font-style:normal}svg{display:block}.ic{width:1.24em;height:1.24em;flex:none;display:inline-block;vertical-align:-.23em}.film,.axis{width:100%;display:block}.mono{font:500 12px/1.5 var(--mono);letter-spacing:.03em}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:750;letter-spacing:.02em;font-size:19px;white-space:nowrap}.brand i{width:29px;height:29px;background:#6058e9;border-radius:9px;display:grid;place-items:center}.brand em{width:15px;height:13px;border-left:5px solid #fff;border-right:5px solid #d0ffbf;transform:skew(-21deg)}
+.tag{border-radius:7px;text-align:center;font-size:13px;line-height:1.4;font-weight:570;background:var(--lilac);padding:5px 10px;color:var(--blue);display:inline-flex;align-items:center;gap:5px;width:fit-content}
+.tag.green,.green{color:#14694f;background:#e0f4eb}.amber{color:#884e19!important;background:var(--cream)!important}
+.blurb b{font-size:17px;display:block;line-height:1.44}.blurb p{color:var(--muted);margin-top:5px;font-size:14px;line-height:1.55}.lead b{font-size:24px;letter-spacing:-.025em;line-height:1.37}.card{padding:15px;background:white;border:1px solid #e2e5ec;border-radius:16px}.card .kv+.kv{border-top:1px solid #e9ebf1}.kv{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:14px;min-height:43px}.kv span{color:var(--muted)}.kv b{font-weight:580;text-align:right}.coach{color:#195c53;padding:14px 16px;background:#e1f2eb;border-radius:13px;font-size:14px;line-height:1.65}.bubble{border-radius:15px 15px 15px 3px;padding:14px;width:94%;font-size:15px;line-height:1.65}.mine{background:#ebeaff;color:#392d8a;border-radius:15px 15px 3px 15px;align-self:flex-end}.bot{background:white;border:1px solid var(--line)}.bot .ic{color:var(--blue)}.bot span{display:block;margin-top:7px;color:var(--muted);font-size:14px}.ask{display:flex;align-items:center;gap:10px;color:#677489;font-size:14px;background:#fff;padding:15px;border-radius:14px;border:1px solid #bfbce3}.ask svg:last-child{color:var(--blue);margin-left:auto}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.pair svg{border-radius:9px}.pair small{display:block;text-align:center;margin:5px 0 0}.meter{display:flex;gap:10px;align-items:center;padding:9px 0;font-size:14px}.meter span{width:76px}.meter div{height:8px;background:#e4e7ef;border-radius:8px;flex:1;overflow:hidden}.meter i{height:100%;display:block;background:#6b62dd;border-radius:8px}.meter:nth-child(2) i{background:#408e85}.meter:nth-child(3) i{background:#dc914b}.meter b{font:600 14px var(--mono);width:23px;text-align:right}
+.wave{display:flex;align-items:center;justify-content:space-between;gap:2px;height:54px;color:#665bdc;min-width:0}.wave i{flex:1;background:currentColor;border-radius:3px}.wave i:nth-child(n+28){opacity:.3}.picture{position:relative;color:white;border-radius:17px;overflow:hidden}.picture>div{position:absolute;padding:30px 18px 15px;inset:auto 0 0;background:linear-gradient(transparent,#071928e8 62%)}.picture strong{font-size:21px;display:block;line-height:1.5}.picture small{color:#f7ead2}.steps>div{display:flex;gap:12px;padding:12px 0;align-items:flex-start}.steps i{background:var(--lilac);color:var(--blue);font:600 13px var(--mono);padding:8px;border-radius:10px}.steps b{font-size:15px}.steps p{font-size:14px}
+.device{width:390px;height:844px;background:#f6f7fb;position:relative;display:flex;flex-direction:column;font-size:16px;overflow:hidden;line-height:1.55;isolation:isolate}
+.device>*{flex-shrink:0}.device b{font-weight:620}.status,.phoneTop,.remoteHead,.privacy,.ctrlHead,.livefoot,.ctrlfoot{display:flex;align-items:center;justify-content:space-between}
+.status{height:37px;padding:5px 25px 0;font-size:14px;line-height:1}.status span{color:inherit}.phoneTop{height:55px;padding:0 18px;border-bottom:1px solid #e6e9ef;background:white;font-size:18px}.standard>.status{background:#fff}.phoneBody{flex:1;padding:20px 19px 0;display:flex;flex-direction:column;gap:15px;min-height:0}.phoneBody>*{flex-shrink:0}.phoneBody h4{margin:3px 0 -4px}.footBtn{display:flex;align-items:stretch;gap:8px;margin-top:auto;padding:10px 0 2px;font-size:16px}.footBtn span,.footBtn b{flex:1;min-height:51px;display:grid;place-items:center;border-radius:14px;background:#e8e7fb;color:#5146b9}.footBtn b{flex:1.5;background:#584ddb;color:#fff}.homebar{height:31px;display:grid;place-items:center}.homebar:after{content:"";width:115px;height:4px;background:#1c2433;border-radius:5px}
+.options{display:grid;gap:9px}.option{border-radius:12px;background:white;padding:12px 13px;border:1px solid #dfe3e9;font-size:15px;display:flex;gap:10px;align-items:center;min-height:50px}.option i{width:19px;height:19px;border:1.5px solid #b6bfce;border-radius:50%;display:grid;place-items:center;font-size:11px}.option.chosen{background:#efedff;border-color:#b2abf7;color:#493ec4}.option.chosen i{background:var(--blue);border-color:var(--blue);color:white}
+.scanner,.record{display:flex;flex-direction:column;gap:9px;align-items:center;justify-content:center;background:#e9e8fe;padding:24px 14px;border-radius:16px}.record{background:#fff;padding:34px 17px}.scanner .ic,.record>.ic{width:48px;height:48px;color:#6156dc}.record .wave{width:94%}.record b{font-size:32px}.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick>div{display:grid;justify-items:center;gap:9px;background:white;padding:18px 0;border:1px solid #e4e7ee;border-radius:13px;font-size:14px}.quick svg{font-size:23px;color:var(--blue)}.phoneBody .msg{font-size:15px}
+.project{width:100%;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;position:relative;background:#112332;color:white;isolation:isolate}
+.projInner{position:absolute;inset:0;overflow:hidden;background:#112332}.publicArt{position:absolute;inset:0 0 0 33%;overflow:hidden}.publicArt svg{height:100%;width:100%;object-fit:cover;transform:scale(1.36)}.publicArt:after{position:absolute;content:"";inset:0;background:linear-gradient(90deg,#112332 0%,#112332cb 13%,transparent 42%),linear-gradient(0deg,#112332 0%,transparent 48%)}.pubWords{position:absolute;inset:0;padding:6.5cqw}.project i{font-size:1.92cqw;letter-spacing:.07em;color:#baf4d3;font-weight:520;display:block}.project h2{font-size:5.35cqw;line-height:1.23;margin:2.2cqw 0 0;letter-spacing:.005em;font-weight:650}.answers{position:absolute;bottom:6.5cqw;left:6.5cqw;right:5.5cqw;display:flex;flex-wrap:wrap;gap:1.1cqw;line-height:1.3;font-size:2.25cqw}.answers b{background:#d5fbd8;color:#133934;padding:1.1cqw 1.55cqw;border-radius:1cqw;white-space:nowrap}.answers b span{font-family:var(--mono);font-size:1.75cqw;margin-right:.8cqw;opacity:.66}.answers.many{font-size:2.08cqw}.answers em{color:#d8dee6}.pubQuestion{height:100%;padding:9cqw 7cqw;background:radial-gradient(ellipse at top right,#254e58,transparent 65%)}.pubQuestion p{font-size:2.65cqw;line-height:1.5;margin-top:4.2cqw;color:#c2d5df}.clipart span{bottom:0;left:0;position:absolute;font-size:2cqw;padding:4cqw;background:linear-gradient(transparent,#162332);width:100%}
+.livePhone{background:#fafafd}.livePhone>.status,.remoteHead{color:white;background:var(--navy)}.remoteHead{height:45px;padding:0 17px 7px;font-size:16px}.connected{color:#c3f1cf;font-size:13px;min-height:36px}.connected:hover{color:white}.connected i{width:7px;height:7px;border-radius:100%;background:currentColor}.lost .connected{color:#ffd188}.lost .monitor{filter:grayscale(.75)}.monitor{background:#111b29}.compact .monitor .project{margin:auto;width:48%}.compact .controlBody{gap:15px}.compact .choiceGrid button{min-height:55px}
+.privacy{height:38px;padding:0 16px;justify-content:flex-start;gap:6px;background:#eaeef4;color:#465873;font-size:13px}.privacy button{margin-left:auto;height:100%;font-size:13px}.tabs{display:grid;grid-template-columns:repeat(5,1fr);height:65px;gap:2px;border-bottom:1px solid #e2e5ef;background:white;padding:0 8px}.tabs button{font-size:13px;color:#687387;flex-direction:column;gap:3px;position:relative}.tabs button svg{font-size:17px}.tabs .activeTab{font-weight:620;color:var(--blue)}.activeTab:after{content:'';height:3px;background:var(--blue);position:absolute;inset:auto 14px 0;border-radius:4px}
+.controlBody{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;padding:13px 16px 10px;touch-action:pan-y;overflow:auto}.controlBody>*{flex-shrink:0}.ctrlHead{font-weight:650;margin-bottom:1px}.ctrlHead small{font-weight:450}.choiceGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.choiceGrid button,.ctrlfoot button{background:white;border:1px solid var(--line);min-height:45px;justify-content:flex-start;padding:0 10px;border-radius:11px;gap:8px;font-size:15px}.choiceGrid button small{font:500 13px var(--mono);color:#738098}.choiceGrid button.active{color:#4e42c5;border-color:#9a90fc;background:#ebe9ff;font-weight:600}.choiceGrid .ic{margin-left:auto;width:16px}.ctrlfoot{gap:6px;margin-top:auto}.ctrlfoot button{justify-content:center;flex:auto;font-size:14px;min-height:43px}.livefoot{color:#616d85;background:#edf0f5;min-height:53px;padding:0 18px 6px;font-size:13px;justify-content:flex-start}.livefoot span{margin-left:auto;font:14px var(--mono)}
+.lightBtn,.mainBtn{border-radius:11px;font-size:15px;padding:10px 15px;min-height:44px;font-weight:560}.mainBtn,.mainBtn:hover{background:var(--blue);color:#fff}.lightBtn{color:#4b41ae;background:#e9e7ff}.movieStrip{display:flex;overflow:hidden;border-radius:8px;height:55px}.movieStrip svg{width:25%;height:auto;flex-shrink:0;transform:scale(1.05);background:#193435}.cueBar{height:5px;position:relative;border-radius:8px;background:linear-gradient(90deg,#dce0e9 16%,#6459de 16%,#6459de 69%,#dce0e9 69%)}.cueBar:before,.cueBar:after{content:"";position:absolute;top:-5px;left:16%;background:#6459de;height:15px;width:6px;border-radius:6px}.cueBar:after{left:69%}.controls{display:flex;justify-content:space-evenly;align-items:center}.controls button{min-width:44px;min-height:44px}.bigStat{font-weight:700;font-size:34px;line-height:1.1}.controlBody .meter{padding:2px 0}.controlBody .axis{height:131px;width:auto;max-width:100%;background:#192638;border-radius:11px}.controlBody .bubble{padding:10px 13px}.lost .controlBody{opacity:.65}
+.controlBody .axis{height:101px}
+.desktop{background:#f1f3f7;border:1px solid #dfe3ec;border-radius:14px;width:1280px;height:800px;overflow:hidden;font-size:16px;text-align:left}
+.desktopBar,.desktopBar>div,.dTitle,.stepNav,.lessonRow>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.desktopBar{height:70px;background:white;border-bottom:1px solid #dddfea;padding:0 24px}.crumb{margin-right:auto;margin-left:25px;color:#647184;font-size:16px}.dAction{font-size:15px;padding:9px 18px;background:#594ddb;color:#fff;border-radius:10px}.dColumns{display:grid;grid-template-columns:224px 674px 380px;height:728px}
+.dSide{background:var(--navy);color:#ced7e6;display:flex;flex-direction:column;padding:24px 16px;gap:4px}.dSide>b{font-size:18px;color:#fff;margin-left:10px}.dSide>b svg{margin-right:10px;color:#bab4f7}.dMini{font-size:13px;color:#b1bfd3;padding-left:10px}.dCaption{margin:20px 11px 5px;color:#aab7ce}.dNav,.stepNav,.dUser{display:flex;align-items:center;gap:11px;min-height:43px;font-size:15px;padding:0 11px;border-radius:9px}.dSel{color:white;background:#3d4865}.dNav .ic,.dUser .ic{font-size:14px;color:#c1c5e7}.dUser{margin-top:auto;border-top:1px solid #36475c;border-radius:0;padding-top:14px}.stepNav small{color:#b3c1db}.stepNav small:last-child{margin-left:auto}.dCenter{padding:24px 25px;display:flex;flex-direction:column;gap:17px;min-height:0}.dCenter>*,.dRight>*,.dSide>*{flex-shrink:0}.dCenter h2{font-size:25px;margin-bottom:4px}.dCenter small{font-size:14px}.dCenter .axis{height:292px;background:#192638;border-radius:12px}.dCenter .picture{height:312px}.dCenter .picture svg{margin-top:-14px}.dRight{display:flex;flex-direction:column;padding:23px;gap:15px;border-left:1px solid #dfe2ea;background:#fbfbfe;min-height:0}.dRight>.dTitle{padding-bottom:18px;border-bottom:1px solid var(--line)}.dTitle h3{font-size:18px}.dTitle h3 .ic{font-size:17px;color:var(--blue)}.dRight .ask,.dCenter>.ask{margin-top:auto}.dRight .card>.tag{margin-top:14px}
+.dPanel,.flowList{background:white;border:1px solid #e0e4ec;border-radius:14px;padding:17px 20px}.dPanel>.dTitle{margin-bottom:11px}.dPanel .kv{min-height:44px;font-size:15px}.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.strip>div{padding:13px 20px;border-radius:14px;background:#fff}.strip>div b{font-size:24px;display:block}
+.nodeMap{display:flex;flex-direction:column;align-items:center;border-radius:16px;background:#e6e9f6;padding:18px 28px}.nodeRow{display:flex;justify-content:space-between;align-self:stretch}.nodeRow i{background:#fff;border-radius:10px;padding:8px 20px}.treeLine{position:relative;height:34px;width:78%;margin-top:0;background:linear-gradient(90deg,#9ea4d1 1px,transparent 1px,transparent calc(33.33% - 1px),#9ea4d1 33.33%,transparent calc(33.33% + 1px),transparent calc(66.66% - 1px),#9ea4d1 66.66%,transparent calc(66.66% + 1px),transparent calc(100% - 1px),#9ea4d1 100%) top left/100% 50% no-repeat}.treeLine:before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#9ea4d1}.treeLine:after{content:"";position:absolute;top:50%;left:50%;height:50%;width:1px;background:#9ea4d1}.treeLine.bottom{transform:rotate(180deg)}.nodeMap>b{background:var(--blue);color:#fff;padding:10px 26px;border-radius:12px}.nodeMap>small{margin-top:15px}.assetBar{background:white;border-radius:10px;padding:11px 16px;font-size:15px}.dCenter .pair .film{height:151px;object-fit:cover;background:#172638}.dCenter .pair>div{overflow:hidden;text-align:center}.dCenter .pair>div:first-child{border-right:1px solid #eee}.dCenter .movieStrip svg{height:auto}.dCenter .coach{font-size:15px}.flowList{padding:6px 18px}.lessonRow:not(:first-child){border-top:1px solid #e9ebf2}.lessonRow>div:first-child{height:45px;padding:0 10px;font-size:15px;font-weight:570}.lessonRow em{font-size:14px;color:var(--muted);margin-left:auto}.lessonRow.hot{background:#f1f0ff;border-radius:12px;color:#312b90}.lessonDetail{padding:0 14px 13px;gap:16px;font-size:14px;justify-content:flex-start!important;color:#4e5471}.lessonDetail svg{border-radius:9px;width:147px}.lessonDetail p{margin-top:5px}
+.padGrid,.groupGrid{display:grid;gap:9px;grid-template-columns:repeat(5,1fr);font-size:13px}.padGrid i{padding:10px 3px;border-radius:8px;background:#f2f4f9;text-align:center}.padGrid i.dSel{color:var(--blue);background:#e9e7ff}.groupGrid{grid-template-columns:repeat(3,1fr);font-size:14px}.groupGrid>div{text-align:center;border-radius:8px;padding:10px}.group0{background:#e4f4eb;color:#166d56}.group1{background:#eff0fb;color:#5247b3}.group2{background:#ffefda;color:#8d5416}.group3{background:#fce7ea;color:#91374a}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e4e7ee;font-size:15px}th{color:#576477;background:#f4f6fa;font-weight:550}tr:last-child td{border:none}
+.fit{position:relative;width:100%;flex:none}.sizeObj{position:absolute;inset:0 auto auto 0;transform-origin:0 0;width:calc(var(--w) * 1px);height:calc(var(--h) * 1px)}.rim{border-radius:10% / 4.62%;box-shadow:0 0 0 5px #1d2836,0 0 0 6px #626e77,0 20px 42px #101d3421;overflow:hidden;background:#f7f7fa}.desktopFit{box-shadow:var(--shadow);border-radius:12px;overflow:hidden;background:#fff}
+.webHead{background:white;border-bottom:1px solid #dfe3eb;position:sticky;top:0;z-index:9}.webHead>div,.webHead nav,.heroActions,.routeHead,.reviewFoot,.rowHead,.demoTitle,.modalHead,.modalBottom,.catalogTitle,.checks article>div{display:flex;gap:12px;align-items:center;justify-content:space-between}.webHead>div,.shell{max-width:1456px;margin:auto;padding:0 clamp(24px,5vw,80px)}.webHead>div{height:72px}.reviewID{color:#677589;font-size:14px;border-left:1px solid #d8dfee;padding-left:15px;margin-left:6px}
+.webHead nav{align-self:stretch;gap:clamp(18px,3.2vw,55px);margin:auto;height:100%}.webHead nav a{display:grid;place-items:center;color:#58657a;font-weight:540;height:100%;border-bottom:3px solid transparent;padding-top:3px}.webHead nav .here{color:#4d42c6;border-color:var(--blue)}.version{font-size:13px;padding:5px 10px;color:#4d6573;background:#eff4f6;border-radius:7px}
+.shell{padding-top:28px;padding-bottom:46px}.hero{position:relative;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:43% 57%;align-items:center;background:radial-gradient(ellipse at 83% 35%,#2f4b53,transparent 47%),#172333;color:white;min-height:clamp(410px,36vw,514px)}
+.heroCopy{position:relative;z-index:1;padding:38px 0 38px clamp(24px,3.6vw,61px)}.eyebrow{font-size:14px;display:flex;align-items:center;color:#bcf0cf;gap:12px;font-weight:540}.eyebrow i{display:block;width:21px;height:3px;background:#baf2c3}.hero h1{font-size:clamp(34px,3.85vw,59px);line-height:1.22;letter-spacing:-.035em;margin:22px 0 18px}.hero p{color:#c2cfdd;max-width:410px;font-size:clamp(14px,1.15vw,17px);line-height:1.85}.hero small{display:block;color:#a8b7c9;margin-top:21px;font-size:13px}
+.heroActions{justify-content:flex-start;margin-top:25px;flex-wrap:wrap}.bright,.ghost,.outline{padding:12px 17px;font-size:14px;border-radius:11px;font-weight:600}.bright,.bright:hover{background:#c1f7cb;color:#102c24}.ghost,.ghost:hover{border:1px solid #ffffff59;color:white}.ghost:hover{background:#ffffff28}.outline{background:#fff;border:1px solid var(--line);color:#4b5469;padding:9px 14px}
+.heroDisplay{position:relative;width:100%;aspect-ratio:1.5;align-self:center}.heroScreen{position:absolute;right:8%;left:4%;top:10%;border-radius:12px;border:5px solid #0f1926;overflow:hidden;box-shadow:0 0 0 1px #9ab0b549,0 25px 55px #0004}.heroPhone{position:absolute;right:5.8%;width:24%;top:15%}.heroPhone .rim{box-shadow:0 0 0 3px #101522,0 0 0 4px #87929c,0 15px 29px #09132299}
+.routeHead{padding:38px 1px 18px}.routeHead h2,.catalogTitle h2{font-size:24px}.routeHead p,.catalogTitle p,.galleryTitle p,.checks p{margin-top:7px;color:var(--muted);font-size:15px}.timeline{border-radius:18px;background:white;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+.opening,.chapter summary{padding:23px 26px;display:grid;grid-template-columns:32px minmax(165px,1.05fr) 2.4fr 125px 19px;align-items:center;gap:16px}.chapter summary{cursor:pointer;list-style:none}.chapter summary::-webkit-details-marker{display:none}.opening span,.chapter summary span,.tileLabel span{font:600 14px var(--mono);color:var(--blue)}.opening b,.chapter summary b{font-size:17px}.opening p,.chapter summary p,.part p,.rules p,.tile p,.guideRow p{color:#5e6b7e;line-height:1.75}.opening code,.chapter code{font:13px var(--mono);text-align:right;color:#5c657a}.chapter[open] summary{background:#f1f0ff}.chapter summary:hover{background:#f5f5ff}.chapter[open] summary svg{transform:rotate(180deg)}.chapter{border-top:1px solid #e6e8ee}.part,.rules,.guideRow{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.part{padding:26px 32px}.part small{font:500 13px var(--mono);color:var(--blue)}.part h3{margin:9px 0 12px;font-size:18px}.part p,.quote{font-size:14px;line-height:1.8}.quote{margin-top:16px;background:#f4f6fa;border-radius:10px;padding:14px;color:#344558}.quote:before{content:'拟解说';display:block;color:#65748a;font-size:12px}.chapterBottom{display:flex;justify-content:space-between;gap:12px;padding:12px 32px 24px;align-items:center;flex-wrap:wrap}.nextLink{color:var(--blue);font-weight:600;font-size:14px}.rules{margin-top:32px}.rules>div{padding:12px 6px}.rules .ic{font-size:22px;color:var(--blue)}.rules h3{margin:12px 0 7px}.reviewFoot{margin-top:27px;padding:21px 0;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.demoTitle{margin-bottom:28px}.demoTitle h1,.galleryTitle h1{font-size:clamp(23px,2.1vw,31px)}.demoTitle small{display:block;margin-top:6px}.demoSplit{display:grid;grid-template-columns:clamp(285px,min(35vw,calc((100dvh - 228px)*.46)),390px) minmax(0,1fr);max-width:1180px;margin:0 auto;gap:clamp(28px,5vw,84px);align-items:start}.bigDemo{min-width:0}.rowHead{margin:0 0 12px}.rowHead b{font-size:17px}.rowHead svg{margin-right:6px}.bigDemo .project{border-radius:13px;box-shadow:var(--shadow)}.response{padding:16px 19px;background:#e7e7fb;border-radius:13px;display:flex;flex-direction:column;gap:6px;margin-top:18px}.response>div{font-weight:600;color:#403695}.response small{color:#455974}.guideRow{margin-top:22px;gap:16px}.guideRow p{font-size:14px;margin-top:6px}.guideRow b{font-size:15px}.web1{max-width:1320px}
+.chapterPick{display:flex;flex-wrap:wrap;gap:7px;margin:23px 0 30px}.chapterPick button{padding:10px 15px;border:1px solid #dfe3eb;background:white;border-radius:24px;font-size:14px}.chapterPick .picked{background:#28354a;color:white;border-color:transparent}.catalogTitle{margin-bottom:24px}.catalogTitle button+button{margin-left:14px}.spread{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 25px;align-items:start}.tile{padding:6px 5px 0}.tileBig{grid-column:span 3;padding-left:0}.tileLabel{font-size:14px;font-weight:570;padding-bottom:18px}.tileLabel span{font-size:13px}.tile p{font-size:14px;margin:16px 0}.enlarge{cursor:zoom-in}.enlarge:hover{filter:brightness(1.025)}
+#modal{width:100vw;max-width:none;height:100dvh;max-height:none;background:#141e2d;border:none;margin:0;color:white;padding:0}#modal[open]{display:flex;flex-direction:column;align-items:center;justify-content:space-between}#modal::backdrop{background:#142233}#modal .modalHead,#modal .modalBottom{width:100%;padding:12px 22px;min-height:68px}.modalBottom{justify-content:center;gap:24px}.modalBottom small{color:#bac5d2;font-family:var(--mono);padding-left:10px}.modalHead button,.modalBottom button{padding:9px 13px;flex-shrink:0}#zoomPic{color:var(--ink);flex:none}.dPicture{width:min(calc(100vw - 44px),calc((100dvh - 165px) * 1.6))}.pPicture{width:min(calc(100vw - 40px),calc((100dvh - 160px) * .46))}
+.checks{max-width:900px;margin:auto}.checks .galleryTitle{margin-bottom:22px}.checks article{margin-top:13px;padding:20px 25px;background:#fff;border:1px solid var(--line);border-radius:16px}.checks select{background:white;padding:6px 10px;border:1px solid #d5dbe6;border-radius:9px;font-size:14px}.checks textarea{margin-top:12px;resize:vertical;width:100%;background:#f5f6fa;border:none;border-radius:8px;padding:12px;height:60px;font-size:14px}
+@media(max-width:1080px){.reviewID{display:none}.webHead>div,.shell{padding-left:3%;padding-right:3%}.spread{gap:22px 14px}.chapterPick button{padding:9px 12px}.demoSplit{gap:26px}.heroDisplay{align-self:center}.heroPhone{width:26%}.heroCopy{padding-left:24px}.hero small{font-size:12px}.guideRow{grid-template-columns:1fr;gap:6px}.guideRow>div{display:flex;align-items:baseline;gap:10px}.guideRow b{flex:none}}
+@media(max-width:850px){.version{display:none}.hero{grid-template-columns:1fr}.heroDisplay{max-width:520px;margin:-25px auto 14px}.heroCopy{padding:30px 32px}.hero p{max-width:560px}.part,.rules{grid-template-columns:1fr;gap:10px}.hero h1 br{display:none}.opening,.chapter summary{grid-template-columns:25px 1fr 105px 18px;gap:8px;padding:18px}.chapter summary p,.opening p{grid-row:2;grid-column:2/-1;font-size:14px}.opening code,.chapter code{font-size:12px}.routeHead{gap:12px}.routeHead button{flex-shrink:0}.spread{grid-template-columns:1fr 1fr}.tileBig{grid-column:span 2}.shell{padding-top:18px}.demoTitle{flex-wrap:wrap}.webHead nav{margin:0;gap:22px}.catalogTitle{flex-wrap:wrap}.reviewFoot{flex-wrap:wrap}.tileLabel{font-size:13px}.tileLabel span{display:block}.modalBottom p{font-size:13px}}
+@media(max-width:695px){.webHead>div{height:auto;flex-wrap:wrap;gap:4px 15px;padding-top:10px}.version{display:block}.webHead nav{order:3;height:47px;width:100%;gap:10px}.webHead nav a{font-size:14px}.webHead>div,.shell{padding-left:16px;padding-right:16px}.heroCopy{padding:24px 19px 18px}.hero h1{font-size:31px;margin:13px 0}.hero h1 br{display:block}.heroActions{gap:6px;margin-top:15px}.heroActions button{font-size:13px;padding:11px}.hero small{margin-top:14px;font-size:11px}.heroDisplay{margin:-5px 0 12px}.demoSplit{display:flex;flex-direction:column;align-items:center}.phoneDemo{width:min(100%,390px)}.bigDemo{width:100%}.demoTitle h1{font-size:21px}.routeHead{flex-wrap:wrap}.routeHead h2{font-size:22px}.chapter summary b,.opening b{font-size:15px}.part{padding:18px}.chapterBottom{padding:15px 18px}.rules p{font-size:14px}.catalogTitle h2{font-size:20px}.chapterPick{gap:6px}.chapterPick button{font-size:13px;padding:8px 12px}.checks article{padding:15px}.checks article h3{font-size:16px}.checks select{font-size:12px}.modalBottom{gap:7px!important;padding:10px!important}.modalBottom button{font-size:12px;padding:8px 10px}.pPicture{width:min(calc(100vw - 42px),calc((100dvh - 195px)*.46))}#modal .modalHead{font-size:13px;padding:10px}.tile p{font-size:13px}.shell.web1{padding-bottom:35px}.guideRow>div{display:block}.spread{gap:18px 14px}.tile .rim{box-shadow:0 0 0 3px #243141}.tileLabel{font-size:12px}.guideRow{gap:12px}html{scroll-padding-top:105px}}
+.device{color:var(--ink)}
+.heroScreen{left:1%;right:21%;top:15%}.heroPhone{right:4%;top:11%}.heroDisplay .publicArt{left:29%}.heroDisplay .project h2{font-size:5.05cqw}
+.heroDisplay .publicArt svg{transform:scale(1.25)}.heroPhone .publicArt{left:33%}.heroPhone .publicArt svg{transform:scale(1.36)}
+@media(max-width:695px){.heroPhone{right:6%}.heroScreen{left:5%;right:24%}.heroActions button{font-size:12px}.demoTitle h1{font-size:20px}.web1 .demoTitle{margin:0 0 16px}.web1 .demoTitle>button{font-size:12px;padding:6px 9px}.web1 .demoTitle small{font-size:12px}.web1 .demoTitle>div{width:100%}.web1 .demoTitle>button{margin-top:-5px}.web1{padding-top:12px}.webHead{position:relative}html{scroll-padding-top:5px}}
+@page{size:1600px 1000px;margin:0}
+.printing{width:1600px;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{position:relative;display:block;width:1600px;height:1000px;background:#f5f6f9;padding:0 58px;overflow:hidden;page-break-after:always;break-after:page}.sheet:last-child{break-after:auto;page-break-after:auto}
+.sheetTop,.sheetFoot,.toc>div{display:flex;align-items:center;gap:24px;border-bottom:1px solid #dce2ea;height:78px;color:#657184;font-size:17px}.sheetTop .brand{color:var(--ink);font-size:23px}.sheetTop>span:last-child,.sheetFoot>*:last-child{margin-left:auto}.sheetFoot{position:absolute;bottom:0;left:58px;right:58px;height:60px;border-top:1px solid #dce2ea;border-bottom:none;font-size:16px}.sheetFoot b{font:600 17px var(--mono)}.sheetBody{padding-top:23px}.sheetBody h1{font-size:37px;margin-bottom:18px}.sheetBody h1>span{color:#586779;font-weight:470;margin-left:16px;font-size:24px;letter-spacing:0}.deck,.smallPrint{font-size:20px;line-height:1.7;color:#526075}.smallPrint{font-size:18px;margin-top:20px}
+.cover{background:#122431;color:white}.cover .sheetTop,.cover .sheetFoot{border-color:#acb9c344;color:#c2d4dc;z-index:2}.cover .sheetTop{position:relative;height:100px}.cover .brand{color:white}.cover .sheetFoot{height:90px}.coverArt{position:absolute;inset:100px -150px 90px 400px;overflow:hidden}.coverArt svg{width:100%;height:100%;transform:scale(1.15)}.coverArt:after{position:absolute;content:'';inset:0;background:linear-gradient(90deg,#122431 0%,#122431e0 13%,transparent 40%),linear-gradient(0deg,#122431 0%,transparent 29%,transparent 80%,#122431 100%)}.coverText{position:absolute;top:243px;left:86px}.coverText h1{font-size:78px;line-height:1.28;margin:30px 0;color:white}.coverText small{font-size:23px;color:#bcf9c8}.coverText p{font-size:26px;line-height:1.8;color:#d4dbe2}.coverText>div{font-size:18px;color:#aff1c7;margin-top:64px}
+.toc{background:white;padding:6px 24px;border-radius:16px;margin-top:24px}.toc>div{height:62px;display:grid;grid-template-columns:54px 263px 1fr 170px 128px;gap:15px;font-size:19px}.toc>div:last-child{border:none}.toc b,.toc code,.toc i{color:#564fc8;font:550 17px var(--mono)}.toc strong{color:var(--ink)}
+.keyVisual{display:grid;grid-template-columns:320px 760px 294px;gap:40px;align-items:center;padding:28px 8px 0}.keyDisplay .project{border-radius:18px}.keyDisplay h3{margin:32px 0 14px;font-size:28px}.keyDisplay p,.sideKey p,.beforeAfter p,.gates p,.boundaries p,.checkPrint p{font-size:20px;color:#556377;line-height:1.7}.sideKey .blurb{margin:0 0 22px}.sideKey b{font-size:22px}.sideKey p{font-size:19px}.beforeAfter{display:grid;grid-template-columns:1fr 1fr;gap:42px;margin-top:30px}.beforeAfter h2{margin:14px 0;font-size:26px}.beforeAfter .tag,.gates .tag{font-size:17px}.beforeAfter .axis{height:275px;margin:20px 0;background:#192638;border-radius:13px}.beforeAfter small{font-size:17px}.beforeAfter>div{padding:22px;background:white;border-radius:18px}
+.deskPage{display:grid;grid-template-columns:1024px 425px;gap:35px}.deskTag{font-size:17px;color:#536275;margin:0 0 13px}.shotColumn>div{background:#fff;padding:16px 20px;margin-bottom:13px;border-radius:15px}.shotColumn code{font:550 16px var(--mono);color:var(--blue)}.shotColumn h3{font-size:21px;margin:8px 0}.shotColumn p,.say{font-size:17px;line-height:1.58;color:#536275}.say{color:#285f55;border-left:3px solid #89cfbe;padding-left:12px;margin-top:11px}.phonePage{display:flex;gap:50px;justify-content:space-between;margin:20px 6px 0}.phoneSlot{width:309px;flex:none}.phoneSlot>h3{margin-bottom:15px;font-size:18px;color:#493fb5;letter-spacing:0}.phoneSlot>p{font-size:16px;color:#526075;margin-top:15px;line-height:1.45}.mobileSheet .sheetBody{padding-top:16px}.mobileSheet .sheetBody h1{font-size:32px;margin-bottom:10px}.phonePage .rim{box-shadow:0 0 0 4px var(--navy),0 8px 20px #15233514}.phonePage{margin-top:11px}.mobileSheet .sheetFoot{height:47px}
+.gates{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:33px 0}.gates>div{padding:23px;background:white;border-radius:18px}.gates p{margin:8px 0 16px}.gates h3,.boundaries h3,.checkPrint h3{font-size:23px}.boundaries{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:25px}.boundaries p{margin-top:10px}.checkPrint{margin:27px 0}.checkPrint>div{display:grid;grid-template-columns:330px 1fr 350px;gap:22px;border-top:1px solid #c4ccdc;min-height:121px;padding:22px 8px 10px}.checkPrint span{color:#443eb4;font-size:18px;text-align:right}
+.beforeAfter .axis{height:217px}.shotColumn>div{padding:13px 17px;margin-bottom:10px}.shotColumn h3{font-size:20px;margin:6px 0}.shotColumn p,.say{font-size:16.5px;line-height:1.49}.say{margin-top:8px}
+.mobileTags{display:flex;gap:6px;flex-wrap:wrap}
+.sceneBoard{background:#edf0f4;width:1920px;height:1080px;padding:0 66px 30px;overflow:hidden}.sceneHead,.sceneGrid{display:flex;align-items:center;gap:36px}.sceneHead{height:100px;border-bottom:1px solid #cfd5df;font-size:22px;color:#526175}.sceneHead .brand{font-size:25px;color:#14243a}.sceneHead>span{margin-left:auto;font-size:19px}.sceneGrid{justify-content:space-between;align-items:flex-start;padding:32px 10px}.sceneGrid>div:not(.sceneMid){width:382px}.sceneGrid h4{font-size:26px;margin-bottom:21px;letter-spacing:.02em}.sceneGrid h4 small{font-weight:500;font-size:19px}.sceneMid{width:900px}.sceneMid .project{border-radius:19px}.sceneMid h2{font-size:38px;letter-spacing:-.02em;margin:36px 0 17px}.sceneMid p{font-size:23px;line-height:1.7;color:#52637a}.sceneRule{border-top:1px solid #cfd5df;margin-top:32px;padding-top:24px;font-size:21px;color:#425067}.sceneRule svg{color:#6556d9;margin-right:6px}
+.sceneHead>.brand{margin-left:0}.sceneGrid>div>h4{font-size:26px;margin-bottom:21px;letter-spacing:.02em}.sceneGrid .phoneBody h4{font-size:16px;letter-spacing:0;margin:3px 0 -4px}
+.sceneHead .brand i{height:36px;width:36px}.sceneHead .brand em{height:16px;width:18px}
+.studentMirror{margin-top:25px;display:grid;grid-template-columns:1fr minmax(225px,310px);gap:40px;align-items:center;background:#e8ebf2;border-radius:18px;padding:36px}.studentMirror h2{font-size:24px}.studentMirror p{max-width:530px;margin-top:13px;color:#546178;line-height:1.9}.demoActions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:695px){.studentMirror{grid-template-columns:1fr;padding:19px 14px;gap:22px}.studentMirror h2{font-size:19px}.demoActions button{padding:7px 9px;font-size:13px}}
+.dock{height:59px;display:grid;grid-template-columns:repeat(5,1fr);font-size:12px;color:#667387;background:white;border-top:1px solid #e3e6ef;align-items:end}.dock>div{display:grid;justify-items:center;gap:3px}.dock>div:first-child{color:#5145d6}.dock .ic{width:21px;height:21px}.dock>div:nth-child(3) .ic{width:30px;height:30px;padding:5px;background:#5b50dc;border-radius:10px;color:white}.dock+.homebar{background:white;height:22px}
+.device:has(.dock) .phoneBody{gap:11px;padding-top:14px;padding-bottom:9px}.device:has(.dock) .kv{min-height:39px}.device:has(.dock) .coach{padding:10px 13px}.device:has(.dock) .card{padding:11px 15px}
+
+.openSeq{margin:14px 0 0;text-align:left}.boardTitle{margin:28px 0 18px;border-top:1px solid var(--line);padding-top:24px}.boardTitle p{font-size:15px;color:var(--muted);margin-top:6px}.boardSet{display:grid;grid-template-columns:1fr 1fr;gap:24px}.bPicture{width:min(calc(100vw - 44px),calc((100dvh - 165px) * 1.77777))}.modalTools{display:flex;gap:8px}.modalHead .modalTools button{white-space:nowrap}
+#notePanel{position:absolute;right:18px;top:66px;z-index:5;background:white;color:var(--ink);width:min(375px,calc(100% - 36px));padding:18px;border-radius:16px;box-shadow:0 10px 35px #09132240;border:1px solid #eef0f7}#notePanel label{font-weight:630}#notePanel textarea{font:inherit;margin:12px 0;border:1px solid #d9deea;border-radius:8px;resize:vertical;width:100%;height:100px;min-height:64px;background:#f9fafe;padding:12px;font-size:15px}#notePanel>div{display:flex;justify-content:space-between;align-items:center;gap:10px}#notePanel button{padding:9px 14px;border-radius:10px;flex-shrink:0}#notePanel small{font-size:12px;color:#5e687b}#imageNotes button{display:flex;width:100%;gap:12px;flex-direction:column;color:#293952;text-align:left;border-top:1px solid var(--line);padding:16px 0 0;margin-top:16px}#imageNotes b{color:var(--blue)}#imageNotes span{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;line-height:1.6}.panelStill>.sizeObj>div{width:100%;height:100%}
+@media(max-width:695px){.boardSet{grid-template-columns:1fr}.modalTools{gap:5px}#modal .modalTools button{font-size:12px;padding:8px}.modalBottom p{line-height:1.45;font-size:12px}.modalBottom small{display:block;padding-left:0}.modalHead>div:first-child{line-height:1.6}.boardTitle h2{font-size:19px}}
+</style></head><body><div id="app"></div><dialog id="modal"></dialog><script>// 首次审阅只使用合成样例，所有时间均为拟拍片时轴
+const chapters=[
+{title:'开课与建库',short:'开课',time:65,focus:'哪些能力由这门课来教？',end:'生成 64 学时本体课，留给各班复用。',desk:'course',phones:['home','create','standards','goals'],
+beats:[
+[16,'从课程首页新建《微电影编导》','选择影视编导、16 周、每周 4 学时。进入建库，上传教材或引用专业共享节点。','王老师带两个班。她先建一份所有班共用的课程，教材和专业知识只整理一次。'],
+[25,'追溯一项课程能力','打开“空间连续性控制”。展示导入现有标准、参考文件起草、从图谱建立三条路，本次选图谱。','这门课要求学生把一段双人对话拍清楚。先从岗位任务找到能力，再看这门课负责教到什么程度。'],
+[24,'把能力落到项目和任务','确认能力、技能、知识、素质、思政。选择混合组织，展开项目、任务和子任务，保存本体课。','先学空间关系，再用书店对话练习摆机。教学大纲和整体设计共用一份数据，按学校格式分别输出。']]},
+{title:'学情与班级计划',short:'学情',time:70,focus:'学生听不懂术语，也许已经会操作。',end:'保存 2401 班实施课，保留原计划与调整依据。',desk:'diagnosis',phones:['survey','test','shift','plan'],
+beats:[
+[20,'先看学生怎么回答问卷','切到李晨手机。选择“不懂轴线这个词”，再勾选拍摄经验、设备和 AI 使用条件。','问卷不打分。学生说不清术语，系统先让他看图，给有经验的同学安排更开放的创作。'],
+[22,'比较共同题和不同分支','相同图片判断后分流。新手摆一个机位，进阶学生分析主动越轴。课堂作业与课后独立作品并排。','能在课堂上看出方向错误，回家画分镜时却又摆错了。老师需要看见这两次任务的不同条件。'],
+[28,'查看修改依据并确认','教师端采用建议。景别从 4 调至 2 学时，机位从 4 调至 6。保留修改理由及本体值。','这个班多练两学时机位，少讲两学时景别。总学时没有改变，另一个班也不会跟着改变。']]},
+{title:'AI 备课与发布',short:'备课',time:110,focus:'给摆机多五分钟，整堂课仍然是九十分钟。',end:'确认学生与公开屏预览，发布教学版本 V2。',desk:'prep',phones:['prep','clip','activity','publish'],
+beats:[
+[34,'对话改流程，保留可撤销差异','从第三次课打开三栏。语音要求先测后讲，示范 15→10 分，单项练习 15→20 分。看流程缩略图、紧凑模式和拖动分栏。','看完上次作业，王老师只说了一句话。学生能看出问题了，让他们多摆五分钟机位。先看哪里变了，老师再决定采不采用。'],
+[37,'给环节配素材和学生动作','选择本库案例，截取 02:15–02:48，设置停顿问题。添加游戏、追问及导演三维台任务。切到教师讲稿与学生自学配音稿。','同一个环节，老师看到追问提示，学生只看到要解决的问题。用到的三十三秒单独准备，原片仍然保留。'],
+[39,'检查目标，再看学生能看什么','打开覆盖矩阵，补独立摆机证据。查公开预览、班级、答案和素材权限。保留 V2 课堂用版，演示继续修改草稿。','只会选答案，还不能证明会摆机。补上独立任务后，再看一眼大屏和学生视图。检查通过，这个班就有了固定的授课版本。']]},
+{title:'手机控屏与 AI 助教',short:'上课',time:120,focus:'学生先说到第七条，老师就先亮第七条。',end:'展示控制权归教师。手机换页和查看求助不会改变公开内容。',desk:'pad',phones:['join','remote','reveal','pulse','assistant','cue','guide','offline'],
+beats:[
+[24,'入场与配对','老师手机选中 2401 班与 V2，扫临时码，预检公开画面。大屏仅展示课堂内容，电脑和 Pad 可接管。','教室里如果只有一块复制屏，就让电脑只放公开画面。老师拿着手机走到学生中间，也能看到课堂进度。'],
+[48,'先点 07，再点 02','整屏呈现手机与大屏。先点人物视线，再点轴线规则；撤回一次。下半屏滑到学情与求助，大屏保持原样。','有人先说到视线。点第七条。另一位同学说到轴线。点第二条。答案出现的顺序，由这次对话决定。'],
+[48,'邀请 AI 参与，全班短暂集合','AI 提出新问题，老师审核再送大屏。切换实践，匿名广播一次后恢复。最后演示断连保留画面、重连校对。','助教先把问题交到老师手里。老师确认以后全班才看到。讨论结束，学生回到原来的练习位置，刚摆的机位还在。']]},
+{title:'学生跟课与小组实践',short:'跟课',time:100,focus:'课堂节奏统一，学生各自的草稿仍在。',end:'第 3 组交出四镜分镜，个人另做语音后测。',desk:'group',phones:['follow','team','chat','practice','help','oral','ask','verify'],
+beats:[
+[25,'从跟随切到自由学习','学生设备静音跟随，答前测。教师开放任务。手机扫码组队或发邀请，确定岗位，在群里分工。','老师讲解时，手机跟到同一个地方。进入实践，两人组成一个小组，分别负责机位和分镜。'],
+[40,'在导演三维台处理真实问题','人物、场景、道具进入示例场景。镜头 2→3 方向突变。学生点私密求助，附作品快照；老师手机给出提示。','李晨发现人物换了边。他把出错的两镜交给老师，其他同学看不到这次求助。短暂广播后，他接着改自己的方案。'],
+[35,'第三个 P 与全班总结','独立口述收获和疑问。AI 答疑，学生确认理解，再换咖啡馆场景问一次。汇总共性问题，布置个人课后作业。','小组交得出作品，每个人都能独立完成吗？先听学生怎么讲，再换个场景让他做。时间到，没解决的问题留给课后。']]},
+{title:'批改、返修与确认',short:'批改',time:80,focus:'为什么同一份分镜要保留两个版本？',end:'教师确认反馈，原始提交、量规和修改理由可查。',desk:'review',phones:['inbox','mark','revision','confirm'],
+beats:[
+[23,'定位一处具体问题','区分小组练习与个人作业。老师打开个人分镜 V1，查看 AI 初评和第 2→3 镜证据。','助教标出了方向变化。王老师先问学生是不是刻意越轴，再决定怎么给建议。'],
+[31,'从语音批注到返修','教师把意见附在两镜之间，预览后只发给本人。学生看到反馈，调整 C 机位，写明理由，提交 V2。','老师的批注留在原来的镜头上。李晨把机位移回同一侧，交第二版时还要说清为什么改。'],
+[26,'对照两版，教师确认评价','展示两版的视线方向、作者说明和提示记录。教师确认量规，选出下次课的疑问。','这一次左右关系接上了。静态对话有了作品证据，人物走动时能不能处理，还要再看一次。']]},
+{title:'课后自学与个人成长',short:'自学',time:95,focus:'从“我只有十五分钟”开始下一次练习。',end:'学习笔记与本人作品归入个人空间，自拟课程可导出给老师参考。',desk:'study',phones:['student','talk','watch','mini','feedback','growth','design','export'],
+beats:[
+[27,'从对话进入短学习','学生说只有 15 分钟。AI 调取已确认的困难，推荐先看自己的错误，听原声或 AI 讲解，完成图片判断。','不用从第一课重看。手机上先解决他自己的一个问题，剩下的创作留到有电脑的时候。'],
+[35,'电脑接续与独立验证','恢复进度，调用不同层次的提示。学生自查，再换新场景独立作答。分别呈现首次、辅导后、独立验证三类证据。','得到提示以后做对，和换个场景独立做对，分开记录。哪一步需要老师再看，学生自己也能查。'],
+[33,'自主设计课程与毕业延伸','进入独立自学，设计三人访谈小课。学生选取内容导出给老师参考。个人库只导出本人可带走的笔记与作品。','李晨还想学三人访谈。他可以另起一份计划，交给老师参考。离校后带走自己的经验，班级资料仍按授权使用。']]},
+{title:'随手收集与知识复用',short:'收集',time:75,focus:'同一条素材怎样服务两门课？',end:'一个原件、一份提取稿，关联两门课与多个知识、技能节点。',desk:'library',phones:['collect','record','source','archive'],
+beats:[
+[22,'手机直接录音或接收分享','手机边录边拍，标重点；从系统分享、微信链接、小程序或元宝导出文档进入同一收件箱。','老师在校外发现一个好案例，可以先留下一句话。回到备课桌面，时间点和想法都找得到。'],
+[24,'从单条到同来源多选','在有权取得目录的样例中按系列多选、去重。切到只有视频号链接的情况，标记待补件。','有授权的目录可以批量挑选。只有一条分享链接时，先存来源，等拿到文件再归档。'],
+[29,'校对、关联与回查','从已补件的示例资源生成带时间码的 Markdown，匹配已有节点。选择两门课，从反向引用跳回原片。','同一个视频，在视听语言里用来讲原理，在微电影编导里用来练摆机。需要复用时，回到同一个原件。']]},
+{title:'课堂复盘与可听课程',short:'复盘',time:60,focus:'老师临场多讲的那句话，怎样留给下一班？',end:'确认公开范围后，产生新的自学讲解候选，不回写旧课堂。',desk:'recap',phones:['timeline','voice','compare','next'],
+beats:[
+[20,'对齐教学页与课堂原声','对齐翻页、揭示、活动和授权录音。定位老师解释“换边”的 18 秒，标出学生插话。','这个比喻是老师临场想到的。沿着翻页记录找到原声，先去掉不能公开的内容。'],
+[20,'整理自学讲解','预览文字、字幕、教师原声与标注的 AI 配音，生成页面候选。优先使用 HTML，另列离线 PPT 备用。','在学校听过的那段解释，回家还能对着同一幅画再听。老师也可以使用整理过的文字来配音。'],
+[20,'把证据带进下次课','查看本体计划和本次实际差异。根据课堂作业、课后返修、未解问题生成下一课建议。','老师留下这段讲解，下一班就有了一个新例子。已经上过的课，仍然保留当时的版本。']]},
+{title:'班级、后台与统计',short:'后台',time:50,focus:'同一个进度数字，哪些人可以看明细？',end:'管理端按职责查看信息，公开屏只展示允许的汇总。',desk:'admin',phones:['roster','groups','board','policy'],
+beats:[
+[16,'确定人、班、组与权限','展示学校、院系、专业、年级、学期、行政班、教学班、任课团队和临时分组。','行政班记录学籍，教学班负责上课。今天的分镜小组，只绑定这次任务。'],
+[19,'从汇总进入教学任务','教师查看 18 组进度、待指导与技术异常。公共屏只显示匿名数字。区分交稿人数、组数和有效作答。','老师需要知道哪一组卡住了。大屏只告诉大家还有多少组在练习。'],
+[15,'确认边界，回到最初的两镜','点开权限与设备策略，再将返修后的两镜并置，结束主片。','回到片头，镜头已经接上了。下次遇到新场景，学生能自己判断，这才是老师要确认的事。']]}
+]
+const pad=n=>String(n).padStart(2,'0'),tc=n=>pad(Math.floor(n/60))+':'+pad(n%60)
+let cursor=15
+chapters.forEach((c,i)=>{c.num=pad(i+1);c.start=cursor;c.shots=c.beats.map(([duration,shot,action,voice],j)=>{let start=cursor;cursor+=duration;return {duration,shot,action,voice,start,id:c.num+String.fromCharCode(65+j),span:tc(start)+'–'+tc(cursor)}});c.endTime=cursor;c.span=tc(c.start)+'–'+tc(cursor)})
+
+const byId=x=>document.getElementById(x)
+const paths={
+home:'M3 10L12 3l9 7v11h-6v-7H9v7H3z',library:'M4 4h4v16H4zM11 4v16M14 5l4-1 3 15-4 1z',box:'M3 7h18v14H3zM4 3h16v4H4zM9 11h6',note:'M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',arrow:'M4 12h16m-6-6 6 6-6 6',down:'M6 9l6 6 6-6',plus:'M12 5v14M5 12h14',cross:'M5 5l14 14M19 5L5 19',tick:'M4 12l5 5L20 6',ai:'M11 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6M16 5h6',mic:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3',shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6',phone:'M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3ZM10 19h4',screen:'M2 4h20v13H2zM12 17v4M7 21h10',stats:'M4 20v-7m5 7V4m6 16V9m5 11V6',eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M12 21h9',chat:'M3 4h18v14H10l-6 4v-4H3zM7 9h10M7 13h6',person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 1 1 16 0',group:'M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a7 7 0 1 1 14 0M17 4q6 3 0 7M18 14q4 2 4 7',time:'M22 12A10 10 0 1 0 2 12a10 10 0 1 0 20 0M12 6v6l4 2',play:'M6 4l14 8-14 8Z',pause:'M8 5v14M16 5v14',undo:'M3 11l5-5m-5 5 5 5m-5-5h12a6 6 0 0 1 6 6v1',save:'M5 14v6h14v-6M12 3v12m-5-5 5 5 5-5',zoom:'M4 9V4h5M15 4h5v5M4 15v5h5m6 0h5v-5',scan:'M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6M3 12h18M8 8h2M15 16h1',send:'M21 3l-6 18-5-8-8-4zM10 13 21 3',camera:'M2 6h14v12H2zM16 10l6-4v12l-6-4',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',link:'M9 14l6-5m-8 2-3 3a4 4 0 0 0 6 6l4-4m-4-8 4-4a4 4 0 1 1 6 6l-3 3',file:'M3 5h7l2 3h9v12H3Z',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',dot:'M6 12h.1M12 12h.1M18 12h.1',audio:'M3 10v4M7 6v12M12 2v20m5-16v12m4-8v4',layers:'M2 8 12 3l10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',redo:'M20 9A8 8 0 1 0 20 16M20 3v6h-6'
+}
+function ic(x){return '<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(x==='dot'?3.8:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[x]+'"/></svg>'}
+const brand='<span class="brand"><i><em></em></i>弥帧上课</span>'
+function wave(h=44){return '<div class="wave">'+Array.from({length:h},(_,i)=>'<i style="height:'+(12+Math.floor(72*Math.abs(Math.cos(i*.82)*Math.sin(.63+i*.31))))+'%"></i>').join('')+'</div>'}
+// 同一场景采用左右互置，以可见的人物位置表示越轴。所有矢量物件均为本稿绘制。
+let uid=0
+function film(flip=false,near=0){
+let k='g'+(++uid)
+const shelves=[0,645].map((x,z)=>'<g transform="translate('+x+' -4)"><rect width="155" height="450" fill="#10232d"/>'+Array.from({length:5},(_,j)=>{
+let y=67+j*80;return Array.from({length:14},(_,i)=>{let h=32+(i*17+z*11+j*9)%32;return '<g transform="translate('+(5+i*10)+' '+(y-h)+')"><rect width="9" height="'+h+'" fill="'+['#173b40','#2b5153','#aa7455','#8c5942','#b29d78','#4f7067','#504641'][(i+3*j+z)%7]+'"/><path d="M1 5h7M1 8h7" stroke="#edd5a8" opacity=".52"/></g>'}).join('')+'<path d="M0 '+y+'h155" stroke="#543931" stroke-width="7"/><path d="M0 '+(y-4)+'h155" stroke="#d89b6c" stroke-width="2"/>'
+}).join('')+'</g>').join('')
+const lamp=x=>'<g transform="translate('+x+' 0)"><path d="M0 0V72" stroke="#323332" stroke-width="4"/><circle cy="94" r="20" fill="#fff7b8"/><path d="M-53 101Q-41 82-10 72V64H10v8Q41 82 53 101" fill="#23363a"/><ellipse rx="49" ry="4" cy="101" fill="#ffdfa4"/></g>'
+const actor=(b)=>'<g transform="'+(b?'translate(800 6) scale(-1 1)':'')+'"><path d="M116 450Q112 330 171 297L224 265 277 275 294 301Q312 325 327 401L379 450Z" fill="'+(b?'#256964':'#b7492b')+'"/><path d="M224 223L211 276 271 305 277 252" fill="#bb6548"/><path d="M194 185C196 112 289 125 293 170L294 191 309 213 295 217 298 229 294 234Q297 259 279 258L242 247Q211 240 194 185" fill="#eda06d"/><path d="M268 150Q288 152 293 175L295 192 309 213 295 217 298 229 294 234Q297 259 279 258L269 255 278 218 259 190Z" fill="#ffbf80"/><path d="M273 194q6 2 14-1M273 185q9-5 15-1" fill="none" stroke="#48332a" stroke-width="3"/><path d="M286 229l11-1m-10 3 7 1" stroke="#984733" stroke-width="2"/><path d="'+(b?'M187 233Q153 186 176 156L166 152Q180 131 197 132L192 125Q239 100 280 128 307 130 301 163L293 158Q274 183 254 180L267 167Q243 170 242 196L231 201Q225 224 205 241Z':'M183 257Q152 227 174 165Q183 125 214 122C232 104 297 111 297 164Q277 168 266 151Q270 171 246 182L238 208Q240 243 270 264L241 258Q219 284 169 273Z')+'" fill="#182735"/><ellipse cx="232" cy="204" rx="10" ry="15" fill="#e69366"/><path d="M230 202q8-8 5 6" fill="none" stroke="#a95138" stroke-width="2"/>'+(b?'<path d="M274 191h25l-3 16h-17q-5-3-5-16Zm0 2-32-3" stroke="#18363b" fill="none" stroke-width="3"/>':'<circle cx="233" cy="218" r="4" fill="#ffd77f"/><path d="M229 124q-25 4-39 34m29-20q-20 19-22 39" stroke="#614039" stroke-width="3" fill="none"/>')+'<path d="M177 291L210 270 271 288 281 271 304 321 331 397 392 418 392 450 239 450 195 364Z" fill="'+(b?'#378b7e':'#de5d2b')+'"/><path d="M266 288l8 162 21-89 2-57-15-29" fill="#efcda1"/><path d="M184 285L209 269 267 289 284 421 243 343 250 332Z" fill="'+(b?'#69afa0':'#ff8647')+'"/><path d="M156 450Q144 332 202 333Q244 336 252 396L304 436 357 450" fill="'+(b?'#235650':'#a83e2a')+'"/><path d="M212 334Q244 336 252 396L304 436 357 450" stroke="'+(b?'#55b9a0':'#ff9761')+'" stroke-width="5" fill="none"/></g>'
+return '<svg class="film" viewBox="0 0 800 450" role="img" aria-label="书店对话分镜，橙衣人物在'+(flip?'右':'左')+'"><defs><linearGradient id="'+k+'" x2=".16" y2="1"><stop stop-color="#6a9fa0"/><stop offset=".48" stop-color="#ffda91"/><stop offset="1" stop-color="#e68c56"/></linearGradient></defs><g transform="'+(flip?'translate(800 0) scale(-1 1)':'')+'"><g transform="'+(near?'translate(-148 -93) scale(1.37)':'')+'"><rect width="800" height="450" fill="url(#'+k+')"/><circle cx="455" cy="157" r="66" fill="#fff0ac"/><path d="M116 267V186L216 143 328 198V245L467 187V252L575 153 710 210V450H110Z" fill="#88755a" opacity=".72"/><path d="M115 345V267L295 206 415 272 502 232 678 273V410Z" fill="#42605c"/><path d="M155 0H645V432H155zM334 0V412M510 0V412M150 118H650M150 318H650" stroke="#223938" stroke-width="11" fill="none"/>'+shelves+lamp(247)+lamp(560)+'<path d="M0 342H800V450H0Z" fill="#1e353b"/>'+actor(false)+actor(true)+'<path d="M0 420H800V450H0Z" fill="#302b2c"/><path d="M315 423l26-20 64 3 49-5 38 22Z" fill="#ffe4b6"/><path d="M405 407v16" stroke="#a4866f" stroke-width="3"/></g></g></svg>'}
+function axis(fixed=false){return '<svg viewBox="0 0 360 180" class="axis"><rect width="360" height="180" rx="12" fill="#192638"/>'+Array.from({length:15},(_,i)=>'<path d="M'+i*24+' 0v180m-360 -'+(i*20)+'h720" stroke="#2d3b4c"/>').join('')+'<path d="M0 88h360" stroke="#ffd79d" stroke-dasharray="5 5"/>'+[[67,144],[180,144],[290,fixed?144:33]].map(([x,y],j)=>'<path d="M'+x+' '+y+'L114 88H246Z" fill="'+(j===2?'#eab75c':'#8c82ff')+'" opacity=".24"/><circle cx="'+x+'" cy="'+y+'" r="15" fill="'+(j===2?'#ecaa57':'#7061e3')+'"/><text fill="#fff" font-family="system-ui" font-size="14" font-weight="600" text-anchor="middle" x="'+x+'" y="'+(y+5)+'">'+'ABC'[j]+'</text>').join('')+'<circle cx="114" cy="88" r="13" fill="#fc8b60"/><circle cx="246" cy="88" r="13" fill="#55c0ad"/><path d="M111 82l9 6-9 6M249 82l-9 6 9 6" fill="#fff"/></svg>'}
+const points=['人物位置','轴线规则','摄影机位','空间连续','剪辑点','过肩构图','人物视线','动作衔接','景别变化','光线方向']
+const list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+
+// 公开投影只读 P。手机的 tab、教师提示、点名、求助内容从不传给 publicFrame。
+function initial(){return {pub:{mode:0,on:[],playing:false,free:false},tab:1,compact:false,lost:false,privateNote:'尚未发送指导',draft:false,af:0,last:'先点 07 人物视线，再点 02 轴线规则。'}}
+let live=initial()
+const tabs=['播放','揭示','学情','助教','指导'],icons=['play','layers','stats','ai','chat']
+function publicFrame(p){
+let names=p.on.map(i=>'<b><span>'+pad(i+1)+'</span>'+points[i]+'</b>').join('')
+return '<div class="project"><div class="projInner">'+(p.mode===1?'<div class="pubQuestion"><i>课堂提问　/　AI 助教</i><h2>人物走到另一侧，<br>原来的机位还能用吗？</h2><p>和同伴画出两人现在的位置，再说说你的理由。</p></div>':p.mode===2?'<div class="pubQuestion"><i>临时广播　/　暂停实践</i><h2>先找人物的新位置，<br>再画一次关系轴线。</h2><p>听完提示后，回到刚才的场景继续。</p></div>':p.mode===3?'<div class="clipart">'+film(p.playing,true)+'<span>书店对话　 /　 '+(p.playing?'片段放映 · 示意帧 02':'暂停 · 示意帧 01')+'</span></div>':p.free?'<div class="pubQuestion"><i>小组实践　/　两人一组</i><h2>在书店摆好三个机位</h2><p>交一份四镜分镜，并说明你选择拍摄侧的理由。</p></div>':'<div class="publicArt">'+film()+'</div><div class="pubWords"><i>微电影编导　/　转角书屋</i><h2>拍对话时，<br>要注意什么？</h2><div class="answers '+(p.on.length>6?'many':'')+'">'+(names||'<em>先听听大家的发现</em>')+'</div></div>')+'</div></div>'
+}
+function tap(txt,action,css='',label=''){return '<button type="button" '+(label?'aria-label="'+label+'" ':'')+'data-act="'+action+'" class="'+css+'">'+txt+'</button>'}
+function teacherPhone(l){
+const p=l.pub,t=l.tab
+let body=[
+'<div class="ctrlHead">案例片段 <small>02:15 – 02:48</small></div><div class="movieStrip">'+list(6,i=>film(i>3,i%2))+'</div><div class="cueBar"></div><div class="controls">'+tap(ic('undo'),'clip0','','从头播放')+tap(ic(p.playing?'pause':'play')+(p.playing?'暂停':'播放片段'),'play','mainBtn')+tap(ic('screen'),'main','','回到讨论')+'</div>'+tap(p.free?'恢复教师跟随':'开放自由实践','free','lightBtn')+tap(p.mode===2?'结束广播，恢复现场':'发起临时广播','broadcast','lightBtn')+'<p class="micro">片段只切换示意帧。广播结束后恢复原环节。</p>',
+'<div class="ctrlHead">选择要点 <small>已亮 '+p.on.length+' / 10</small></div><div class="choiceGrid">'+points.map((name,i)=>tap('<small>'+pad(i+1)+'</small>'+name+(p.on.includes(i)?ic('tick'):''),'point'+i,p.on.includes(i)?'active':'')).join('')+'</div><div class="ctrlfoot">'+tap(ic('undo')+' 撤回末条','undo')+tap('全部收起','clear')+tap('全亮','all')+'</div>',
+'<div class="ctrlHead">本班前测 <small>36 人 · 样例</small></div><div class="bigStat">33 <small>/ 36 已作答</small></div>'+bars([['能解释原因',12,36],['能判断现象',14,36],['还需引导',7,36],['暂未作答',3,36]])+'<div class="coach">14 人能看出换边却说不清原因。下一步可试摆机位。</div>'+tap('查看小组求助　→','tab4','lightBtn'),
+'<div class="ctrlHead">课堂助教 <small>教师先审阅</small></div><div class="bubble mine">给大家出一道动态轴线题。</div><div class="bubble bot">'+ic('ai')+' 人物走到另一侧，原来的机位还能用吗？<br><span>建议先请同伴画出新位置。</span></div>'+(p.mode===1?tap('收回问题，回到原环节','main','mainBtn'):l.draft?tap('确认公开这个问题','air','mainBtn')+tap('取消预览','cancel','lightBtn'):tap('预览提问','check','mainBtn'))+'<p class="micro">'+(l.draft?'投屏提示为「和同伴画出两人现在的位置，再说说你的理由。」':'私下讨论和未采纳建议均留在教师端。')+'</p>',
+'<div class="ctrlHead">私密求助 <small>3 组待指导</small></div><div class="bubble bot"><b>第 3 组　·　摄影</b><br>第 3 镜怎么突然换边了？</div>'+axis()+'<div class="micro">'+l.privateNote+'</div>'+tap('私下提示第 3 组','private','mainBtn')+tap(p.mode===2?'结束广播，恢复现场':'去掉组名，广播共性提示','broadcast','lightBtn')
+][t]
+if(l.lost)body=body.replaceAll('<button type="button"','<button type="button" aria-disabled="true"')
+return '<div class="device livePhone '+(l.compact?'compact':'')+(l.lost?' lost':'')+'">'+status().replace('09:41','08:22')+'<div class="remoteHead"><b>微电影编导</b>'+tap('<i></i>'+(l.lost?'重连校对':'大屏已连'),'lost','connected')+'</div><div class="monitor">'+publicFrame(p)+'</div><div class="privacy">'+ic('lock')+(l.lost?'已断开 · 禁止投送':'以下仅教师可见')+tap(l.compact?'展开回看':'收起回看','fold')+'</div><div class="tabs">'+tabs.map((n,i)=>tap(ic(icons[i])+n,'tab'+i,t===i?'activeTab':'')).join('')+'</div><div class="controlBody">'+body+'</div><div class="livefoot"><b>2401 班</b>　·　'+(p.mode===2?'广播中':p.free?'自由实践':'跟随讲解')+'<span>04 / 09</span></div></div>'
+}
+function status(){return '<div class="status"><b>09:41</b><span><svg viewBox="0 0 64 14" width="58" height="14" fill="currentColor"><path d="M0 12V9h3v3zm5 0V7h3v5zm5 0V5h3v7zm5 0V2h3v10zM22 5q7-7 15 0l-2 2q-5-5-11 0zm3 3q5-4 9 0l-2 2q-2-2-5 0zm3 3q2-2 3 0l-1.5 2z"/><rect x="41" y="2" rx="2" width="20" height="10" stroke="currentColor" fill="none"/><rect x="43" y="4" width="15" height="6" rx="1"/><path d="M63 5v4" stroke="currentColor"/></svg></span></div>'}
+function bars(data){return data.map(([name,v,max])=>'<div class="meter"><span>'+name+'</span><div><i style="width:'+v/max*100+'%"></i></div><b>'+v+'</b></div>').join('')}
+function demoState(id){let l=initial();l.tab=({remote:0,reveal:1,pulse:2,assistant:3,cue:3,guide:4,offline:0}[id]??1);l.pub.on=[6,1];if(id==='cue')l.pub.mode=1;if(id==='remote')l.pub.mode=3;if(id==='guide')l.pub.free=true;if(id==='offline')l.lost=true;return l}
+function command(a){
+let l=live,p=l.pub
+if(a==='reset'){live=initial();live.pub.on=[];live.last='已复位。点 07 人物视线，再点 02 轴线规则。'}
+else if(a.startsWith('tab')){l.tab=Number(a[3]);l.last='下半屏切到「'+tabs[l.tab]+'」，大屏保持不变。'}
+else if(a==='fold'){l.compact=!l.compact;l.last=l.compact?'回看已缩小，给下方操作更多空间。':'恢复完整的 16:9 画面。'}
+else if(a==='lost'){l.lost=!l.lost;l.last=l.lost?'模拟断连，保留最后一帧，点击手机顶部重连。':'已校对当前环节，不重放断连时的指令。'}
+else if(l.lost)l.last='模拟断连，未执行操作。点击手机顶部「重连校对」。'
+else if(a==='private'){l.privateNote='仅本组收到「检查 C 机位在哪一侧」';l.last='仅第 3 组收到提示。教师统计和私信不会进入大屏。'}
+else if(a==='check'||a==='cancel'){l.draft=a==='check';l.last=l.draft?'确认前请核对题面，学生暂时看不到。':'已取消，公开页面不变。'}
+else if(a==='air'&&l.draft){p.mode=1;l.draft=false;l.last='投送成功。公开屏只展示已确认的问题与作答提示。'}
+else if(a==='main'){p.mode=0;p.playing=false;l.last='已恢复教学画面。'}
+else if(a==='free'){p.free=!p.free;p.mode=0;p.playing=false;l.last=p.free?'学生进入实践，原先的要点继续保留。':'回到教师讲解。'}
+else if(a==='broadcast'){if(p.mode===2){p.mode=l.af;l.last='广播已结束，恢复原环节。'}else{l.af=p.mode;p.mode=2;l.last='临时集合。各组草稿保留，不显示求助者。'}}
+else if(a==='clip0'||a==='play'){p.mode=3;p.playing=a==='play'&&!p.playing;l.last='播放控件演示，切换两张分镜示意帧，未生成媒体。'}
+else {p.mode=0;p.free=false;p.playing=false;if(a.startsWith('point')){let i=+a.slice(5),has=p.on.includes(i);p.on=has?p.on.filter(x=>x!==i):[...p.on,i];l.last=(has?'已收起「':'已公开「')+points[i]+'」。点选顺序决定展示顺序。'}
+else if(a==='clear'){p.on=[];l.last='所有要点已收起。'}
+else if(a==='undo'){p.on.pop();l.last='已撤回最后一个要点。'}
+else if(a==='all'){p.on=[...new Set(p.on.concat(points.map((_,i)=>i)))];l.last='已补全剩余要点，原先的顺序保留。'}}
+renderDemo()
+}
+function bindSwipe(node,fn){
+let first=null
+node.addEventListener('touchstart',e=>{let t=e.touches[0];first=[t.clientX,t.clientY]},{passive:true})
+node.addEventListener('touchend',e=>{if(!first)return;let t=e.changedTouches[0],x=t.clientX-first[0],y=t.clientY-first[1];first=null;if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.4)fn(x<0?1:-1)},{passive:true})
+}
+
+// 设计帧的控件为样式示例，只有评审页导航和控屏样机处理输入。
+const ph={},put=(id,title,role,cap,view)=>{ph[id]={id,title,role,cap,view}}
+const tag=(t,c='')=>'<span class="tag '+c+'">'+t+'</span>'
+const txt=(a,b='',c='')=>'<div class="blurb '+c+'"><b>'+a+'</b>'+(b?'<p>'+b+'</p>':'')+'</div>'
+const card=(html,c='')=>'<div class="card '+c+'">'+html+'</div>'
+const label=t=>'<h4>'+t+'</h4>'
+const hint=(t,c='')=>'<div class="coach '+c+'">'+t+'</div>'
+const opts=(a,i=0)=>'<div class="options">'+a.map((t,j)=>'<div class="option '+([i].flat().includes(j)?'chosen':'')+'"><i>'+([i].flat().includes(j)?ic('tick'):'')+'</i>'+t+'</div>').join('')+'</div>'
+const value=(a,b)=>'<div class="kv"><span>'+a+'</span><b>'+b+'</b></div>'
+const rows=a=>a.map(r=>value(...r)).join('')
+const act=(a,b)=>'<div class="footBtn">'+(b?'<span>'+b+'</span>':'')+'<b>'+a+'</b></div>'
+const msg=(t,me=false)=>'<div class="bubble '+(me?'mine':'bot')+'">'+(!me?ic('ai'):'')+t+'</div>'
+const pic=(a,b,flip=false)=>'<div class="picture">'+film(flip)+'<div><strong>'+a+'</strong><small>'+b+'</small></div></div>'
+const shots=(error=false)=>'<div class="pair"><div>'+film(false)+'<small>02　·　机位 B</small></div><div>'+film(error,1)+'<small>03　·　机位 C</small></div></div>'
+const input=t=>'<div class="ask">'+ic('mic')+t+ic('send')+'</div>'
+const trail=a=>'<div class="steps">'+a.map(([a,b],i)=>'<div><i>'+pad(i+1)+'</i>'+txt(a,b)+'</div>').join('')+'</div>'
+const T='教师',S='学生',A='教务'
+function dock(id){
+const student=id==='student'
+return '<div class="dock">'+(student?['首页','课程','AI','协作','我的']:['首页','课程','收集','知识','我的']).map((t,i)=>'<div>'+ic((student?['home','layers','ai','group','person']:['home','layers','plus','library','person'])[i])+t+'</div>').join('')+'</div>'
+}
+function phone(id){
+let v=ph[id]
+if(!v?.view)return teacherPhone(demoState(id),true)
+return '<div class="device standard">'+status()+'<div class="phoneTop">'+ic('left')+'<b>'+v.title+'</b>'+ic('dot')+'</div><div class="phoneBody">'+v.view()+'</div>'+(['student','home'].includes(id)?dock(id):'')+'<div class="homebar"></div></div>'
+}
+put('home','今日教学',T,'首页回到最近的课，也能新建一门课。',()=>txt('早上好，王老师','周一　·　2 门课程，3 类待办','lead')+pic('微电影编导','08:00　/　2401 班　·　实训室 301')+card(rows([['上次作业','5 份待确认'],['待归类资料','3 条'],['学生求助','2 条待回应']]))+hint('第 3 次课还缺独立摆机的检测，备课时可直接补上。')+act('新建课程','继续备课'))
+put('create','新建课程',T,'先定学期与课时，引用已有资源。',()=>txt('课程基本信息','先建本体课，之后再关联具体班级。','lead')+card(rows([['课程名称','微电影编导'],['所属专业','影视编导'],['课程性质','专业核心课'],['教学周期','16 周 × 4 学时'],['总课时','64 学时']]))+label('课程知识库')+opts(['上传自有教材','引用专业共享知识','导入已有知识库'],[0,1])+act('继续 · 课程标准'))
+put('standards','课程标准',T,'有标准就沿用，没有时再从图谱起草。',()=>txt('从哪里开始？','标准可跨班复用，原文和修改记录一并保留。','lead')+opts(['上传学校正式标准','导入参考标准','依据课程能力图谱起草'],2)+card(trail([['岗位任务','完成双人对话场景拍摄'],['专业能力','组织视听叙事'],['本课承担','用分镜保持空间连续性']]))+act('查看目标草案'))
+put('goals','本体课目标',T,'综合能力在上，四维要求依次支撑它。',()=>tag('课程能力　01')+txt('独立设计一段空间连续的双人对话','给定场景、剧本和三台摄影机。','lead')+card(rows([['技能','定轴、摆机、修正镜头'],['知识','轴线规则与视线匹配'],['素质','检查并修正自己的方案'],['思政','尊重合作者的创作意图']]))+label('教学组织')+opts(['学科章节','项目 / 任务 / 子任务','混合组织'],2)+act('保存本体课'))
+put('survey','开课问卷',S,'不认识名词也可以继续，问卷不计分。',()=>tag('问卷　03 / 08')+txt('你会按轴线摆放摄影机吗？','可以按自己的真实情况回答。','lead')+opts(['没拍过双人对话','我看不懂“轴线”这个词','我会拍，但说不清术语','我可以独立完成'],1)+label('已填写')+card(rows([['拍摄经历','拍过短视频'],['可用设备','手机、宿舍电脑'],['AI 使用','用过生成工具']]))+act('换成图片试试'))
+put('test','看图诊断',S,'从共同案例分流，熟练者另做创作挑战。',()=>tag('独立尝试　01')+txt('两个人没有换座位。画面里发生了什么？','','lead')+shots(true)+opts(['橙衣人物换到了右边','只是拍得近了','我不确定'],0)+hint('可以用自己的话回答，不必先记术语。')+act('下一题 · 试摆机位'))
+put('shift','学情证据',T,'避免把课堂上答对等同于独立完成。',()=>txt('会判断，还要会摆机','2401 班　·　上一次课','lead')+card(bars([['识别方向',28,36],['独立摆对',19,36],['待补作业',3,36]]))+hint('同一批作品里，9 人能指出换边，独立布置机位时仍有困难。')+label('查看依据')+shots(true)+value('匿名作品','第 2 → 3 镜')+act('查看调整建议'))
+put('plan','班级实施课',T,'总学时不变，教师保留取舍的理由。',()=>tag('2401 班　·　草稿')+txt('多给机位训练两学时','仅调整本班，保留 64 学时本体课。','lead')+card(rows([['景别基础','4 → 2 学时'],['轴线与机位','4 → 6 学时'],['其余项目','56 学时'],['合计','64 学时']]))+label('设计理由')+hint('学生对方向变化的判断好于独立操作。把一次重复讲解换成动手摆机。')+card(value('依据','课堂练习 ＋ 个人分镜'))+act('确认调整','保留原案'))
+put('prep','语音备课',T,'教师口述改动，看到课时差异再采用。',()=>tag('第 3 次课　/　90 分钟')+msg('前测放在目标前面，示范少讲五分钟，让学生自己先摆。',true)+msg('按你常用的先试后讲方式，调整了两个环节。')+card(rows([['示范讲解','15 → 10 分钟'],['单项练习','15 → 20 分钟'],['本次课合计','90 分钟']]))+hint('保留课尾 10 分钟口述后测。')+input('继续说说你的想法')+act('采用修改','撤销'))
+put('clip','选取教学片段',T,'先剪课堂要用的部分，保留原件。',()=>pic('书店对话 · 切换机位','02:15 / 08:36')+'<div class="movieStrip">'+list(6,i=>film(i>3,i%2))+'</div><div class="cueBar"></div>'+card(rows([['起点','02:15'],['终点','02:48'],['选取时长','33 秒'],['片尾动作','暂停并提问']]))+hint('只用片段，原始文件保留在资源库。')+act('插入导入环节','试听'))
+put('activity','设计实践任务',T,'按教学任务选择插件或互动方式。',()=>tag('参与式学习　03')+txt('独立摆放三台摄影机','导演三维台　·　人物 / 道具 / 书店场景','lead')+axis()+card(rows([['学习方式','先独立，再讨论'],['成果','四镜分镜 ＋ 说明'],['AI 帮助','只允许提问提示'],['检查','机位、方向和理由']]))+hint('另可选找错游戏、情境互动或虚拟仿真。')+act('保存任务','学生试用'))
+put('publish','发布检查',T,'逐个核对投屏、跟课和自学内容。',()=>tag('2401 班　·　V2')+txt('预览学生能看到什么','材料可提前阅读，课堂活动单独开放。','lead')+shots(false)+card(rows([['大屏','只展示公开问题'],['学生端','任务 ＋ 量规'],['教师提示','保持私密'],['参考答案','尚未开放'],['目标证据','已补独立操作']]))+hint('发布后继续改草稿，不影响本次课堂。')+act('确认发布','返回调整'))
+put('join','进入课堂',T,'手机配对教室，检查版本和公开屏。',()=>pic('微电影编导','2401 班　·　第 3 次课　·　V2')+'<div class="scanner">'+ic('scan')+'<b>扫教室临时配对码</b><small>仅授权本次课</small></div>'+card(rows([['画面','公共内容预览'],['私密控制','仅手机和 Pad'],['录音','未开启']]))+act('检查投屏画面'))
+;[['remote','片段播放','手持遥控，回看上方 16:9 公共画面。'],['reveal','自由揭示','学生先说哪条，就先点亮哪条。'],['pulse','实时学情','切换统计页，公共屏不动。'],['assistant','AI 拟题','教师私下改题，公开前再核对。'],['cue','确认提问','只有确认过的题面抵达大屏。'],['guide','现场指导','分组私信与公共广播分开。'],['offline','断线恢复','保留最后画面，重连前停用投送。']].forEach(([k,t,c])=>put(k,t,T,c,null))
+put('follow','跟随讲解',S,'学生端静音同步，未开放的答案不可见。',()=>tag('跟随教师　·　静音')+txt('你看出了什么？','角色没有动，方向却变了。','lead')+shots(true)+opts(['眼神没有对上','拍摄位置发生变化','我想再看一遍'],1)+label('我的笔记')+card('我想试试把 C 机位放回书架旁边。')+act('提交判断','举手'))
+put('team','自由组队',S,'邀请、扫码或加入招募，按岗位分工。',()=>txt('光影组','2401 班　·　课堂临时组　·　2 人上限','lead')+card(rows([['导演 / 分镜','林夏'],['摄影 / 机位','待加入']]))+'<div class="scanner">'+ic('group')+'<b>邀请同学一起创作</b><small>扫码加入　 /　 发送课堂邀请</small></div>'+hint('小组交一份作品，课尾每人独立验证。')+act('认领摄影岗位'))
+put('chat','光影组 · 2 人',S,'组内交流、附件、AI 和共同任务同处一页。',()=>tag('课堂讨论 · 任课教师可见')+label('待办　选择第三个机位')+card('<b>林夏</b>　我画了前两镜，你来摆第三台摄影机。')+shots(true)+msg('我这里看起来换边了。先请小组助教给个提示。',true)+msg('先看两位演员之间的连线，三台摄影机都在同一侧吗？')+input('发消息或附上分镜')+act('打开共同任务'))
+put('practice','三机位练习',S,'轻量摆机预演，复杂场景接续到电脑。',()=>tag('自由实践 · 小组草稿')+txt('检查第三台摄影机','移动 C，观察第 3 镜的朝向。','lead')+axis()+shots(true)+value('任务进度','已摆 3 / 3 机位')+hint('临时集合时保留现场，恢复后接着做。')+act('检查分镜','私密求助'))
+put('help','向老师求助',S,'学生自己选择附件，求助不会自动公开。',()=>tag('仅本人和授权教师')+txt('人物好像突然换了边','第 3 组　·　第 2 → 3 镜','lead')+shots(true)+card('我把摄影机移到书架旁边后，人物方向就反了。应该先检查哪里？')+label('允许老师看到')+opts(['这两张分镜','当前机位图','个人 AI 对话片段'],[0,1])+act('发送给老师'))
+put('oral','个人后测',S,'只收现场口述，保留学生未经整理的表达。',()=>tag('独立总结 · 第三个 P')+txt('今天学会了什么？','还有什么没想通？用自己的话说就好。','lead')+'<div class="record">'+ic('mic')+'<b>00:36</b>'+wave()+'<small>正在录音　·　示意</small></div>'+hint('只录本次回答。原始口述与 AI 整理稿分开保存。')+value('需要其他表达方式','申请学习支持')+act('完成并回听','重新说'))
+put('ask','我的疑问',S,'学生确认理解，再进入新场景验证。',()=>tag('口述答疑　·　未计分')+msg('人物站起来走到另一边，轴线还是原来那条吗？',true)+msg('想象两人之间牵着一根线。一人走动时，线的方向会怎样变？')+msg('它会跟着变，我得重新看两个人的位置。',true)+msg('对。可以用全景交代人物移动，再根据新的位置设计机位。')+input('还有疑问，继续说')+act('我明白了，换题试试'))
+put('verify','独立验证',S,'同一能力换情境，区分辅导与独立作答。',()=>tag('咖啡馆　·　个人任务')+txt('顾客走向柜台以后，摄影机该摆在哪里？','先标出新轴线，再选拍摄方向。','lead')+axis(true)+card(rows([['初次回答','已保留'],['本次提示','关闭'],['成果','机位图 ＋ 口述说明']]))+hint('未解决的问题可以带到课后继续。')+act('提交本次验证'))
+put('inbox','作业待办',T,'区分小组实践与个人课后作业。',()=>tag('2401 班　·　第 3 次课')+txt('双人对话个人分镜','课后作业　·　按人统计','lead')+card(bars([['已提交',33,36],['待确认',5,36],['未提交',3,36]]))+label('优先复核')+shots(true)+value('李晨　·　个人作品','V1')+hint('第 2 → 3 镜方向变化，请判断是否出于创作意图。')+act('打开作品'))
+put('mark','教师批注',T,'批注绑定具体版本、镜头和评价维度。',()=>tag('李晨　·　个人 V1')+shots(true)+txt('第 2 → 3 镜','技能　/　空间连续性','lead')+hint('AI 初评：疑似越轴，请核对创作说明。','amber')+label('我的语音批注 · 00:12')+wave()+card('你希望观众在这里感到不安吗？如果没有这个意图，请试着调整 C 机位。')+act('仅发给本人','重录'))
+put('revision','我的返修',S,'原件不被覆盖，提交新版本附修改理由。',()=>tag('老师批注 · 00:12')+shots(true)+label('调整 C 机位后')+shots(false)+card('我想保持交谈平稳，已经把 C 调回同侧。橙衣人物一直留在画面左边。')+value('保留历史','V1 和原批注')+act('提交 V2','再检查'))
+put('confirm','评价确认',T,'保留学生的创作决策，最后由教师确认。',()=>tag('李晨　·　个人 V2')+txt('空间方向已经接上','原来的问题位置　02 → 03','lead')+shots(false)+card(rows([['能力','静态对话已验证'],['技能','能修正机位'],['知识','已解释方向变化'],['素质','有主动返修证据'],['思政','需结合小组观察']]))+hint('动态人物走位待独立验证。')+act('教师确认反馈'))
+put('student','我的学习',S,'课程有既定目标，也能另开个人自学。',()=>txt('下午好，李晨','一份作品有反馈，两个任务可继续。','lead')+pic('继续学习','微电影编导　/　轴线与机位')+msg('你修好了静态对话，今天要试一下人物走动吗？')+card(rows([['教师课程','跟随既定目标'],['个人自学','自拟学习计划'],['我的小组','2 条新讨论']]))+act('和 AI 聊聊','直接实践'))
+put('talk','对话学习',S,'从当下的时间和困难生成短学习计划。',()=>tag('课程自学 · 目标沿用教师设置')+msg('我现在只有十五分钟，晚上才有电脑。',true)+msg('那就先看你改过的两镜。试试人物移动后怎么判断，晚上再接着做。')+card(rows([['回看自己的作品','3 分钟'],['动态图解','5 分钟'],['看图判断','5 分钟'],['说说疑问','2 分钟']]))+input('换种学法，或者继续问')+act('开始学习','自主浏览'))
+put('watch','边看边听',S,'原声、AI 配音、文字可切换，随时追问。',()=>pic('人物移动后的轴线','00:18 / 01:32')+wave()+opts(['教师原声','AI 配音 · 合成语音','只看文字'],0)+card('先看两人的新位置，再连线。原来安全的机位现在还在同一侧吗？')+input('这句话没听懂')+act('试试摆机','换个例子'))
+put('mini','先试一个机位',S,'手机预演后，电脑接续复杂实践。',()=>tag('提示 1 / 3　·　非正式练习')+txt('把 C 移到合适的一侧','按住摄影机，拖到虚线下方。','lead')+axis()+msg('先动手试试。要是画面仍然换边，把两张图并排看。')+card(value('草稿','待电脑接续'))+act('保存练习','附图求助'))
+put('feedback','学习评价',S,'能看见自己的答案、接受的提示与独立结果。',()=>txt('从会判断到会处理','空间连续性控制　·　学习记录','lead')+card(trail([['首次尝试','静态机位正确，走位后仍沿用原轴线。'],['辅导后','借助全景提示，找到新轴线。'],['独立验证','换场景摆对两机，能说出理由。']]))+hint('下一步尝试三人对话。个人练习不覆盖正式课内成绩。')+act('加入我的笔记','查看依据'))
+put('growth','个人成长',S,'同一知识节点关联不同课程与作品。',()=>tag('个人知识库　·　仅自己')+txt('轴线规则','2 门课引用　/　4 条作品证据','lead')+shots(false)+card(rows([['关联课程','视听语言 · 微电影编导'],['技能','判断拍摄方向'],['本人的作品','书店分镜 V2'],['学习笔记','人物移动后重新连线']]))+hint('从岗位“导演”回看，还缺多人物调度的独立作品。')+act('建立自学计划'))
+put('design','自主设计课程',S,'只在个人自学开放，分享前选择内容。',()=>tag('个人自学　·　不改教师课程')+txt('我想拍好三人访谈','个人目标　/　手机拍摄','lead')+card(trail([['1　拆解参考片','标出说话人和听众的位置。'],['2　试拍','试着在两次对话重心之间切换。'],['3　评价与修改','邀请同伴复述人物空间关系。']]))+hint('只分享这份框架。私人问答与个人评价不附带。')+act('导出给老师参考','编辑'))
+put('export','离校与延伸学习',S,'保留个人成果，学校资源按授权处理。',()=>txt('带走自己的创作过程','个人档案　·　可选范围','lead')+opts(['个人学习笔记 · 24 条','自有分镜作品 · 6 份','个人自学框架 · 1 份','已授权评价摘要 · 3 份'],[0,1,2])+hint('班级名单、组内私信和受限教材不随个人档案导出。')+value('导出格式','MD / JSON / 自有附件')+act('生成个人档案'))
+put('collect','随手收集',T,'微信、系统分享、粘贴和本机文件汇入收件箱。',()=>txt('先收下，稍后整理','收件箱　·　3 条待归类','lead')+'<div class="quick">'+['mic','camera','link','file'].map((i,j)=>'<div>'+ic(i)+['直接录音','拍照记录','粘贴链接','导入文件'][j]+'</div>').join('')+'</div>'+card(rows([['公众号文章','仅链接'],['元宝导出文档','已收文字'],['微信小程序','等待补件']]))+hint('可先记一句用途，回到电脑再选课程和节点。')+act('打开收件箱'))
+put('record','现场录音',T,'支持边录边拍，语音指定课程和片段。',()=>tag('教研访谈　·　已获录音同意')+'<div class="record">'+ic('mic')+'<b>12:36</b>'+wave()+'<small>已标记 2 处　·　已拍 1 张</small></div>'+label('刚刚记下的用途')+card('“这段拿来讲双人对话，给微电影编导和视听语言都留一份。”')+value('最近标记','12:14　机位示范')+act('结束并整理','拍照标记'))
+put('source','同一来源',T,'目录与下载分别确认，无原件时保留待补件。',()=>tag('授权目录示例　/　非实接')+txt('同账号作品','从分享的一条内容进入来源。','lead')+opts(['书店对话　·　可取原件','视线衔接　·　可取原件','人物走位　·　已收集','访谈现场　·　只有链接'],[0,1])+hint('部分视频号只提供单条链接。没有目录权限时，只保存来源并提示补件。','amber')+act('收集可取的 2 条'))
+put('archive','确认入库',T,'一份原件，多个节点，双向链接。',()=>tag('已补件　·　示例')+txt('书店对话','原片 08:36　/　提取稿 .md','lead')+shots(true)+card(rows([['引用段落','02:15–02:48'],['知识点','轴线规则、视线匹配'],['技能点','定轴、选择机位'],['同义词','180° 规则 → 待核对']]))+opts(['视听语言 · 理解','微电影编导 · 应用'],[0,1])+act('确认关联','稍后审核'))
+put('timeline','课后复盘',T,'沿操作时间找到原声，先排除私密内容。',()=>tag('课堂 V2 · 授权录音')+txt('找回那句现场解释','第 4 环节　/　空间方向','lead')+wave()+card(rows([['08:22:10','揭示人物视线'],['08:22:28','教师举例 · 18 秒'],['08:22:46','学生发言 · 不公开'],['08:23:04','位置判断练习']]))+hint('只选教师原声。先核对文字和可公开范围，再加入自学页面。')+act('剪取这 18 秒'))
+put('voice','生成可听课程',T,'同一页保留教师讲稿与学生自学解释。',()=>pic('换一边看球场','同步字幕　/　页面 04')+opts(['课堂教师原声 · 18 秒','AI 配音 · 合成语音'],1)+wave()+card('想象你走到球场另一边。球员没动，画面里的进攻方向为什么反了？')+value('自学材料','HTML ＋ 同步字幕')+act('预览自学版','改文案'))
+put('compare','改进候选',T,'新例子只进入候选版本，历史课保留。',()=>txt('下一个班能用什么？','本次实际教学和原计划对照','lead')+card(rows([['集中讲解','临时增加 3 分钟'],['作品交流','减少 3 分钟'],['总时长','90 分钟'],['新增讲解','球场比喻 18 秒']]))+opts(['将比喻加入本体课候选','把动态轴线留给下次课','纳入公开案例库'],[0,1])+act('存为新草稿'))
+put('next','下一次课',T,'新作业到达时，保留已完成的备课草稿。',()=>tag('教学建议　·　待教师采纳')+txt('动态轴线还需要练','3 类证据来自不同任务。','lead')+card(rows([['课堂练习','小组完成 18 份'],['口述后测','6 人仍有疑问'],['个人作业','5 份待复核']]))+msg('下一次课先让人物移动，再让学生重新摆机。你原来的导入会作为备选保留。')+act('对照下一课','暂不处理'))
+put('roster','基础管理',A,'学生学籍、教学班和课程团队分别管理。',()=>txt('影视编导 2401','艺术学院　·　第二学年','lead')+card(rows([['教学班','微电影编导 A'],['学生','36 人'],['课表','周一　1–2 节'],['教室','实训室 301']]))+label('教学团队')+card(rows([['王老师','课程负责人'],['助教','活动与答疑'],['企业导师','指定项目点评']]))+act('检查成员权限'))
+put('groups','小组管理',T,'自由组建、随机和岗位互补可按任务选择。',()=>tag('两人组　·　18 组')+txt('项目一 · 双人对话','临时分组仅在本次任务有效。','lead')+opts(['学生扫码或邀请','随机分组','教师指定','按岗位互补给出建议'],0)+card(rows([['组内交流','启用'],['成员互评','启用'],['中途换组','教师确认'],['作品归属','保留原提交成员']]))+act('查看各组状态'))
+put('board','课堂统计',T,'区分人数和组数，公开时仅发匿名汇总。',()=>txt('18 个小组','课堂实践　·　教师私有','lead')+card(bars([['已提交',7,18],['进行中',7,18],['待指导',3,18],['技术异常',1,18]]))+card(rows([['第 3 组','请求机位指导'],['第 5 组','插件加载失败']]))+hint('异常组可切到平面机位图继续。未提交不等于没有掌握。')+act('预览匿名汇总'))
+put('policy','课堂与权限',A,'限制依据设备与身份，个人私库不进入看板。',()=>txt('课堂专注','以实际设备权限为准','lead')+opts(['普通课堂','个人设备 · 专注提示','学校受管设备 · 专用模式'],1)+hint('个人设备不承诺整机锁定。离开页面仅记状态，保留应急退出。')+card(rows([['录音','先说明并获得授权'],['AI 额度','学校或自有 · 不自动切换'],['私库','仅查看授权快照']]))+act('查看权限清单'))
+
+const desks={}
+function deskInfo(id,title,space,tab,left,center,right,cta){desks[id]={id,title,space,tab,left,center,right,cta}}
+function dList(title,items,idx=0){return '<small class="dCaption">'+title+'</small>'+items.map((n,i)=>'<div class="dNav '+(idx===i?'dSel':'')+'">'+ic(['layers','library','grid','time','note','file','stats','ai','group','lock'][i%10])+n+'</div>').join('')}
+const dt=(title,note='',tagText='')=>'<div class="dTitle"><div><h2>'+title+'</h2><small>'+note+'</small></div>'+tagText+'</div>'
+const dStack=(a)=>'<div class="dStack">'+a+'</div>'
+const dPanel=(title,html,right='')=>'<div class="dPanel"><div class="dTitle"><h3>'+title+'</h3>'+right+'</div>'+html+'</div>'
+const gridTab=(titles,data)=>'<table><thead><tr>'+titles.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+data.map(row=>'<tr>'+row.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+const strip=(a,b,c)=>'<div class="strip">'+[a,b,c].map(([title,n])=>'<div><small>'+title+'</small><b>'+n+'</b></div>').join('')+'</div>'
+function desktop(id){
+let d=desks[id],admin=id==='admin',padView=id==='pad'
+return '<div class="desktop '+id+'"><div class="desktopBar">'+brand+'<span class="crumb">'+d.space+'　/　'+d.title+'</span><div>'+tag(padView?'已连接　·　样例':admin?'教务视图':'演示数据','green')+'<span class="dAction">'+d.cta+'</span></div></div><div class="dColumns"><div class="dSide"><b>'+ic(admin?'group':'layers')+(admin?'艺术学院':'微电影编导')+'</b><div class="dMini">'+(admin?'教务管理':'影视编导　/　2401 班')+'</div>'+d.left()+'<div class="dUser">'+ic('person')+(admin?'教务人员':id==='study'||id==='group'?'李晨　·　学生':'王老师　·　教师')+'</div></div><div class="dCenter">'+d.center()+'</div><div class="dRight"><div class="dTitle"><h3>'+ic(d.tab.includes('AI')?'ai':'note')+' '+d.tab+'</h3>'+ic('dot')+'</div>'+d.right()+'</div></div></div>'
+}
+const courseNav=()=>dList('课程建设',['课程信息','课程知识库','十类图谱','课程标准','整体设计与大纲','授课计划'],2)+dList('我的资源',['教材与案例','行业项目','收件箱'],-1)
+deskInfo('course','课程能力图谱','课程建设','AI 建课助手',courseNav,()=>dt('把一场对话拍清楚','本体课　·　项目一　/　书店对话',tag('64 学时'))+
+'<div class="nodeMap"><div class="nodeRow">'+['行业','岗位','专业','能力'].map(t=>'<i>'+t+'图谱</i>').join('')+'</div><div class="treeLine"></div><b>课程能力图谱　·　空间连续性控制</b><div class="treeLine bottom"></div><div class="nodeRow">'+['技能','知识','素质','思政'].map(t=>'<i>'+t+'图谱</i>').join('')+'</div><small>接入问题图谱　/　为什么一剪辑就换了边？</small></div>'+
+dPanel('课程标准 · 目标草案',rows([['能力','独立设计一段空间连续的双人对话'],['技能','确定轴线、选择机位、修正分镜'],['知识','轴线规则与视线匹配'],['素质','检查自己的方案，和同伴完成修正'],['思政','尊重合作者的表达与创作意图']]),tag('待核对')),()=>msg('有学校标准时，可以先上传原件。也可以用参考文件，或按图谱起草。')+msg('这次从课程能力开始，带入书店合作项目。',true)+card(pic('转角书屋','校企合作项目　·　教学样例')+value('先修课程','视听语言'))+msg('已列出目标草案。案例按课程引用，不重复建“轴线规则”。')+input('调整本课目标…'),'核对目标')
+deskInfo('diagnosis','班级实施课','教学计划','调整依据',()=>dList('计划版本',['本体课 · 64 学时','2401 班 · 草稿','2402 班 · 沿用'],1)+dList('证据来源',['开课问卷','诊断任务','课堂练习','个人作品','修改记录'],3),
+()=>dt('让学生多练一次摆机','只调整 2401 班　/　教师复核后生效',tag('混合组织'))+strip(['教学周期','16 周'],['每周','4 学时'],['调整后','64 学时'])+
+dPanel('学时对照',gridTab(['教学内容','本体课','本班','差异'],[['景别基础',4,2,'−2'],['轴线与机位',4,6,'＋2'],['其余项目',56,56,'—'],['课时合计',64,64,'不变']]))+
+dPanel('第 3 周　·　项目一  /  双人对话',rows([['任务','设计空间连续的分镜'],['子任务','看图判断 → 摆机 → 独立修正']]),tag('查看教案')),
+()=>txt('先看同一个学生的两份作业','样例　/　已去名')+shots(true)+card(rows([['课堂判断','能识别换边'],['课后分镜','仍有机位错误']]))+msg('9 人出现相似差异。建议减少一次重复讲解，把时间留给实际操作。')+hint('变更理由和原始学时一并保留，另一个班不变。')+input('补充调整理由…'),'确认班级计划')
+function lessonSteps(active=3){return '<small class="dCaption">本次课　·　90 分钟</small>'+['错误案例导入','看图前测','明确目标','讨论换边','示范讲解','单项练习','交流与修正','口述后测','总结与作业'].map((t,i)=>'<div class="stepNav '+(i===active?'dSel':'')+'"><small>'+pad(i+1)+'</small>'+t+'<small>'+[5,8,2,15,10,20,15,10,5][i]+'′</small></div>').join('')}
+deskInfo('prep','第 3 次课','备课','AI 备课对话',()=>dList('教学依据',['课程标准','本班学情','上次作业'],2)+dList('本课资源',['轴线与视线','教材和案例','练习与作业','教学插件','最近收集'],-1),
+()=>dt('双人对话的轴线与机位','BOPPPS 变式　·　两节连上，共 90 分钟',tag('缩略图 / 紧凑'))+
+'<div class="flowList">'+['导入 · 对照两段影片','前测 · 找出哪里换了边','目标 · 交出四镜分镜','讨论 · 谁动了位置？','示范 · 确定拍摄侧','实践 · 调整三台摄影机','交流 · 修改方案','后测 · 个人口述与验证','总结 · 学生发言和作业'].map((n,i)=>'<div class="lessonRow '+(i===3?'hot':'')+'"><div><small>'+pad(i+1)+'</small>'+n+'<em>'+[5,8,2,15,10,20,15,10,5][i]+' 分钟</em></div>'+(i===3?'<div class="lessonDetail">'+film()+'<div><b>片段　02:15 – 02:48</b><p>先听学生怎么说，再任意点亮视线、轴线或机位。</p></div></div>':'')+'</div>').join('')+'</div>'+input('选中环节，向 AI 描述改动…'),
+()=>msg('上次 9 人能看出换边，独立摆机时仍有困难。')+msg('先前测，再讲目标。示范少五分钟，让他们多练。',true)+msg('保留你常用的错误案例导入。两节连上共用一次总结。')+card(rows([['示范讲解','15 → 10 分'],['单项练习','15 → 20 分'],['总时长','90 分钟']]))+hint('独立摆机已加入检测。发布前核对学生可见内容。')+input('继续对话…'),'预览与发布')
+deskInfo('pad','第 3 次课　/　V2','Pad 授课','AI 助教 · 仅教师',()=>lessonSteps(3),
+()=>dt('跟随讲解','第 4 环节　/　大屏回看',tag('课堂进行中','green'))+publicFrame(demoState('reveal').pub)+
+dPanel('按学生发言顺序揭示','<div class="padGrid">'+points.map((t,i)=>'<i class="'+([1,6].includes(i)?'dSel':'')+'">'+pad(i+1)+'　'+t+'</i>').join('')+'</div>',tag('撤回末条')),
+()=>msg('14 人判断对了，但说不清原因。你可以邀请助教追问。')+msg('帮我设计一个人物走动的问题。',true)+card(txt('提问预览','人物走到另一侧，原来的机位还能用吗？')+tag('确认后才上屏'))+hint('第 3 组希望私下检查两镜。')+value('临时广播','保持关闭')+input('问助教，或私下指导…'),'开放实践')
+deskInfo('group','光影组','课堂实践','小组讨论',()=>dList('当前任务',['任务要求','剧本与走位','导演三维台','提交作品'],2)+dList('组内工具',['共同文件','任务看板','组内互评','邀请老师'],-1),
+()=>dt('书店场景　/　四镜练习','两人一组　·　摄影岗位　·　草稿已暂存',tag('示意插件'))+'<div class="assetBar">人物　　场景　　道具　　摄影机　　分镜　　预览</div>'+axis()+shots(true)+hint('第 2 → 3 镜　·　橙衣人物换边。选择 C，移动后重新检查。'),
+()=>tag('组内交流 · 任课教师可见')+card(rows([['导演 / 分镜','林夏'],['摄影 / 机位','李晨']]))+card('<b>林夏</b>　我把前两镜排好啦。你能调一下第三镜吗？')+msg('我刚刚试过，换边之后画面看着不太对。',true)+msg('小组助教　·　先看虚线两侧。你能找到拍摄方向不同的机位吗？')+input('发组内消息，附上分镜…'),'提交小组版')
+deskInfo('review','个人作业','教师评价','AI 初评 · 教师复核',()=>dList('作业筛选',['全部作业　36','待确认　5','已反馈　28','未提交　3'],1)+dList('待复核',['李晨　V2','林夏　V1','周晓　V2','陈岚　V1','赵宁　V1'],0),
+()=>dt('李晨　/　书店对话','个人练习　·　对比第 2 → 3 镜',tag('返修对照'))+
+dPanel('V1　·　方向发生变化',shots(true),tag('原批注','amber'))+dPanel('V2　·　橙衣人物保持在左',shots(false),tag('待确认','green')),
+()=>msg('学生将 C 移回同一侧。静态镜头方向一致，动态走位还需要独立任务。')+label('学生修改说明')+card('我想保留平稳的交谈感，所以调整了机位。')+card(rows([['能力','静态对话有证据'],['技能','能修正机位'],['知识','能解释换边'],['素质','保留两次尝试'],['思政','证据待补']]))+input('给学生补充一条语音反馈…'),'确认并反馈')
+deskInfo('study','自学接续','个人学习','AI 学习对话',()=>dList('学习路径',['自己的分镜','图解与原声','看图练习','独立摆机','口述与验证'],3)+dList('个人空间',['我的知识库','能力图谱','作品与版本','自学设计'],-1),
+()=>dt('继续下午的机位练习','手机上的分镜已带到这里　·　新情境验证',tag('独立挑战'))+axis(true)+shots(false)+hint('请解释为什么 C 在这一侧。换个位置再做一次，新的尝试另行保存。'),
+()=>msg('我只有 15 分钟，晚上可以用电脑。',true)+msg('手机练习已完成。现在换一个场景，试着不看提示，独立摆机。')+card(trail([['首次判断','识别换边'],['获得提示','重新画关系线'],['独立验证','等待本次作品']]))+input('对话或向老师求助…'),'交卷并解释')
+deskInfo('library','课程知识库','资源中心','来源与引用',()=>dList('查找资料',['全文搜索','个人收件箱','教材和参考书','教学视频','企业项目'],3)+dList('关系视图',['课程知识','技能点','反向链接','待核对节点'],2),
+()=>dt('轴线规则　/　书店对话','书店对话.md　·　提取稿　·　原件已补齐',tag('定位原片'))+pic('双人对话的拍摄侧','02:15 – 02:48　/　入课片段 33 秒')+
+dPanel('逐字与定位',rows([['02:15','如果从另一个方向拍，左边的人会到哪里？'],['02:26','观察人物的视线，画出两个人之间的连线。'],['02:48','暂停，让观众指出画面发生了什么变化。']])),
+()=>card(rows([['原件','书店对话.mp4'],['来源','自有授权样片'],['文件','原片 ＋ 提取稿']]))+label('匹配已有节点')+opts(['知识 · 轴线规则','知识 · 视线匹配','技能 · 选择机位'],[0,1,2])+label('两门课程在用')+card(rows([['视听语言','概念讲解'],['微电影编导','实践案例']]))+input('搜索引用或相关案例…'),'引用到备课')
+deskInfo('recap','授课记录','教学复盘','版本建议',()=>lessonSteps(3),
+()=>dt('找到老师临场的那句话','第 3 次课　·　V2　/　原课堂只读',tag('授权片段'))+publicFrame(demoState('reveal').pub)+card(wave()+value('08:22:28 – 08:22:46','教师原声 · 18 秒')+txt('“换到球场另一边，进攻的方向看起来就反了。”','已避开后续学生发言，待教师复核。')),
+()=>msg('将这一句加入自学讲解。你可以保留原声，也可以校对文本后另配音。')+opts(['仅教师讲稿','公开自学文案','AI 合成语音'],1)+card(rows([['临时讲解','＋3 分钟'],['作品交流','−3 分钟'],['下次课','动态走位']]))+hint('生成新的候选稿，不修改旧课堂。')+input('对照两个版本…'),'生成候选稿')
+deskInfo('admin','教学运行','校园管理','现场待办',()=>dList('基础信息',['院系与专业','师生与身份','行政班 / 教学班','分组与协作','教学运行','作品评价'],4)+dList('系统管理',['账号与权限','插件与设备','模型与额度'],-1),
+()=>dt('2401 班　/　实践进度','方向判断　·　18 个小组　·　同一课堂',tag('教师私有'))+strip(['已提交','7 组'],['进行中','7 组'],['需处理','4 组'])+dPanel('小组看板','<div class="groupGrid">'+list(18,i=>{let n=[2,8,12].includes(i)?2:i===4?3:[0,3,5,6,9,11,15].includes(i)?0:1;return '<div class="group'+n+'">'+pad(i+1)+' 组　'+['已提交','操作中','求助','异常'][n]+'</div>'})+'</div>')+hint('3 组求助，1 组技术异常。班级公开统计去掉组名与详情。'),
+()=>card(txt('第 3 组 · 私密求助','请求老师查看第 2、3 镜。')+tag('进入指导'))+card(txt('第 5 组 · 插件加载失败','可先使用平面机位图，保留原场景。')+tag('提供替代任务'))+label('公开汇总预览')+card(rows([['任务分组','18 组'],['已提交','7 组'],['进行中及待处理','11 组']]))+hint('仅展示任务进度，教师请在私有端处理异常。'),'预览公开汇总')
+
+function classMobile(p,note){
+ let discuss=p.mode===0&&!p.free,pract=p.mode===0&&p.free,air=p.mode===1
+ return '<div class="device standard">'+status().replace('09:41','08:22')+'<div class="phoneTop">'+ic('left')+'<b>课堂学习</b>'+ic('dot')+'</div><div class="phoneBody">'+tag(pract?'自由实践　/　草稿保留':p.mode===2?'临时广播　/　已暂存':'跟随老师　/　静音','green')+publicFrame(p)+(discuss?label('刚刚讨论到')+(p.on.length?'<div class="mobileTags">'+p.on.map(i=>tag(points[i])).join('')+'</div>':'<small>等待第一条发言</small>')+label('我的笔记')+card('切到另一台摄影机之前，先看两个人的视线方向。'):pract?label('光影组 · 我的机位图')+axis()+value('当前草稿','3 个机位'):air?label('说说你的想法')+card('我先重新画一次关系线，再看摄影机在哪一侧。'):p.mode===2?label('老师正在演示')+hint('你的操作已经暂存，广播结束后可以回到原来的位置。'):label('先看哪一侧？')+hint('播放设备默认静音。请观察橙衣人物。'))+act(pract?'继续摆机':air?'提交想法':'记到个人笔记','举手')+'</div><div class="homebar"></div></div>'
+}
+function showBoard(liveState){
+ let p=liveState.pub,privateView=liveState.tab===2,preview=liveState.tab===3
+ const concept=privateView?'老师查看前测，学生继续看原来的画面':preview?'AI 提的问题，老师确认以后才公开':'学生先说到视线，老师就先亮第 7 条'
+ return '<div class="sceneBoard"><div class="sceneHead">'+brand+'<div>微电影编导　　/　　转角书屋　　/　　课堂联动</div><span>界面评审稿　·　示例数据</span></div><div class="sceneGrid"><div><h4>教师手机　<small>私有控制</small></h4>'+screenShell(teacherPhone(liveState),390,844,'rim')+'</div><div class="sceneMid"><h4>教室大屏　<small>全班可见</small></h4>'+publicFrame(p)+'<h2>'+concept+'</h2><p>'+(privateView?'大屏保持上一步。个人作答与小组求助只留在教师端。':preview?'确认前，学生只看见上一个环节。确认后，只同步问题和讨论提示。':'第 7 条「人物视线」→ 第 2 条「轴线规则」。学生回答的顺序决定画面。')+'</p><div class="sceneRule">'+ic('lock')+' 教师的讲稿、班级统计、私密求助和助教对话均留在控制端。</div></div><div><h4>学生手机　<small>课堂跟随</small></h4>'+screenShell(classMobile(p),390,844,'rim')+'</div></div></div>'
+}
+
+const rail=['全片方案','手机控屏','界面图册','评审清单'],pages=['plan','demo','gallery','check']
+const choices=[
+['叙事与时长','用一处换边错误串起 10 章，主片暂定 14 分钟，可拆为独立短片。'],
+['手机控屏','上方固定 16:9 回看，下方五页可左右滑动，支持手动缩小回看。'],
+['教师与学生的界面','电脑和 Pad 三栏，手机按任务切换。学生以 AI 对话进入，教师保留最终决定权。'],
+['可见范围','个人成绩、求助与教师对话留在私有端。AI 公开提问先预览、再确认。'],
+['解说与证据','第三人称中文旁白配少量师生原话。演示数据、待验证的服务和设计镜头均明确标识。']
+]
+const dname=c=>c.desk==='pad'?'教师 Pad':c.desk==='admin'?'教务电脑':['group','study'].includes(c.desk)?'学生电脑':'教师电脑'
+const dkey=c=>c.desk==='pad'?'P'+c.num:'D'+c.num
+const fkey=(c,j)=>'M'+c.num+'-'+pad(j+1)
+const allFrames=chapters.flatMap(c=>[{id:c.desk,code:dkey(c),name:desks[c.desk].title,who:dname(c),note:c.focus,big:true,c},...c.phones.map((id,j)=>({id,code:fkey(c,j),who:ph[id].role+'手机',name:ph[id].title,note:ph[id].cap,c}))])
+let current=0,zoomIndex=0,filter='全部',lastPath='',galleryPage=0
+const root=byId('app')
+const B=(t,click,cls='outline')=>'<button type="button" class="'+cls+'" onclick="'+click+'">'+t+'</button>'
+const routeBtn=(n,t,cls='outline')=>B(t,"navigate("+n+")",cls)
+const goGallery=(i,txt='查看本章界面')=>B(txt+' '+ic('arrow'),'catalog('+i+')','nextLink')
+function logoHead(){return '<header class="webHead"><div>'+brand+'<span class="reviewID">演示策划　/　01</span><nav>'+rail.map((t,i)=>'<a href="#'+pages[i]+'" class="'+(current===i?'here':'')+'">'+t+'</a>').join('')+'</nav><span class="version">方案评审稿</span></div></header>'}
+function screenShell(html,w=390,h=844,cl=''){return '<div class="fit '+cl+'" style="--w:'+w+';--h:'+h+';aspect-ratio:'+w+'/'+h+'"><div class="sizeObj" data-w="'+w+'" data-h="'+h+'">'+html+'</div></div>'}
+function flatPhone(id){return phone(id).replaceAll('<button ','<span ').replaceAll('</button>','</span>')}
+function framed(id){return screenShell('<div inert>'+phone(id)+'</div>',390,844,'rim')}
+function wide(id){return screenShell(desktop(id),1280,800,'desktopFit')}
+function sizeFrames(node=document){for(let item of node.querySelectorAll('.sizeObj')){let w=item.closest(".panelStill .sceneBoard")?item.parentElement.offsetWidth:item.parentElement.getBoundingClientRect().width;if(w>0)item.style.transform='scale('+w/(+item.dataset.w)+')'}}
+function hero(){
+return '<div class="hero"><div class="heroCopy"><div class="eyebrow"><i></i>微电影编导　 /　 转角书屋</div><h1>演员没动，<br>怎么换了位置？</h1><p>从学生分镜里的一个错误出发，看老师怎样备课、控屏和批改，再跟着学生把第三台摄影机摆回去。</p><div class="heroActions">'+routeBtn(1,'试试手机控屏 '+ic('arrow'),'bright')+routeBtn(2,'看 '+total+' 张界面图','ghost')+'</div><small>拟拍 14 分钟　 /　 10 章　 /　 本轮只评方案和界面</small></div><div class="heroDisplay"><div class="heroScreen">'+publicFrame(demoState('reveal').pub)+'</div><div class="heroPhone">'+framed('reveal')+'</div></div></div>'}
+function roadmap(){return '<div class="routeHead"><div><h2>从开课到改进下一堂课</h2><p>点开章节，查看拟拍动作、旁白示例和对应画面。时间码为剪辑建议。</p></div>'+B(ic('layers')+' 展开全部','toggleRoad(this)')+'</div><div class="timeline"><div class="opening"><span>00</span><b>片头 · 两镜之间</b><p>并排放出第 2、3 镜，停在换边的一刻。结尾回到修正版。</p><code>00:00–00:15</code></div>'+chapters.map((c,i)=>'<details class="chapter" id="ch'+i+'"><summary><span>'+c.num+'</span><b>'+c.title+'</b><p>'+c.focus+'</p><code>'+c.span+'</code>'+ic('down')+'</summary><div class="part">'+c.shots.map(s=>'<div><small>'+s.id+'　'+s.span+'</small><h3>'+s.shot+'</h3><p>'+s.action+'</p><div class="quote">'+s.voice+'</div>'+B('查看这组界面 · '+sequence(s.id).length+' 张 '+ic('arrow'),"showSequence('"+s.id+"')",'nextLink openSeq')+'</div>').join('')+'</div><div class="chapterBottom"><b>'+c.end+'</b>'+goGallery(i,'界面 '+dkey(c)+'　/　'+c.phones.length+' 张手机图')+'</div></details>').join('')+'</div>'}
+function toggleRoad(b){let all=[...root.querySelectorAll('.chapter')],yes=all.some(d=>!d.open);all.forEach(d=>d.open=yes);b.innerHTML=ic('layers')+(yes?' 收起全部':' 展开全部')}
+function overview(){return hero()+roadmap()+'<div class="rules"><div>'+ic('camera')+'<h3>成片怎么拍</h3><p>16:9 横版。先给完整界面，再放大一次点击，停在结果上。手机和大屏并置，学生端变化单独切近景。</p></div><div>'+ic('mic')+'<h3>解说怎么讲</h3><p>旁白说清为什么做这一步。只让师生在关键处说原话。拟配中文字幕，问题和答案之间留观察时间。</p></div><div>'+ic('shield')+'<h3>什么可以实录</h3><p>交互评审页使用虚构数据和原创分镜。拍摄前逐项核验原型，未接通的功能单列为设计预演。</p></div></div><div class="reviewFoot">本轮无视频、无配音。拍摄需等所有评审项确认。'+routeBtn(3,'查看评审清单 '+ic('arrow'))+'</div>'}
+function liveRender(){return '<div class="demoTitle"><div><h1>老师手里怎么点，学生抬头看什么？</h1><small>本页局部联动 · 同页模拟，不连接真实设备或 AI</small></div><div class="demoActions">'+B(ic('phone')+' 对照学生端',"byId('studentSide').scrollIntoView()")+B(ic('redo')+' 复位',"command('reset')")+'</div></div><div class="demoSplit"><div class="phoneDemo" id="driver"></div><div class="bigDemo"><div class="rowHead"><b>'+ic('screen')+' 教室大屏</b>'+tag('全班可见','green')+'</div><div id="projector"></div><div class="demoNotes"><div class="response" id="message" aria-live="polite"></div><div class="guideRow"><div><b>01　自由揭示</b><p>点 07、02，看顺序。再撤回一条。</p></div><div><b>02　私下操作</b><p>滑到学情、指导，检查大屏不变。</p></div><div><b>03　助教参与</b><p>预览问题，确认公开，再收回。</p></div></div></div></div></div><div class="studentMirror" id="studentSide"><div><h2>同一刻，学生手机看到什么？</h2><p>只跟随公开内容。学生的个人笔记留在自己的手机。课堂从讲解切到实践时，页面变为机位图。老师临时广播后，学生会回到这份草稿。</p><p>这是跟随当前操作更新的示意画面，不读取真实学生数据。</p><p><button class="outline" onclick="window.scrollTo(0,0)">返回手机控屏 ↑</button></p></div><div id="studentDisplay"></div></div><div class="reviewFoot">上方回看可缩小。下方直接点标签或左右滑动，投屏内容保持独立。'+goGallery(3,'对照 Pad 和手机界面')+'</div>'}
+function renderDemo(){
+const d=byId('driver');if(!d)return
+d.innerHTML=screenShell(teacherPhone(live),390,844,'rim');byId('projector').innerHTML=publicFrame(live.pub);byId('message').innerHTML='<div>'+ic('phone')+' '+live.last+'</div><small>学生端　/　'+(live.pub.mode===2?'临时集合，保留实践草稿':live.pub.mode===1?'收到课堂提问':live.pub.free&&live.pub.mode===0?'自由练习，随时求助':'跟随公开画面 · 默认静音')+'</small>'
+byId('studentDisplay').innerHTML=screenShell(classMobile(live.pub),390,844,'rim');sizeFrames(byId('studentDisplay'));sizeFrames(d);bindSwipe(d.querySelector('.controlBody'),moveTab);bindSwipe(d.querySelector('.tabs'),moveTab)
+}
+function moveTab(dx){let t=Math.min(4,Math.max(0,live.tab+dx));if(t!==live.tab)command('tab'+t)}
+document.addEventListener('click',e=>{let b=e.target.closest('#driver [data-act]');if(b)command(b.dataset.act)})
+function catalog(i){galleryPage=i;filter='全部';navigate(2)}
+function catalogHTML(){const c=chapters[galleryPage];return '<div class="galleryTitle"><h1>多端界面图册</h1><p>52 张手机图、10 张电脑与 Pad 图、3 张三端对照、5 张大屏图。点画面放大或批注，左右滑动切图。图内按钮为设计示意。</p></div><div class="chapterPick">'+chapters.map((ch,i)=>B(ch.num+' '+ch.short,'catalog('+i+')',galleryPage===i?'picked':'')).join('')+'</div><div class="catalogTitle"><div><h2>'+c.num+'　'+c.title+'</h2><p>'+c.focus+'</p></div><div>'+B('本章分镜','openPlan('+galleryPage+')','nextLink')+(c.desk==='pad'?routeBtn(1,'操作控屏','outline'):'')+'</div></div><div class="spread">'+allFrames.filter(f=>f.c===c).map(reviewTile).join('')+'</div>'+(galleryPage===3?groupIntro():'')+'<div class="reviewFoot">'+B(ic('left')+' 上一章','catalog('+(galleryPage+9)%10+')')+B('下一章 '+ic('right'),'catalog('+(galleryPage+1)%10+')')+'</div>'}
+document.addEventListener('keydown',e=>{if(byId('modal').open&&byId('notePanel')?.hidden&&['ArrowLeft','ArrowRight'].includes(e.key))zoom(zoomIndex+(e.key==='ArrowLeft'?-1:1))})
+const approvalKey='miframe.review.043.v1';let comments={};try{comments=JSON.parse(localStorage.getItem(approvalKey)||'{}')}catch{}
+function keepReview(){for(let t of document.querySelectorAll('[data-review]'))comments[t.dataset.review]=t.value;try{localStorage.setItem(approvalKey,JSON.stringify(comments));byId('stash').textContent='意见仅存本机，可导出后发回。'}catch{byId('stash').textContent='当前环境不能保存，请直接导出。'}}
+function exportReview(){keepReview();let txt='# 弥帧上课 · 方案 01 评审意见\n\n'+choices.map(([t],i)=>'## '+t+'　'+comments['s'+i]+'\n\n'+(comments['t'+i]||'')+'\n').join('\n')+notesMarkdown()+'\n仅供评审记录，未触发拍摄。';let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([txt],{type:'text/markdown;charset=utf-8'}));link.download='弥帧上课_方案01_我的意见.md';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)}
+function approval(){return '<div class="checks"><div class="galleryTitle"><h1>先确认这五件事</h1><p>可直接在对话里告诉我，也可以在这里按画面编号写意见。选项只作记录，不会自动开始拍摄。</p></div>'+choices.map(([t,n],i)=>'<article><div><h3>'+pad(i+1)+'　'+t+'</h3><select data-review="s'+i+'" aria-label="'+t+'评审"><option>待讨论</option><option>保留</option><option>需要调整</option></select></div><p>'+n+'</p><textarea data-review="t'+i+'" aria-label="'+t+'意见" placeholder="可填写对应画面编号和改法"></textarea></article>').join('')+'<article class="noteIndex"><h3>逐图批注</h3><section id="imageNotes">'+stampCount()+'</section></article><div class="reviewFoot"><p id="stash">本地记录，不自动发送。</p>'+B(ic('save')+' 导出我的意见','exportReview()','mainBtn')+'</div></div>'}
+function navigate(i){
+if(i===current&&location.hash==='#'+pages[i]){render();return}
+location.hash=pages[i]
+}
+function openPlan(i){history.pushState(null,'','#plan');render();let c=byId('ch'+i);c.open=true;c.scrollIntoView()}
+function render(){
+current=Math.max(0,pages.indexOf(location.hash.slice(1)));if(byId('modal').open)byId('modal').close()
+root.innerHTML=logoHead()+'<main class="shell web'+current+'">'+[overview,liveRender,catalogHTML,approval][current]()+'</main>'
+if(current===1)renderDemo()
+if(current===3)for(let t of root.querySelectorAll('[data-review]')){if(comments[t.dataset.review]!=null)t.value=comments[t.dataset.review];t.addEventListener('input',keepReview)}
+sizeFrames();window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',render)
+window.addEventListener('resize',()=>sizeFrames())
+window.addEventListener('load',()=>{if(!location.search.includes('print'))render()})
+
+// 按镜头组织关键界面；同一画面可以同时用于多处讲解。
+const shotUI={
+ '01A':'M01-01 M01-02 D08','01B':'D01 M01-03','01C':'M01-04 D01',
+ '02A':'M02-01 M02-02','02B':'M02-02 M02-03 D02','02C':'D02 M02-04',
+ '03A':'D03 M03-01','03B':'M03-02 M03-03 D03','03C':'M03-04 B01 M05-01',
+ '04A':'M04-01 M04-02 B01 P04','04B':'M04-03 S01 B02 S02 M04-04 M04-07','04C':'M04-05 M04-06 S03 B03 B04 B05 M04-08',
+ '05A':'M05-01 M05-02 M05-03','05B':'M05-04 D05 M05-05 M04-07','05C':'M05-06 M05-07 M05-08',
+ '06A':'M06-01 D06','06B':'M06-02 M06-03','06C':'D06 M06-04',
+ '07A':'M07-01 M07-02 M07-03 M07-04','07B':'D07 M07-05','07C':'M07-06 M07-07 M07-08',
+ '08A':'M08-01 M08-02','08B':'M08-03 M08-01','08C':'M08-04 D08',
+ '09A':'M09-01 D09','09B':'M09-02 D09','09C':'M09-03 M09-04',
+ '10A':'M10-01 M10-02','10B':'M10-03 D10','10C':'M10-04 D06'
+}
+const boards=[
+ ['S01','reveal','自由揭示','先说视线，再说轴线。三块屏幕按相同顺序显示。'],
+ ['S02','pulse','私密统计','教师读到前测结果，学生仍然看讨论要点。'],
+ ['S03','cue','公开提问','老师确认问题之后，学生手机与大屏收到同一题面。'],
+ ['B01','empty','课堂开题','未出现任何提示，先让学生观察。'],
+ ['B02','reveal','讨论要点','第 7 条在前，第 2 条在后。'],
+ ['B03','cue','助教提问','只公开已确认的题目和作答要求。'],
+ ['B04','guide','小组实践','公开实践要求，保留独立求助空间。'],
+ ['B05','broadcast','临时广播','课堂短暂集合，学生的练习草稿留在原位。']
+].map(([code,id,name,note])=>({code,id,name,note,c:chapters[3],big:true,board:true,who:code[0]==='S'?'三端对照':'教室大屏'}))
+const frames=allFrames.flatMap(f=>f.code==='M04-08'?[f,...boards]:[f])
+const total=frames.length
+function boardFrame(f){
+ const state=demoState(f.id)
+ if(f.id==='empty')state.pub.on=[]
+ if(f.id==='broadcast')state.pub.mode=2
+ return f.code[0]==='S'?showBoard(state):publicFrame(state.pub)
+}
+function frameMarkup(f){
+ if(f.board)return screenShell('<div inert>'+boardFrame(f)+'</div>',1920,1080,'desktopFit panelStill')
+ return f.big?wide(f.id):framed(f.id)
+}
+function sequence(id){return shotUI[id].split(' ').map(code=>frames.find(f=>f.code===code))}
+let activeGroup,activeShot=''
+function showSequence(id){activeGroup=sequence(id);activeShot=id;zoom(0)}
+function showStill(i){activeGroup=frames;activeShot='';zoom(i)}
+function reviewTile(f){
+ const click='showStill('+frames.indexOf(f)+')'
+ return '<article class="tile '+(f.board?'tileBoard':f.big?'tileBig':'')+'"><div class="tileLabel"><span>'+f.code+'</span>　'+f.who+'　/　'+f.name+'</div><div role="button" tabindex="0" class="enlarge" onkeydown="if(event.keyCode===13)this.click()" aria-label="查看 '+f.code+'" onclick="'+click+'">'+frameMarkup(f)+'</div><p>'+f.note+'</p></article>'
+}
+function groupIntro(i){
+ return '<div class="boardTitle"><h2>课堂同一刻</h2><p>先对照老师和学生各自看到的内容，再检查五张 16:9 公开画面。</p></div><div class="boardSet">'+boards.map(reviewTile).join('')+'</div>'
+}
+function stampCount(){
+ const notes=frames.filter(f=>comments['img'+f.code]?.trim())
+ return notes.length?notes.map(f=>'<button onclick="showStill('+frames.indexOf(f)+')"><b>'+f.code+'　'+f.name+'</b><span>'+escapeNote(comments['img'+f.code])+'</span></button>').join(''):'<p>在界面大图右上角点「批注」，意见会和图号一起保存在这里。</p>'
+}
+function escapeNote(txt){const span=document.createElement('span');span.textContent=txt;return span.innerHTML}
+function updateNote(){
+ const f=activeGroup[zoomIndex],key='img'+f.code
+ const field=byId('noteText')
+ comments[key]=field.value
+ try{localStorage.setItem(approvalKey,JSON.stringify(comments));byId('noteStatus').textContent='已保存在本机'}catch{byId('noteStatus').textContent='请从评审清单导出'}
+ byId('openNote').textContent=comments[key]?.trim()?'已批注':'批注'
+ if(byId('imageNotes'))byId('imageNotes').innerHTML=stampCount()
+}
+function toggleNote(){
+ const panel=byId('notePanel'),f=activeGroup[zoomIndex]
+ panel.hidden=!panel.hidden
+ if(!panel.hidden){const field=byId('noteText');field.value=comments['img'+f.code]||'';field.focus()}
+ else byId('openNote').focus()
+}
+function notesMarkdown(){
+ const notes=frames.filter(f=>comments['img'+f.code]?.trim())
+ if(!notes.length)return ''
+ return '\n## 逐图批注\n\n'+notes.map(f=>'### '+f.code+'　'+f.who+' · '+f.name+'\n\n'+comments['img'+f.code].trim()+'\n').join('\n')
+}
+function zoom(i){
+ zoomIndex=(i+activeGroup.length)%activeGroup.length
+ const f=activeGroup[zoomIndex],dlg=byId('modal')
+ const header=(activeShot?'分镜 '+activeShot+'　/　':'')+f.code+'　'+f.who+' · '+f.name
+ dlg.innerHTML='<div class="modalHead"><div id="imageTitle">'+header+'</div><div class="modalTools"><button type="button" id="openNote" onclick="toggleNote()" class="ghost">'+(comments['img'+f.code]?.trim()?'已批注':'批注')+'</button>'+B(ic('cross')+' 关闭',"byId('modal').close()",'ghost')+'</div></div><div id="zoomPic" class="'+(f.board?'bPicture':f.big?'dPicture':'pPicture')+'">'+frameMarkup(f)+'</div><div class="modalBottom">'+B(ic('left')+' 上张','zoom(zoomIndex-1)','ghost')+'<p>'+f.note+' <small>'+(zoomIndex+1)+' / '+activeGroup.length+'</small></p>'+B('下张 '+ic('right'),'zoom(zoomIndex+1)','ghost')+'</div><aside id="notePanel" hidden><label for="noteText">'+f.code+'　'+f.name+'</label><textarea id="noteText" oninput="updateNote()" placeholder="写下这张图要改的地方，留空可清除批注。"></textarea><div><small id="noteStatus">仅保存在本机，可从评审清单导出</small>'+B('完成','toggleNote()','mainBtn')+'</div></aside>'
+ dlg.setAttribute('aria-labelledby','imageTitle')
+ if(!dlg.open)dlg.showModal()
+ sizeFrames(dlg)
+ bindSwipe(byId('zoomPic'),dx=>zoom(zoomIndex+dx))
+}
+
+const slateTitle='弥帧上课　/　多端教学演示策划'
+const direction=['从“本体课”向下推到“书店任务”，只放大一条能力关系。','先拍学生怎么选，再切老师看到的证据。对照两份作业时保留完成条件。','语音改课后停在前后差异上。右侧对话和学生投屏分开取景。','手机按键与公开内容并列。保持同一机位，切学情时证明大屏没变。','先完整展示任务，再切一名学生的双手操作和原始口述。','对齐两版第 2、3 镜，留两秒看橙衣人物，最后再出现教师结论。','用同一条未完成任务接手机与电脑。让学生选择一次“暂时不要提示”。','用时间码从手机收件箱切到电脑端原片；演示一条待补件。','用同一声教师原话对应授课回放与自学页，区分 AI 配音。','从匿名统计进入单组任务，最后回到学生修正后的两镜。']
+const deliverGates=[
+['01  方案与界面','确认案例、时长、章节、角色权限和移动布局。对照画面编号提出改动。','当前阶段'],
+['02  操作走查','获准后逐章运行。每段先验证入口、手势、实际结果和失败恢复，再决定能否实录。','等待评审'],
+['03  录制与讲解','所有方案和拟拍界面确认后，按镜头表录制。提案动画或脚本演示显著标明“设计示意”。','未开始'],
+['04  字幕与交付','对齐鼠标、触点、讲解和字幕，按章验片。拟交横版主片、分章版及字幕、旁白文稿。','未开始']
+]
+function planPages(){
+let out=[]
+const push=(heading,title,body,cl='')=>out.push('<section class="sheet '+cl+'"><div class="sheetTop">'+brand+'<span>'+heading+'</span><span>方案 01　 ·　 待评审</span></div><div class="sheetBody"><h1>'+title+'</h1>'+body+'</div><div class="sheetFoot"><span>微电影编导　/　转角书屋　　　界面提案 · 虚构样例</span><b>'+pad(out.length+1)+'</b></div></section>')
+out.push('<section class="sheet cover"><div class="sheetTop">'+brand+'<span>演示方案与 UI 界面评审</span><span>方案 01　/　待评审</span></div><div class="coverArt">'+film()+'</div><div class="coverText"><small>微电影编导　 /　 转角书屋</small><h1>演员没动，<br>怎么换了位置？</h1><p>跟着一份分镜走进课堂。<br>从第一次摆错机位，到学生能自己改好。</p><div>教师手机主控　 /　 大屏公开展示　 /　 学生跟课与自学</div></div><div class="sheetFoot"><span>14 分钟拟拍主片　＋　10 个独立章节　 /　 52 张手机稿，10 张电脑与 Pad 稿</span><span>本轮无视频、无配音</span></div></section>')
+let pg=5
+push('01　内容编排','一堂 90 分钟的课，怎样用 14 分钟讲清楚？','<p class="deck">开头 15 秒，把错误分镜剪在一起。请观众先找问题。每章用一个操作回答一个问题，最后回看修正后的镜头。</p><div class="toc">'+chapters.map((c,i)=>{let p=pg;pg+=1+c.phones.length/4;return '<div><b>'+c.num+'</b><strong>'+c.title+'</strong><span>'+c.focus+'</span><code>'+c.span+'</code><i>P'+pad(p)+' – '+pad(pg-1)+'</i></div>'}).join('')+'</div><div class="smallPrint">每章先看电脑或 Pad 全景与三个拟拍段落，再看手机动作。旁白为口吻样例，时间已包含点击、等待与结果停留。</div>')
+push('02　核心机位','同一秒，老师和全班看到的内容不同','<div class="keyVisual"><div>'+framed('reveal')+'</div><div class="keyDisplay">'+publicFrame(demoState('reveal').pub)+'<h3>先选第 7 条，再选第 2 条</h3><p>李晨先说到视线，林夏再补充轴线。教师按发言顺序点亮两个要点，切到私密学情区时大屏保持不动。</p></div><div class="sideKey">'+txt('01　手机 / Pad','上方回看大屏，下方左右滑动切换播放、揭示、学情、助教和指导。')+txt('02　教室大屏','默认只展示公共内容。触控按活动临时开放，教师私信不投送。')+txt('03　学生设备','跟随时静音，实践时独立操作。广播结束回到自己的草稿。')+txt('04　教师电脑','处理复杂编辑或临时接管。复制屏教室只保留公开页。')+'</div></div>')
+push('03　案例连续性','让观众自己发现换边','<div class="beforeAfter"><div>'+tag('片头　00:00–00:15')+'<h2>第 3 镜，橙衣人物突然到了右边</h2>'+shots(true)+axis()+'<p>先连放，再定格。旁白只问一句：“演员没有动，怎么剪完就换了座位？”</p></div><div>'+tag('片尾　13:45–14:00','green')+'<h2>把 C 调回同一侧，再放一次</h2>'+shots(false)+axis(true)+'<p>学生交代修改意图。这里为了保持空间方向选择同侧拍摄，有意越轴另看表达依据。</p></div></div><div class="smallPrint">同一项目、同一任务。场景和人物为原创示意。后续若使用真实师生作品及声音，须先确认使用范围。</div>')
+for(let [i,c] of chapters.entries()){
+push('第 '+c.num+' 章　/　'+c.span+'　·　'+c.time+' 秒',c.title+'　<span>'+c.focus+'</span>','<div class="deskPage"><div><div class="deskTag">'+dkey(c)+'　 /　 '+dname(c)+'　 ·　 '+desks[c.desk].title+'</div>'+wide(c.desk)+'<div class="smallPrint">'+direction[i]+'</div></div><div class="shotColumn">'+c.shots.map(q=>'<div><code>'+q.id+'　'+q.span+'</code><h3>'+q.shot+'</h3><p>'+q.action+'</p><div class="say">“'+q.voice+'”</div></div>').join('')+'</div></div>')
+for(let k=0;k<c.phones.length;k+=4)push('第 '+c.num+' 章　/　'+c.title,'手机分镜　'+(c.phones.length>4?(k?'02':'01'):'')+'<span>'+c.end+'</span>','<div class="phonePage">'+c.phones.slice(k,k+4).map((id,j)=>'<div class="phoneSlot"><h3>'+fkey(c,k+j)+'　'+ph[id].role+' · '+ph[id].title+'</h3>'+framed(id)+'<p>'+ph[id].cap+'</p></div>').join('')+'</div>','mobileSheet')
+}
+push('04　成片规格与边界','哪些画面可以进入正式演示？','<p class="deck">建议主片采用 16:9 横版，交付 1080p。教师手机竖屏单独取景，重点操作和结果分两步展示。每条短片保留角色、起点和结果。</p><div class="gates">'+deliverGates.map(([h,t,a])=>'<div><h3>'+h+'</h3><p>'+t+'</p>'+tag(a)+'</div>').join('')+'</div><div class="boundaries"><div><h3>本轮可操作</h3><p>评审页可切章节、放大画面、导出意见。手机控屏页支持局部联动，展示和操作在同一浏览器完成。</p></div><div><h3>录制前必须复核</h3><p>建课、发布、作业与学习进度逐步核对。讲解不可把模拟结果说成生产能力。保留临时广播、素材缺件和断连恢复镜头。</p></div><div><h3>单独标识为设计预演</h3><p>多端通信、模型与语音、第三方订阅、设备管控、三维插件和毕业后服务均须另验。没有证据时不演成已接通。</p></div></div><p class="smallPrint">声音建议　普通话教师视角讲解，适当插入师生对白。无音乐遮声，关键页面停 2–3 秒，字幕不覆盖操作区。</p>')
+push('05　决策页','确认这些内容后，再进入下一阶段','<p class="deck">按页码或图号反馈即可。例如“第 04 章 M04-03，把撤回移到右侧”。这里保留空白，便于批注。</p><div class="checkPrint">'+choices.map(([name,n],i)=>'<div><h3>'+pad(i+1)+'　'+name+'</h3><p>'+n+'</p><span>□ 保留　　□ 调整　　□ 继续讨论</span></div>').join('')+'</div><p class="smallPrint">当前为评审提案，所有时间、示例数据及文案均可调整。本页不会自动触发拍摄。</p>')
+return out.join('')
+}
+if(location.search.includes('print')){document.body.classList.add('printing');root.innerHTML=planPages();sizeFrames(root)}
+</script></body></html>

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opt-in for this clone only. Never prints credentials.
+set -eu
+exec python3 tools/mixsync.py push "$1" "$2"

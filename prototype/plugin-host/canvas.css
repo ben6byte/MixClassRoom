@@ -1,0 +1,830 @@
+/* FIX08 无限画布 · 第二轮：大面积空间模式 + 深色可读控件 */
+
+.lab-body-space {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: calc(100vh - 36px);
+  height: calc(100vh - 36px);
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.lab-body-space .lab-col-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.1rem 0.3rem 0.15rem !important;
+  height: 100%;
+}
+
+.lab-topbar-compact {
+  /* 禁止被 shell 列 flex 压扁；桌面可单行，窄屏按内容增高 */
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  min-height: 32px;
+  max-height: 36px;
+  height: auto;
+  padding: 0.1rem 0.45rem !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 0.25rem 0.5rem;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.lab-roster-pop {
+  position: relative;
+  max-width: 16rem;
+}
+
+.lab-roster-pop > summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.78rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #666;
+  background: #1e1e1e;
+  color: #eee;
+}
+
+.lab-roster-pop > summary::-webkit-details-marker { display: none; }
+
+.lab-roster-body {
+  position: absolute;
+  right: 0;
+  left: auto;
+  top: calc(100% + 4px);
+  z-index: 40;
+  min-width: 14rem;
+  max-width: min(18rem, 90vw);
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  padding: 0.45rem;
+  background: #161616;
+  border: 1px solid #555;
+  color: #f2f2f2;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+}
+
+.lab-roster-body h3,
+.lab-roster-body .lab-muted,
+.lab-roster-body p {
+  color: #d8d8d8;
+}
+
+.lab-roster-body .lab-list button.block,
+.lab-roster-body button[data-lab-view],
+.lab-roster-body button[data-lab-student] {
+  text-align: left;
+  background: #2a2a2a;
+  color: #f5f5f5;
+  border: 1px solid #6a6a6a;
+}
+
+.lab-roster-body .lab-list button.block:hover,
+.lab-roster-body button[data-lab-view]:hover,
+.lab-roster-body button[data-lab-student]:hover,
+.lab-roster-body .lab-list button.block:focus-visible,
+.lab-roster-body button[data-lab-view]:focus-visible,
+.lab-roster-body button[data-lab-student]:focus-visible {
+  background: #3a3a3a;
+  color: #ffffff;
+  border-color: #8a8a8a;
+  outline: 1px solid #cfcfcf;
+}
+
+.lab-roster-body .lab-list button.block.selected,
+.lab-roster-body button[data-lab-view].primary,
+.lab-roster-body button[data-lab-student].selected {
+  background: #e8e8e8;
+  color: #111111;
+  border-color: #c0c0c0;
+}
+
+.lab-roster-body select[data-lab-session],
+.lab-roster-body select {
+  width: 100%;
+  background: #2a2a2a;
+  color: #f5f5f5;
+  border: 1px solid #6a6a6a;
+}
+
+.lab-roster-body select option {
+  background: #2a2a2a;
+  color: #f5f5f5;
+}
+
+.lab-topbar-compact h1 {
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.lab-topbar-compact .lab-meta {
+  gap: 0.25rem;
+  font-size: 0.7rem;
+}
+
+.lab-student-main.is-space {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 100%;
+  overflow: hidden;
+}
+
+.lab-student-main.is-space > .lab-drawer {
+  flex: 0 0 auto;
+}
+
+.lab-student-main.is-space > .lab-drawer[open] {
+  flex: 0 1 auto;
+  max-height: min(32vh, 240px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lab-student-main.is-space > .lab-drawer[open] > .lab-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.lab-student-main.is-space .lab-ai-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.lab-studio-top.compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.45rem;
+  align-items: center;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  min-height: 2rem;
+  max-height: none;
+  overflow: visible;
+  font-size: 0.75rem;
+}
+
+.lab-body-space .lab-studio-top.compact .lab-muted,
+.lab-body-space .lab-feedback {
+  display: none;
+}
+
+.lab-body-space .lab-drawer {
+  margin: 0.1rem 0;
+  flex-shrink: 0;
+}
+
+/* 折叠态保留真实 summary 高度，禁止压成 0／几像素 */
+.lab-body-space .lab-drawer:not([open]) {
+  max-height: none;
+  min-height: 1.75rem;
+  overflow: visible;
+}
+
+.lab-body-space .lab-drawer > summary {
+  display: block;
+  min-height: 1.5rem;
+  line-height: 1.4;
+}
+
+.lab-studio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.35rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.1rem;
+  /* 桌面不得被 flex 压到不可点；窄屏保持约一行工具高 */
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  max-height: none;
+  overflow: visible;
+  position: relative;
+  z-index: 2;
+}
+
+.lab-body-space .lab-canvas-save-banner.is-clean {
+  display: none;
+}
+
+.lab-body-space .lab-canvas-save-banner:not(.is-clean) {
+  padding: 0.15rem 0.35rem;
+  margin: 0 0 0.1rem;
+  font-size: 0.75rem;
+}
+
+.lab-body-space .lab-studio-drawers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.1rem 0 0;
+  flex: 0 0 auto;
+  min-height: 1.75rem;
+  max-height: none;
+  overflow: visible;
+  align-content: flex-start;
+}
+
+.lab-body-space .lab-studio-drawers .lab-drawer {
+  flex: 1 1 10rem;
+  margin: 0;
+  min-width: 9rem;
+}
+
+.lab-body-space .lab-studio-drawers .lab-drawer[open] {
+  flex: 1 1 100%;
+  max-height: min(28vh, 220px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lab-body-space .lab-studio-drawers .lab-drawer[open] > .lab-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.lab-ai-workspace.is-list-mode {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.lab-studio-work {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.lab-ai-workspace.is-list-mode .lab-studio-work {
+  overflow: auto;
+}
+
+.lab-ai-workspace.is-list-mode .lab-ai-list-fallback {
+  flex: 1 1 auto;
+  min-width: min(100%, 390px);
+  width: 100%;
+  overflow: auto;
+}
+
+.lab-studio-surface-toggle,
+.lab-studio-quick {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.lab-drawer {
+  border: 1px solid #ccc;
+  background: #fafafa;
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+}
+
+.lab-drawer summary {
+  cursor: pointer;
+  padding: 0.3rem 0.5rem;
+  font-weight: 600;
+}
+
+.lab-drawer-body {
+  padding: 0.4rem 0.55rem 0.55rem;
+  border-top: 1px solid #e5e5e5;
+}
+
+.lab-ai-workspace.is-canvas-mode {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.lab-ai-workspace.is-canvas-mode .lab-ai-list-fallback {
+  display: none;
+}
+
+.lab-ai-workspace.is-list-mode [data-studio-canvas-root] {
+  display: none;
+}
+
+/* 列表模式仍保留底部折叠入口，避免成果／提交无入口 */
+.lab-ai-workspace.is-list-mode .lab-studio-drawers {
+  display: flex;
+}
+
+[data-studio-canvas-root] {
+  flex: 1 1 auto;
+  min-width: 900px;
+  min-height: 520px;
+  height: min(100%, calc(100vh - 120px));
+  max-height: calc(100vh - 120px);
+  margin: 0;
+}
+
+/* 空间模式整条高度链：固定栏自高，画布吃剩余；禁止子级 480 撑破父级 */
+.lab-body-space [data-studio-canvas-root] {
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  flex: 1 1 auto;
+  max-height: none;
+  overflow: hidden;
+  position: relative;
+}
+
+.lab-body-space .lab-studio-work > [data-studio-canvas-root] {
+  min-width: 900px;
+}
+
+.lab-body-space .miframe-canvas-shell {
+  min-height: 0 !important;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.lab-body-space .miframe-canvas-stage-wrap {
+  min-height: 0 !important;
+  height: auto;
+  flex: 1 1 auto;
+  max-height: 100%;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 200px);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.lab-body-space .miframe-canvas-stage {
+  min-height: 0 !important;
+  height: 100%;
+  max-height: 100%;
+}
+
+.lab-body-space .miframe-canvas-inspector {
+  min-height: 0;
+  overflow: auto;
+}
+
+.lab-body-space .lab-canvas-save-banner:not(.is-clean),
+.lab-body-space .lab-canvas-save-banner.is-clean:not([hidden]) {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  max-height: 5.5rem;
+  overflow: auto;
+}
+
+.miframe-canvas-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  min-height: 480px;
+  border: 1px solid #2a2f36;
+  background: #12151a;
+  color: #e8eaed;
+  border-radius: 2px;
+  position: relative;
+  overflow: hidden;
+}
+
+.miframe-canvas-shell.inspector-collapsed .miframe-canvas-stage-wrap {
+  grid-template-columns: 1fr;
+}
+
+.miframe-canvas-shell.inspector-collapsed .miframe-canvas-inspector {
+  display: none;
+}
+
+.miframe-canvas-toolbar {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.45rem;
+  background: #1a1f26;
+  border-bottom: 1px solid #2a2f36;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  align-items: flex-start;
+}
+
+.miframe-canvas-zone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  padding-right: 0.5rem;
+  border-right: 1px solid #2f3640;
+}
+
+.miframe-canvas-zone:last-child {
+  border-right: none;
+}
+
+.miframe-canvas-zone-label {
+  font-size: 0.68rem;
+  color: #8b93a0;
+  margin-right: 0.15rem;
+  text-transform: none;
+}
+
+/* 覆盖宿主全局浅色按钮：深色画布内必须清晰可读 */
+.miframe-canvas-shell button,
+.lab-shell .miframe-canvas-shell button,
+.lab-shell .miframe-canvas-toolbar button,
+.lab-shell .miframe-canvas-inspector button {
+  background: #2a3340 !important;
+  color: #f3f5f7 !important;
+  border: 1px solid #5a6575 !important;
+  border-radius: 3px !important;
+  padding: 0.22rem 0.48rem !important;
+  font: inherit !important;
+  font-size: 0.75rem !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+.miframe-canvas-shell button:hover,
+.lab-shell .miframe-canvas-shell button:hover {
+  background: #3a4556 !important;
+  border-color: #8b95a5 !important;
+  color: #fff !important;
+}
+
+.miframe-canvas-shell button:focus-visible,
+.lab-shell .miframe-canvas-shell button:focus-visible {
+  outline: 2px solid #c5d0de !important;
+  outline-offset: 1px;
+}
+
+.miframe-canvas-shell button.is-active,
+.miframe-canvas-shell button.primary,
+.lab-shell .miframe-canvas-shell button.is-active {
+  background: #e8eaed !important;
+  color: #12151a !important;
+  border-color: #e8eaed !important;
+}
+
+.miframe-canvas-shell button:disabled,
+.lab-shell .miframe-canvas-shell button:disabled {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
+  color: #9aa3af !important;
+}
+
+.miframe-canvas-zoom-label {
+  font-size: 0.72rem;
+  color: #c5ccd6;
+  min-width: 2.6rem;
+}
+
+.miframe-canvas-stage-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 480px;
+  min-width: 0;
+  height: 100%;
+}
+
+.miframe-canvas-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 480px;
+  min-width: 0;
+  height: 100%;
+  background-color: #0e1116;
+  background-image: radial-gradient(circle, #2a3140 1px, transparent 1px);
+  background-size: 18px 18px;
+  touch-action: none;
+  outline: none;
+}
+
+.miframe-canvas-stage:focus {
+  box-shadow: inset 0 0 0 1px #5b6575;
+}
+
+.miframe-canvas-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.miframe-canvas-edge {
+  stroke: #8b95a5;
+  stroke-width: 1.5;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.miframe-canvas-edge.is-selected {
+  stroke: #f0f3f7;
+  stroke-width: 2.5;
+}
+
+.miframe-canvas-edge-label {
+  fill: #c5ccd6;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.miframe-canvas-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  z-index: 3;
+  will-change: transform;
+}
+
+.miframe-canvas-card {
+  position: absolute;
+  box-sizing: border-box;
+  background: #1c222b;
+  border: 1px solid #3a4452;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+.miframe-canvas-card.is-selected {
+  border-color: #f0f3f7;
+  box-shadow: 0 0 0 1px #f0f3f7, 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.miframe-canvas-card.is-locked {
+  opacity: 0.85;
+}
+
+.miframe-canvas-card-head {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.3rem 0.45rem;
+  background: #252c36;
+  border-bottom: 1px solid #333b47;
+  font-size: 0.72rem;
+}
+
+.miframe-canvas-kind { color: #9aa3af; }
+.miframe-canvas-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.miframe-canvas-lock { color: #c4cad3; }
+
+.miframe-canvas-card-body {
+  flex: 1;
+  padding: 0.4rem 0.45rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+}
+
+.miframe-canvas-thumb {
+  display: block;
+  width: 100%;
+  max-height: 72px;
+  object-fit: cover;
+  background: #0e1116;
+  border: 1px solid #333;
+}
+
+.miframe-canvas-empty,
+.miframe-canvas-hint,
+.miframe-canvas-excerpt {
+  margin: 0.25rem 0;
+  color: #9aa3af;
+  line-height: 1.35;
+}
+
+.miframe-canvas-excerpt {
+  color: #d5dae2;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.miframe-canvas-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 3.2em;
+  font: inherit;
+  font-size: 0.75rem;
+  color: #e8eaed;
+  background: #12161c;
+  border: 1px solid #3a4452;
+  padding: 0.3rem;
+  border-radius: 2px;
+}
+
+.miframe-canvas-port {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #9aa3af !important;
+  background: #252c36 !important;
+  color: #e8eaed !important;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 !important;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.miframe-canvas-port-in { left: -11px; }
+.miframe-canvas-port-out { right: -11px; }
+
+.miframe-canvas-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, #9aa3af 50%);
+}
+
+.miframe-canvas-marquee {
+  position: absolute;
+  border: 1px dashed #c5ccd6;
+  background: rgba(200, 210, 230, 0.12);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.miframe-canvas-inspector {
+  border-left: 1px solid #2a2f36;
+  background: #161a20;
+  padding: 0.55rem;
+  font-size: 0.78rem;
+  overflow: auto;
+}
+
+.miframe-canvas-insp-item {
+  border-top: 1px solid #2a2f36;
+  padding: 0.35rem 0;
+  margin-top: 0.35rem;
+}
+
+.miframe-canvas-gpt {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed #333b47;
+}
+
+.miframe-canvas-status {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.72rem;
+  color: #9aa3af;
+  border-top: 1px solid #2a2f36;
+  background: #151920;
+}
+
+.miframe-canvas-status .is-pending { color: #f0d9a0; }
+.miframe-canvas-status .is-clean { color: #b7c4b0; }
+.miframe-canvas-msg { color: #c8d0da; }
+
+.miframe-canvas-minimap {
+  position: absolute;
+  /* 默认可视区右下，避开属性栏；折叠属性栏后贴右 */
+  right: 212px;
+  bottom: 36px;
+  z-index: 4;
+  border: 1px solid #3a4452;
+  background: #12151a;
+  padding: 2px;
+  pointer-events: none;
+  max-width: 160px;
+}
+
+.miframe-canvas-shell.inspector-collapsed .miframe-canvas-minimap {
+  right: 12px;
+}
+
+.lab-canvas-save-banner {
+  border: 1px solid #888;
+  border-left: 3px solid #444;
+  background: #f3f3f3;
+  padding: 0.4rem 0.55rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+}
+
+.lab-canvas-save-banner.is-clean {
+  border-left-color: #5a7;
+  background: #f4f7f4;
+}
+
+@media (max-width: 390px) {
+  /* 窄屏：顶栏按内容包住标题／角色／返回／班级；禁止 min-height:0 被 flex 压扁 */
+  .lab-topbar-compact {
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    max-height: none;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+    align-content: flex-start;
+  }
+  .lab-shell,
+  #lab-shell-inner {
+    min-height: 0;
+    overflow: auto;
+  }
+  .lab-body-space {
+    /* 顶栏可变高，勿死锁 36px 扣减；列表独立滚动，不挤没 header */
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: auto;
+  }
+  .lab-body-space .lab-col-main {
+    overflow: auto;
+    height: auto;
+    min-height: 0;
+  }
+  .lab-roster-pop {
+    max-width: min(16rem, calc(100vw - 12px));
+  }
+  /* 菜单锚定在可视范围内：left>=0，right 不超出容器 */
+  .lab-roster-body {
+    left: 0;
+    right: auto;
+    width: max-content;
+    min-width: 12rem;
+    max-width: min(18rem, calc(100vw - 12px));
+  }
+  /* 窄屏默认列表可达；即便偏好 canvas 也保留教学抽屉，不整组 display:none */
+  .lab-ai-workspace.is-canvas-mode .lab-ai-list-fallback {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .lab-ai-workspace.is-canvas-mode [data-studio-canvas-root] {
+    display: none;
+  }
+  .lab-ai-workspace.is-canvas-mode .lab-studio-drawers {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+  }
+  .lab-ai-workspace.is-canvas-mode::after {
+    content: '窄屏已降级为列表可达（画布偏好仍保留，可回桌面恢复）';
+    display: block;
+    font-size: 0.72rem;
+    color: #666;
+    padding: 0.2rem 0.35rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .miframe-canvas-stage-wrap { grid-template-columns: 1fr; }
+  .miframe-canvas-minimap { right: 12px; }
+}
