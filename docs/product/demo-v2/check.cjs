@@ -124,6 +124,31 @@ async function main() {
       await page.reload()
       await expect('发送示例口述')
     }
+    await page.goto(new URL('gallery.html',entry).href)
+    check(await page.locator('#grid .cell').count()===78,'78 storyboard screens')
+    check(await page.evaluate(async()=>{
+      const images=Array.from(document.querySelectorAll('#grid img'))
+      for (const picture of images){picture.loading='eager';await picture.decode()}
+      return images.every(picture=>picture.naturalWidth>300)
+    }),'all gallery images can be loaded locally')
+    for(const width of [320,390,768,1024,1366]){
+      await page.setViewportSize({width,height:900})
+      check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'gallery overflow')
+    }
+    for (let i=1;i<=10;i++) {
+      await page.locator('[data-ch="'+i+'"]').click()
+      check(await page.locator('#grid .cell').count()>0,'missing chapter '+i)
+      check((await page.locator('#info a.cta').getAttribute('href')).endsWith('#'+String(i).padStart(2,'0')),'chapter entry '+i)
+    }
+    await page.locator('[data-filter="1"]').click()
+    check(await page.locator('#grid .cell').count()===8,'new phones')
+    await page.locator('#grid .cell').first().click()
+    await page.keyboard.press('ArrowLeft')
+    check((await page.locator('#caption').innerText()).startsWith('N08'),'gallery navigation')
+    await page.keyboard.press('Escape')
+    await page.locator('[data-ch="0"]').click()
+    await page.fill('#query','N04')
+    check(await page.locator('#grid .cell').count()===1,'search by screen number')
     assert.deepEqual(problems,[])
     console.log('OK',assertions,'checks · 5 viewport widths · 2 complete click paths · no external requests')
   } finally {

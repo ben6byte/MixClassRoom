@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import tempfile
 from urllib.parse import unquote, urlsplit
 
 root=Path(__file__).resolve().parents[1]
@@ -69,7 +70,9 @@ def main():
     check(all(f.name in plan for f in (lesson/'ui').glob('*.png')),'分镜未引用所有关键界面')
     demo=root/'docs/product/demo-v2'
     check_demo(demo)
-    for f in [lesson/'index.html',demo/'index.html',root/'prototype/index.html',*(root/f'examples/{name}/index.html' for name in ['student','lesson','graphs','graphs-legacy'])]:
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([sys.executable,'-I',str(demo/'pack_review.py'),str(Path(folder)/'review.zip')],check=True)
+    for f in [lesson/'index.html',demo/'index.html',demo/'gallery.html',root/'prototype/index.html',*(root/f'examples/{name}/index.html' for name in ['student','lesson','graphs','graphs-legacy'])]:
         check(f.exists() and '<title>' in f.read_text(encoding='utf-8'),f'缺少入口 {f.name}')
     with (lesson/'review-043.pdf').open('rb') as fp:check(fp.read(5)==b'%PDF-','缺少评审册')
     for doc in [root/'README.md',root/'CONTRIBUTING.md',root/'AGENTS.md',root/'prototype/README.md',root/'examples/graphs/README.md',*sorted((root/'docs').rglob('*.md'))]:
@@ -85,7 +88,7 @@ def main():
     if failures:
         print(*failures,sep='\n',file=sys.stderr)
         return 1
-    print(f'通过 · {len(all_images)} 张图 · 30 组分镜 · 7 个页面入口 · 方案 02 时间与界面 · {total} 个本地引用')
+    print(f'通过 · {len(all_images)} 张原有界面图 + 8 张新增手机图 · 30 组分镜 · 8 个页面入口 · 方案 02 时间与 78 张图册原图 · {total} 个本地引用')
     return 0
 
 if __name__=='__main__':
