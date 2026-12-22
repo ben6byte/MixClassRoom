@@ -27,20 +27,30 @@ function launch(v){
  row('初次使用','按步骤完成一次课',go('查看','guide'),'note')))
 }
 pages.home=v=>teacher()?launch(v):student()?K.learnerHome(v):K.admin(v)
+const details=d=>{
+ const q=d.info||{}
+ const field=(key,label,type='text')=>input(key,label,q[key]??'',type,100,false).replace('type="number"','type="number" step="any" min="0"')
+ return '<details><summary>更多课程信息</summary>'+
+  grid(field('nature','课程性质'),field('category','课程类型'))+
+  grid(field('code','课程代码'),field('level','教育层次'))+
+  grid(field('credits','学分','number'),field('lecture','理论学时','number'),field('practice','实践学时','number'))+
+  grid(field('previous','先修课程'),field('next','后续课程'))+area('intro','课程简介',q.intro||'',1600,false)+'</details>'+
+  (q.lecture&&q.practice&&Number(q.lecture)+Number(q.practice)!==Number(d.hours)?para('理论和实践学时之和与本体课总学时不同，建议核对。','warn'):'')
+}
 pages.course=v=>{
  if(student())return K.learnerCourse(v)
  const d=v.draft,cl=v.klass
  return h('课程与结构','修改保存在本体课草稿。已发布课次保持原样。',btn('新建课程','newCourse',{},'primary','plus'))+
  duo(card('本体课',form('draft',input('name','课程名称',d.name)+grid(input('major','专业',d.major),input('type','类型',d.type))+input('hours','课程学时',d.hours,'number')+
- area('goal','课程目标',d.goal,1600,false)+sub('这里与课程标准的目标章共用同一份内容。'),'保存课程'),tag('草稿'))+
- card('课程标准',sub('首次创建含 11 章，可增删、调序及修改正文。变更目标章时会同步课程目标。')+'<div class="chips">'+d.standard.map((a,i)=>tag((i+1)+' '+a.label,a.objective?'green':'')).join('')+'</div>'+btn('编辑标准','standardEditor',{},'soft','edit'),tag(d.standard.length+' 章')),
- card('教学班',cl?row(cl.name,cl.term+' · '+cl.hours+' 学时 · '+cl.members.length+' 人',tag('当前班','green'))+M.students.map(id=>row(who(id),cl.members.includes(id)?'已入班':cl.requests.includes(id)?'申请待审核':'未加入',cl.members.includes(id)?'':btn(cl.requests.includes(id)?'通过':'直接加入','admit',{id},'soft')+(cl.requests.includes(id)?btn('拒绝','reason',{id}):''))).join('')+K.policies(v):sub('先创建一个教学班，再选择学生。'),btn('新增班','newClass',{},'soft','plus'))+
+ area('goal','课程目标',d.goal,1600,false)+sub('这里与课程标准的目标章共用同一份内容。')+details(d),'保存课程'),tag('草稿'))+
+ card('课程标准',sub('首次创建含 11 章，可增删、调序及修改正文。变更目标章时会同步课程目标。')+'<div class="chips">'+d.standard.map((a,i)=>tag((i+1)+' '+a.label,a.objective?'green':'')).join('')+'</div>'+'<div class="actions">'+btn('编辑标准','standardEditor',{},'soft','edit')+btn('融合编制','standardLab',{},'','layers')+btn('版本与执行班','standardVersions')+btn('预览与导出','exportStandard')+'</div>'+K.standardCheck(v),tag(d.standard.length+' 章')),
+ card('教学班',cl?row(cl.name,cl.term+' · '+cl.hours+' 学时 · '+cl.members.length+' 人'+(cl.weeks?' · '+cl.weeks+' 周':'')+(cl.perWeek?' · 每周 '+cl.perWeek+' 学时':'')+' · '+K.editionLabel(v,cl),tag('当前班','green'))+M.students.map(id=>row(who(id),cl.members.includes(id)?'已入班':cl.requests.includes(id)?'申请待审核':'未加入',cl.members.includes(id)?'':btn(cl.requests.includes(id)?'通过':'直接加入','admit',{id},'soft')+(cl.requests.includes(id)?btn('拒绝','reason',{id}):''))).join('')+K.policies(v):sub('先创建一个教学班，再选择学生。'),btn('新增班','newClass',{},'soft','plus'))+
  card('教学模块',d.modules.map((m,i)=>row((i+1)+'. '+m.title,m.mode,(i?btn('上移','moduleMove',{index:i,to:-1},'text'):'')+(i+1<d.modules.length?btn('下移','moduleMove',{index:i,to:1},'text'):'')+btn('删除','moduleMove',{index:i,to:'remove',confirmText:'从草稿中移除此模块？'},'text danger'))).join('')+
  form('module',input('title','模块名称','', 'text',80)+select('mode','本模块采用',modes),'添加模块'),tag('独立组织')))+
  card('备课与发布',sub('本体课的内容在发布时固化为指定教学班的课次版本。')+go('打开备课工作台','prep','primary','edit'))
 }
-handlers.newCourse=()=>show('新建本体课',form('create',input('name','课程名称')+select('copyFrom','起点',[['','空白课程 · 默认 11 章'],...K.view.catalog.map(v=>[v.id,'复制结构与备课 · '+v.name])])+sub('默认专业为 AI微短剧创作。复制时不带入教学班、学生记录、资源和私密备注。'),'创建并编辑',{to:'course'}))
-handlers.newClass=()=>show('新增教学班',form('class',input('name','班级名称','','text',45)+input('term','学期','秋季','text',45)+input('hours','本班学时',K.view.draft.hours,'number'),'创建教学班',{to:'course'}))
+handlers.newCourse=()=>show('新建本体课',form('create',input('name','课程名称')+select('copyFrom','起点',[['','空白课程 · 默认 11 章'],...K.view.catalog.map(v=>[v.id,'复制结构与备课 · '+v.name])])+K.courseSeed()+sub('默认专业为 AI微短剧创作。复制时不带入教学班、学生记录、资源和私密备注。'),'创建并编辑',{to:'course'}))
+handlers.newClass=()=>show('新增教学班',form('class',input('name','班级名称','','text',45)+input('term','学期','秋季','text',45)+input('hours','本班学时',K.view.draft.hours,'number')+grid(input('weeks','教学周数','','number',3,false),input('perWeek','每周学时','','number',3,false)),'创建教学班',{to:'course'}))
 let chapterRows=[]
 function standardEditor(pos){
  show('课程标准 · '+chapterRows.length+' 章','<div id="chapters">'+chapterRows.map((q,i)=>'<details '+(pos===i?'open':'')+'><summary>'+esc((i+1)+' · '+q.label)+(q.objective?tag('课程目标','green'):'')+'</summary>'+input('label','章名',q.label,'text',52)+area('body','正文',q.body,1600,false)+
@@ -111,8 +121,8 @@ handlers.draftCompare=({offset})=>{
 }
 handlers.advanced=()=>{
  const v=K.view
- show('高级发布',row('当前班 · '+v.klass.name,v.draft.lesson)+form('publishMany',
- v.classes.filter(q=>q.id!==v.classId).map(q=>check('class_'+q.id,'同时发布到 '+q.name+' · '+q.term)).join('')+
+ show('高级发布',row('当前班 · '+v.klass.name,v.draft.lesson+' · '+K.editionLabel(v,v.klass))+sub(K.editionGoal(v,v.klass)||'本班当前执行版缺少目标')+form('publishMany',
+ v.classes.filter(q=>q.id!==v.classId).map(q=>check('class_'+q.id,'同时发布到 '+q.name+' · '+q.term+' · '+K.editionLabel(v,q)+' · '+(K.editionGoal(v,q)||'缺少目标'))).join('')+
  input('due','作业提醒截止日（北京时间，可选）','','date',10,false)+sub('截止日用于提醒，允许补交。各班各存一份快照，后续分别开课。'),'确认发布到所选班级'))
 }
 handlers.publishMany=p=>{
@@ -122,8 +132,9 @@ handlers.publishMany=p=>{
 handlers.preview=()=>{
  if($('.draft')&&K.edits.before('publish',{}))return note('请先保存备课，再预览发布。')
  const v=K.view,d=v.draft
- const missing=[['目标',d.goal],['课次',d.lesson],['观察问题',d.prompt],['任务',d.task],['教学班',v.klass]].filter(x=>!x[1]).map(x=>x[0])
- show('课次发布预览',tag(v.klass?.name||'未建班')+tag('使用已保存的草稿')+row(d.lesson,d.goal)+
+ const goal=K.editionGoal(v,v.klass)
+ const missing=[['目标',goal],['课次',d.lesson],['观察问题',d.prompt],['任务',d.task],['教学班',v.klass]].filter(x=>!x[1]).map(x=>x[0])
+ show('课次发布预览',tag(v.klass?.name||'未建班')+tag('使用已保存的草稿')+row(d.lesson,goal)+sub(K.editionLabel(v,v.klass))+
  card('学生端',para(d.prompt)+sub('教师开放活动后显示')+para(d.task))+
  card('公共大屏',para(d.lesson)+para(d.prompt)+sub('学生姓名、私人笔记和教师备注不会投屏。'))+
  sub('本次引用 '+d.resourceIds.length+' 份原件与 '+(d.clips||[]).length+' 个片段。新版本不会覆盖往期课堂。')+

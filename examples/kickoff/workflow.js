@@ -26,6 +26,36 @@ M.extend(ctx=>{
  const ownPost=()=>{student();const post=get(s.contributions,p.id);ok(post.owner===user&&post.course===c.id,'只能修改自己的投稿');return post}
  const assignedPost=()=>{teacher();const item=get(s.contributions,p.id);ok(item.course===c.id&&item.classId===k?.id&&!item.withdrawn&&active(item,at),'授权已失效或不在本班范围');return item}
  switch(action){
+ case 'addBasis':{
+  teacher()
+  const kind=one(p.kind,['学校正式标准','参考课程标准','能力图谱','人才培养方案','课程知识库','对话描述','手动编写'])
+  const title=need(p.title,100)
+  c.bases??=[]
+  ok(c.bases.length<40,'本机示例最多保存 40 份依据')
+  const text=need(p.text,24000)
+  ok(!c.bases.some(q=>q.kind===kind&&q.title===title&&q.text===text),'这份依据已经保存')
+  const id=uid('base')
+  c.bases.push({id,kind,title,text,target:clean(p.target,52),at})
+  result.id=id;break}
+ case 'saveStructure':{
+  teacher();s.standardTemplates??=[]
+  const title=need(p.title,70)
+  ok(!s.standardTemplates.some(q=>q.title===title),'个人模板名称已使用')
+  ok(s.standardTemplates.length<30,'本机示例最多保存 30 套模板')
+  s.standardTemplates.push({id:uid('tpl'),title,at,rows:d.standard.map(q=>({label:q.label,objective:q.objective,body:''}))})
+  break}
+ case 'bindStandard':{
+  teacher()
+  const targets=p.targets
+  ok(Array.isArray(targets)&&targets.length&&new Set(targets).size===targets.length,'请勾选需要调整的教学班')
+  const selected=p.follow===true?null:M.standardVersions(c).find(q=>q.n===p.n)
+  ok(p.follow===true||selected,'标准版本已变化，请刷新后重新核对')
+  const groups=targets.map(id=>get(c.classes,id))
+  for(const group of groups){
+   if(selected)group.standardEdition={at,n:selected.n,rows:copy(selected.rows)}
+   else delete group.standardEdition
+  }
+  break}
  case 'standard':{
   teacher()
   const rows=p.rows;ok(Array.isArray(rows)&&rows.length&&rows.length<=40,'请保留 1 至 40 章')

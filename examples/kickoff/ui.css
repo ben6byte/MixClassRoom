@@ -126,3 +126,13 @@ dialog:has(.player){width:min(760px,98vw)}.player canvas{width:100%;height:auto;
 .page-capture #renderStatus{font-size:14px;color:var(--accent);font-variant-numeric:tabular-nums}
 .page-capture .capturing #framing{scroll-margin-top:80px}
 @media(max-width:480px){.page-capture .recordKeys{gap:5px}.page-capture .recordKeys button{margin:0;padding:8px 10px}}
+.basisRow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.basisRow button{margin-left:auto}
+.chapterView,.proposed{margin:12px 0;padding:12px 14px;border-radius:10px;background:#f4f6fb}
+.chapterView h3{margin:0 0 7px}
+.chapterView p{font-size:14px}
+.standardPrint h1{font-size:20px;margin:15px 0 3px}
+.standardPrint p{white-space:pre-wrap}
+dialog:has([data-standard-check]){width:min(680px,95vw)}
+dialog:has([data-standard-check]) .actions{margin-top:12px}
+@media(max-width:600px){dialog:has([data-standard-check]){width:100vw}}

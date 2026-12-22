@@ -45,8 +45,42 @@ function permits(r,k,who){
  if(r.scope==='class')return true
  return r.scope==='people'&&(who?r.people.includes(who):r.people.some(id=>k.members.includes(id)))
 }
+function standardVersions(c){
+ return c?.standards?.length?c.standards:[{n:1,at:'',action:'initial',rows:c.draft.standard,sources:[]}]
+}
+function editionOf(c,k){
+ return k?.standardEdition||standardVersions(c).at(-1)
+}
+function currentBody(c,k){
+ const edition=editionOf(c,k),goal=edition.rows.find(row=>row.objective)?.body||''
+ return {...c.draft,standard:edition.rows,goal}
+}
+function courseDetails(d,data){
+ const info=d.info??={}
+ for(const key of ['nature','category','code','level','previous','next','intro']){
+  if(key in data)info[key]=clean(data[key],key==='intro'?1600:100)
+ }
+ for(const key of ['credits','lecture','practice']){
+  if(key in data)info[key]=String(data[key]??'').trim()===''?'':String(number(data[key],0,2000))
+ }
+}
+function saveEdition(c,before,at,action,sourceIds=[]){
+ if(!c||!before||JSON.stringify(before)===JSON.stringify(c.draft.standard))return
+ c.standards??=[{n:1,at:'',action:'initial',rows:copy(before),sources:[]}]
+ const sources=[]
+ if(action==='standard'){
+  ok(Array.isArray(sourceIds)&&sourceIds.length<=40,'请检查引用的标准来源')
+  for(const id of new Set(sourceIds)){
+   const s=c.bases?.find(q=>q.id===id)
+   ok(s,'编制依据已变化，请重新核对')
+   sources.push({id:s.id,kind:s.kind,title:s.title})
+  }
+ }
+ c.standards.push({n:c.standards.at(-1).n+1,at,action,rows:copy(c.draft.standard),sources})
+ if(c.standards.length>24)c.standards=c.standards.slice(-24)
+}
 function publish(s,c,k,at,options={}){
- const d=c.draft
+ const d=currentBody(c,k)
  ok(k,'请先创建教学班')
  ok(d.goal&&d.lesson&&d.prompt&&d.task,'请补齐课程目标、课次、观察问题和实践任务')
  const clips=d.clips||[]
@@ -54,7 +88,7 @@ function publish(s,c,k,at,options={}){
  ok(source.every(r=>r&&r.status==='ready'&&permits(r,k)&&active(r,at)),'引用中有未入库、过期或未授权自学的素材，请先移除或补充授权')
  const due=expiry(options.due,at)
  if(due)ok(source.every(r=>!r.expiry||r.expiry>=due),'资源授权早于任务截止日，请调整期限或替换资源')
- const snap={planId:c.planId||c.id+'-base',due,id:'v'+(++s.seq),n:c.releases.length+1,classId:k.id,courseId:c.id,className:k.name,time:at,body:copy(d),resources:copy(source)}
+ const snap={standardNo:editionOf(c,k).n,planId:c.planId||c.id+'-base',due,id:'v'+(++s.seq),n:c.releases.length+1,classId:k.id,courseId:c.id,className:k.name,time:at,body:copy(d),resources:copy(source)}
  c.publicName=d.name;c.publicMajor=d.major;c.releases.push(snap);return snap
 }
 const today=t=>new Date(Date.parse(t)+8*3600000).toISOString().slice(0,10)
@@ -109,7 +143,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
@@ -138,7 +172,7 @@ function archiveDraft(c,at,action){
  if(c.history.length>24)c.history=c.history.slice(-24)
 }
 const extensions=[]
-const api={students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
+const api={standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
 function update(original,user,action,data={},context={},at=new Date().toISOString()){
  if(context.revision!=null)ok(context.revision===original.revision,'数据已更新，请刷新后重新核对')
  const s=copy(original)
@@ -161,16 +195,22 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  }
  ok(c||action==='create','课程已切换，请刷新后重试')
  const d=c?.draft
+ const beforeStandard=user==='teacher'&&d?copy(d.standard):null
  const restored=action==='restoreDraft'?c.history.at(-1-Number(data.offset)):null
  if(c&&user==='teacher'&&['draft','module','moduleMove','standard','link','restoreDraft','adopt','newLesson','switchLesson','importLesson','clip','unlinkClip'].includes(action))archiveDraft(c,at,action)
  switch(action) {
  case 'create':{
   teacher();const next=makeCourse(uid('c'),need(data.name,90))
   if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=copy(src.draft);next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''}
+  for(const key of ['major','type'])if(data[key])next.draft[key]=need(data[key],90)
+  if(data.hours)next.draft.hours=number(data.hours,1,2000)
+  if(data.goal){next.draft.goal=need(data.goal,1600);next.draft.standard.find(q=>q.objective).body=next.draft.goal}
+  courseDetails(next.draft,data)
   s.courses.push(next);Object.assign(result,{course:next.id,classId:'',roomId:''});break}
  case 'draft':{
   teacher()
   for(const f of ['name','major','type','goal','lesson','prompt','task','answer','memo'])if(f in data)d[f]=f==='name'?need(data[f],90):clean(data[f],['major','type','lesson'].includes(f)?90:1600)
+  courseDetails(d,data)
   for(const f of ['hours','minutes'])if(f in data)d[f]=number(data[f],1,2000)
   if('helper' in data)d.helper=one(+data.helper,[0,1,2,3,4,5])
   if('team' in data)d.team=one(data.team,['lead','all'])
@@ -211,7 +251,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  case 'class':{
   teacher();const name=need(data.name,45),term=need(data.term,45)
   ok(!c.classes.some(cls=>cls.name===name&&cls.term===term),'本学期已有这个教学班')
-  const id=uid('k');c.classes.push({id,name,term,hours:number(data.hours,1,2000),members:[],requests:[]})
+  const id=uid('k');c.classes.push({id,name,term,hours:number(data.hours,1,2000),weeks:data.weeks?number(data.weeks,1,80):'',perWeek:data.perWeek?number(data.perWeek,1,168):'',members:[],requests:[]})
   Object.assign(result,{classId:id,roomId:''});break}
  case 'apply':student();ok(k&&!k.members.includes(user)&&!k.requests.includes(user),'请刷新入班状态')
   if(k.refusals)delete k.refusals[user]
@@ -282,6 +322,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   const ctx={s,c,k,r,v,d,result,at,uid,user,action,data,teacher,student,enrolled,live,mine}
   ok(extensions.some(fn=>fn(ctx)),'暂不支持此操作')
  }}
+ saveEdition(c,beforeStandard,at,action,data.basisIds)
  s.revision++;s.log.push({at,action,user,cid:result.course||c?.id,room:result.roomId||r?.id})
  if(s.log.length>1500)s.log=s.log.slice(-1000)
  return {state:s,result}

@@ -175,6 +175,8 @@ Object.assign(handlers,{
   if(teacher()&&next.planId!==view.planId)return fail('当前课次已经切换。请关闭此窗口，载入新版后重新核对。')
   const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=archive],[data-a=restoreDraft]')
   if(guarded&&JSON.stringify([view.draft,view.resources,view.changes])!==JSON.stringify([next.draft,next.resources,next.changes]))return fail('草稿或资料已经变更。请关闭此窗口，载入新版后重新核对。')
+  if(modal.querySelector('[data-standard-check]')&&JSON.stringify([next.bases,next.standards,next.classes,next.draft,next.standardTemplates])!==JSON.stringify([view.bases,view.standards,view.classes,view.draft,view.standardTemplates]))return fail('课程标准、依据或班级已改变。请先复制未保存的文字，再重新载入核对。')
+  if(modal.querySelector('[data-a=publish],[data-action=publishMany]')&&JSON.stringify(next.classes)!==JSON.stringify(view.classes))return fail('教学班或执行版已变化。请关闭旧预览，重新载入核对。')
   if(modal.querySelector('#chapters')&&JSON.stringify(view.draft.standard)!==JSON.stringify(next.draft.standard)){
    const box=modal.querySelector('.modalSync')
    if(!box.querySelector('details'))box.insertAdjacentHTML('beforeend','<details open><summary>查看另一窗口保存的标准</summary>'+next.draft.standard.map((q,i)=>row((i+1)+' · '+q.label,q.body)).join('')+'</details>')
