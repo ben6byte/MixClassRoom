@@ -1,0 +1,179 @@
+/* Shared domain, used by the local browser and the Node service. No DOM or network. */
+'use strict'
+;(function (global) {
+const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
+const students=['li','lin','guest']
+const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
+const hints=['选一位人物，看看他在两个镜头中的位置。','比较同一人物与画面两侧的距离。','连接对话双方，核对机位是否在连线的同侧。','两机分处轴线两侧可能造成银幕方向反转。可用全景交代移动后再建立新轴线。']
+const points=['人物位置','轴线规则','摄影机位','空间连续','剪辑点','过肩构图','人物视线','动作衔接','景别变化','光线方向']
+const ok=(v,m)=>{if(!v)throw new Error(m)}
+const clean=(x,n=3000)=>{ok(x==null||typeof x==='string','请检查输入内容');const s=(x||'').trim();ok(s.length<=n,'输入超过 '+n+' 字');return s}
+const need=(x,n=3000)=>{const s=clean(x,n);ok(s,'请填写必要内容');return s}
+const one=(v,vs)=>{ok(vs.includes(v),'选项不可用');return v}
+const number=(x,min,max)=>{let n=Number(x);ok(String(x??'').trim()&&Number.isFinite(n)&&n>=min&&n<=max,'请输入 '+min+' 至 '+max+' 之间的数值');return n}
+const copy=x=>structuredClone(x)
+function seedDraft(name='微电影编导',demo=false) {
+ const goal=demo?'能为双人对话选择机位，说明人物移动后如何保持画面连续。':''
+ return {name,major:'AI微短剧创作',type:'微专业',hours:64,goal,
+  standard:chapters.map((label,i)=>({label,body:i===3?goal:'',objective:i===3})),
+  modules:demo?[{title:'双人对话与视线',mode:'项目任务式'},{title:'多人调度',mode:'能力导向'}]:[],
+  lesson:demo?'第 3 次课 · 轴线与机位':'第 1 次课',
+  prompt:demo?'观察两个镜头，用自己的话描述你看到的变化。':'',
+  task:demo?'为书店对话安排三个机位，提交分镜与拍摄理由。':'',
+  memo:'',answer:demo?hints[3]:'',helper:1,team:'lead',verify:'flex',resourceIds:[],
+  flow:['导入','观察','示范','小组实践','独立验证','总结'],minutes:90}
+}
+function makeCourse(id,name,demo=false){
+ return {id,draft:seedDraft(name,demo),classes:demo?[{id:'k1',name:'2401 班',term:'秋季',hours:64,members:['li','lin'],requests:[]}]:[],
+  releases:[],rooms:[],history:[],resources:[],reviews:[],gradeLog:[]}
+}
+function person(){return {notes:[],self:[],pin:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
+function init(){
+ const c=makeCourse('c1','微电影编导',true)
+ const s={schema:1,revision:0,seq:1,courses:[c],personal:Object.fromEntries(students.map(id=>[id,person()])),contributions:[],settings:{team:'任课教师',focus:'提醒',budget:0},log:[]}
+ return s
+}
+function room(id,release){return {id,release:release.id,classId:release.classId,active:true,control:'电脑',transfer:null,mode:'follow',step:0,
+  revealed:[],activity:false,answers:false,question:'',broadcast:'',publicCount:false,showItem:'',privateRecord:'',
+  work:{},groups:[],questions:[],feedback:[],posts:[],attendance:[],started:release.time,ended:null}}
+function work(){return {survey:'',observation:'',first:'',hints:0,beforeHint:'',notes:'',practice:'',oral:'',doubt:'',verification:null,assessment:null,versions:[],log:[]}}
+function publish(s,c,k,at){
+ const d=c.draft
+ ok(k,'请先创建教学班')
+ ok(d.goal&&d.lesson&&d.prompt&&d.task,'请补齐课程目标、课次、观察问题和实践任务')
+ const source=d.resourceIds.map(id=>c.resources.find(v=>v.id===id))
+ ok(source.every(r=>r&&r.status==='ready'&&r.study&&active(r,at)),'引用中有未入库、过期或未授权自学的素材，请先移除或补充授权')
+ const snap={id:'v'+(++s.seq),n:c.releases.length+1,classId:k.id,courseId:c.id,className:k.name,time:at,body:copy(d),resources:copy(source)}
+ c.releases.push(snap);return snap
+}
+const active=(r,t)=>!r.revoked&&(!r.expiry||r.expiry>=t.slice(0,10))
+function audience(s,c,v,r,at){
+ if(!v)return null
+ const d=v.body
+ const a={id:v.id,n:v.n,lesson:d.lesson,prompt:d.prompt,goal:d.goal,flow:d.flow,className:v.className,major:d.major,name:d.name,minutes:d.minutes,
+  task:r?.activity?d.task:'',answer:r?.answers?d.answer:'',helper:d.helper,verify:d.verify,team:d.team}
+ a.files=v.resources.filter(x=>c.resources.some(e=>e.id===x.id&&e.study&&active(e,at))&&active(x,at)).map(({title,content,source})=>({title,content,source}))
+ return a
+}
+function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
+ one(user,Object.keys(actors))
+ const teacher=user==='teacher',student=students.includes(user),admin=user==='admin'
+ const c=s.courses.find(v=>v.id===course)||s.courses[0],k=c.classes.find(v=>v.id===classId)||c.classes[0]
+ const member=!!k?.members.includes(user)
+ const rr=c.rooms.filter(r=>r.classId===k?.id)
+ const r=rr.find(v=>v.id===roomId)||rr.at(-1)
+ const v=r?c.releases.find(v=>v.id===r.release):c.releases.filter(v=>v.classId===k?.id).at(-1)
+ const list=s.courses.map(o=>({id:o.id,name:o.draft.name,major:o.draft.major,classes:o.classes.map(q=>({id:q.id,name:q.name,term:q.term}))}))
+ const meta={revision:s.revision,user,course:c.id,classId:k?.id||'',roomId:r?.id||'',catalog:list}
+ const board=r?.active?{id:r.id,mode:r.mode,step:r.step,title:v.body.lesson,course:v.body.name,version:v.n,question:r.question||v.body.prompt,broadcast:r.broadcast,
+  task:r.activity?v.body.task:'',revealed:r.revealed.map(j=>({n:j+1,label:points[j]})),count:r.publicCount?{done:Object.values(r.work).filter(w=>w.observation).length,total:k.members.length}:null}:null
+ 
+ if(admin)return {...meta,settings:s.settings,classes:c.classes.map(q=>({id:q.id,name:q.name,term:q.term,people:q.members.length,requests:q.requests.length,hours:q.hours})),stats:rr.map(z=>({id:z.id,active:z.active,total:k.members.length,submitted:Object.values(z.work).filter(x=>x.observation).length,groups:z.groups.length,done:z.groups.filter(x=>x.submitted).length}))}
+ const post=s.contributions.filter(p=>p.course===c.id&&p.classId===k?.id&&!p.withdrawn&&active(p,time))
+ const allow=post.filter(p=>p.status==='stored'&&p.live&&p.uses.includes('study')).map(p=>({id:p.id,title:p.title,text:p.text,credit:p.credit,attachment:p.attachment}))
+ const shown=post.find(p=>p.id===r?.showItem&&p.status==='stored'&&p.uses.includes('display'))
+ if(board&&shown)board.example={title:shown.title,text:shown.text,credit:shown.credit,attachment:shown.attachment}
+ if(user==='screen')return {revision:s.revision,user,board}
+ // Public board is a fresh allowlist. User data never enters it by spreading course or room.
+ if(teacher){
+  const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
+  const view=copy(r)
+  if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice}
+  return {...meta,board,draft:c.draft,classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+    posts:post.map(({privateId,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
+ }
+ ok(student,'身份不可用')
+ const basic={...meta,personal:s.personal[user],member,pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
+ if(!member)return basic
+ const own=r?.work[user]||work(),min={...basic,board,version:audience(s,c,v,r,time),materials:allow}
+ if(!r)return min
+ const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
+ return {...min,work:own,room:{id:r.id,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
+   questions:r.questions.filter(q=>q.owner===user),joined:r.attendance.includes(user)},hint:own.hints? hints.slice(0,own.hints):[]}
+}
+const extensions=[]
+const api={students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,stateFor,extend(fn){extensions.push(fn)}}
+function update(original,user,action,data={},context={},at=new Date().toISOString()){
+ const s=copy(original)
+ one(user,Object.keys(actors))
+ const c=s.courses.find(v=>v.id===context.course),k=c?.classes.find(v=>v.id===context.classId),r=c?.rooms.find(v=>v.id===context.roomId&&k&&v.classId===k.id)
+ const v=c?.releases.find(v=>v.id===r?.release)
+ const uid=p=>p+(++s.seq)
+ const teacher=()=>ok(user==='teacher','此操作仅限教师')
+ const student=()=>ok(students.includes(user),'此操作仅限学生')
+ const enrolled=()=>{student();ok(k?.members.includes(user),'请先加入本教学班')}
+ const live=()=>ok(r?.active,'请先选择正在进行的课堂')
+ const mine=()=>{enrolled();ok(r,'当前没有课堂记录');return r.work[user]??=work()}
+ const result={}
+ ok(c||action==='create','课程已切换，请刷新后重试')
+ const d=c?.draft
+ switch(action) {
+ case 'create':{
+  teacher();const next=makeCourse(uid('c'),need(data.name,90))
+  if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=copy(src.draft);next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.memo=''}
+  s.courses.push(next);Object.assign(result,{course:next.id,classId:'',roomId:''});break}
+ case 'draft':{
+  teacher()
+  for(const f of ['name','major','type','goal','lesson','prompt','task','answer','memo'])if(f in data)d[f]=f==='name'?need(data[f],90):clean(data[f],['major','type','lesson'].includes(f)?90:1600)
+  for(const f of ['hours','minutes'])if(f in data)d[f]=number(data[f],1,2000)
+  if('helper' in data)d.helper=one(+data.helper,[0,1,2,3,4,5])
+  if('team' in data)d.team=one(data.team,['lead','all'])
+  if('verify' in data)d.verify=one(data.verify,['now','later','flex'])
+  if('flow' in data){const stages=need(data.flow,440).split(/[\n、]+/).map(s=>s.trim()).filter(Boolean);ok(stages.length&&stages.length<=40,'请保留 1 到 40 个教学环节');d.flow=stages}
+  const goal=d.standard.find(q=>q.objective);if(goal)goal.body=d.goal
+  c.history.push({at,lesson:d.lesson,goal:d.goal});break}
+ case 'class':{
+  teacher();const name=need(data.name,45),term=need(data.term,45)
+  ok(!c.classes.some(cls=>cls.name===name&&cls.term===term),'本学期已有这个教学班')
+  const id=uid('k');c.classes.push({id,name,term,hours:number(data.hours,1,2000),members:[],requests:[]})
+  Object.assign(result,{classId:id,roomId:''});break}
+ case 'apply':student();ok(k&&!k.members.includes(user)&&!k.requests.includes(user),'请刷新入班状态');k.requests.push(user);break
+ case 'withdraw':student();ok(k?.requests.includes(user),'没有待审核申请');k.requests=k.requests.filter(x=>x!==user);break
+ case 'admit':
+ case 'reject':{
+  teacher();ok(k,'请先开班');const id=one(data.id,students)
+  if(action==='admit'&&!k.members.includes(id))k.members.push(id)
+  k.requests=k.requests.filter(x=>x!==id);break}
+ case 'publish':{teacher();const ver=publish(s,c,k,at);result.version=ver.n;break}
+ case 'start':{
+  teacher();const ver=c.releases.find(q=>q.id===data.id&&q.classId===k?.id)
+  ok(ver,'请选择本班发布版本');ok(!c.rooms.some(z=>z.active&&z.classId===k.id),'本班仍有未结束的课堂')
+  const z=room(uid('r'),ver);z.started=at;c.rooms.push(z);result.roomId=z.id;break}
+ case 'end':teacher();live();r.active=false;r.ended=at;r.transfer=null;r.broadcast='';break
+ case 'control':{
+  teacher();live()
+  switch(data.kind){
+   case 'mode':r.mode=one(data.value,['follow','free']);break
+   case 'step':r.step=one(+data.value,v.body.flow.map((q,i)=>i));break
+   case 'activity':case 'answers':case 'publicCount':r[data.kind]=data.value===true;break
+   case 'broadcast':case 'question':r[data.kind]=clean(data.value,260);break
+   case 'reveal':{const p=one(+data.value,points.map((q,i)=>i));if(!r.revealed.includes(p))r.revealed.push(p);break}
+   case 'undo':r.revealed.pop();break
+   case 'handoff':r.transfer=one(data.value,['手机','Pad','电脑']);break
+   case 'accept':ok(r.transfer&&r.transfer===data.value,'请先核对申请接管的设备');r.control=r.transfer;r.transfer=null;break
+   case 'cancel':r.transfer=null;break
+   default:throw Error('未知的课堂操作')
+  }break}
+ case 'observe':{
+  live();const w=mine();const answer=need(data.text,1500)
+  if(!w.first&&!w.hints)w.first=answer
+  w.observation=answer;w.log.push({kind:'观察',text:answer,at,hints:w.hints});if(!r.attendance.includes(user))r.attendance.push(user);break}
+ case 'hint':{
+  live();const w=mine();ok(v.body.helper>0,'本次任务关闭 AI 提示')
+  const max=r.answers?4:Math.min(v.body.helper,3)
+  ok(w.hints<max,'已达本次开放的提示层级')
+  if(!w.hints){w.beforeHint=clean(data.text,1500);if(!w.first)w.first=w.beforeHint}
+  w.hints++;break}
+ default:{
+  const ctx={s,c,k,r,v,d,result,at,uid,user,action,data,teacher,student,enrolled,live,mine}
+  ok(extensions.some(fn=>fn(ctx)),'暂不支持此操作')
+ }}
+ s.revision++;s.log.push({at,action,user,cid:result.course||c?.id,room:result.roomId||r?.id})
+ if(s.log.length>1500)s.log=s.log.slice(-1000)
+ return {state:s,result}
+}
+api.update=update
+global.MixModel=api
+if(typeof module==='object')module.exports=api
+})(globalThis)
+

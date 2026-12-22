@@ -1,0 +1,110 @@
+'use strict'
+const test=require('node:test'),assert=require('node:assert/strict')
+const M=require('./model.js');require('./workflow.js')
+function lesson(opts={}){
+ let state=M.init(),ctx={course:'c1',classId:'k1',roomId:''}
+ const apply=(user,action,data={})=>{const op=M.update(state,user,action,data,ctx);state=op.state; if(op.result.roomId)ctx.roomId=op.result.roomId;return op.result}
+ const t=(a,d)=>apply('teacher',a,d), see=u=>M.stateFor(state,u,ctx.course,ctx.classId,ctx.roomId)
+ const li=(a,d)=>apply('li',a,d),lin=(a,d)=>apply('lin',a,d)
+ t('draft',{memo:'私密标签_1',answer:'教学答案_7',...opts})
+ t('publish');t('start',{id:see('teacher').releases[0].id})
+ return {li,lin,apply,t,see,ctx,state:()=>state}
+}
+test('草稿与快照与会话严格分开',()=>{
+ const {t,see}=lesson();t('draft',{prompt:'新版问题'});t('publish')
+ assert.notEqual(see('li').version.prompt,'新版问题');assert.equal(see('teacher').releases.length,2)
+ assert.throws(()=>t('start',{id:see('teacher').releases[1].id}),/未结束/)
+ for(let u of ['screen','li','admin','guest'])assert.doesNotMatch(JSON.stringify(see(u)),/私密标签_1|教学答案_7/)
+ t('control',{kind:'answers',value:true});assert.equal(see('li').version.answer,'教学答案_7')
+ t('end');assert.equal(see('screen').board,null)
+ t('start',{id:see('teacher').releases[1].id});assert.equal(see('li').version.prompt,'新版问题')
+ assert.equal(see('li').version.answer,'')
+})
+test('未加入、申请与审核，重复加入仅一人',()=>{
+ const {t,apply,see}=lesson()
+ assert(!see('guest').version);apply('guest','apply')
+ assert(see('guest').pending);assert.throws(()=>apply('guest','publish'))
+ t('admit',{id:'guest'});t('admit',{id:'guest'})
+ assert(see('guest').member);assert.equal(see('teacher').klass.members.length,3)
+})
+test('教师控制揭示与匿名汇总，草稿和私人对话不出现在公共画面',()=>{
+ const {li,lin,t,see}=lesson();li('notes',{text:'秘密草稿'});li('observe',{text:'首次观察'});li('ask',{topic:'02',text:'私密提问'})
+ for(let p of [6,1,6])t('control',{kind:'reveal',value:p})
+ t('control',{kind:'publicCount',value:true})
+ assert.deepEqual(see('screen').board.revealed.map(x=>x.n),[7,2]);assert.deepEqual(see('screen').board.count,{done:1,total:2})
+ assert.doesNotMatch(JSON.stringify(see('teacher')),/秘密草稿/)
+ for(let u of ['lin','screen','admin','guest'])assert.doesNotMatch(JSON.stringify(see(u)),/秘密草稿|首次观察|私密提问/)
+ assert.throws(()=>lin('reply',{id:see('teacher').room.questions[0].id,text:'越权'}))
+})
+test('请求提示卡住时保护原文，L0 始终禁止',()=>{
+ const {li,see}=lesson({helper:2})
+ li('hint',{text:'第一个想法'});li('hint',{text:'再问'});assert.throws(()=>li('hint'))
+ li('observe',{text:'看了两次后补充'});assert.equal(see('li').work.first,'第一个想法')
+ assert.throws(()=>lesson({helper:0}).li('hint'))
+})
+test('教师明确切换导航与活动，临时集合不清空现场',()=>{
+ const {t,li,see}=lesson()
+ t('control',{kind:'mode',value:'free'})
+ assert.throws(()=>li('groupCreate',{name:'光影组'}))
+ t('control',{kind:'activity',value:true});li('groupCreate',{name:'光影组'})
+ li('groupWrite',{text:'镜头二已完成',revision:1});t('control',{kind:'broadcast',value:'先暂停'});t('control',{kind:'broadcast',value:''})
+ assert.equal(see('li').room.groups[0].text,'镜头二已完成')
+ t('control',{kind:'handoff',value:'Pad'});assert.equal(see('teacher').room.control,'电脑')
+ t('control',{kind:'accept',value:'Pad'});assert.equal(see('teacher').room.control,'Pad')
+})
+test('全员确认绑定版本，成员加入和改稿使之前的确认失效',()=>{
+ const {t,li,lin,see}=lesson({team:'all'});t('control',{kind:'activity',value:true})
+ li('groupCreate',{name:'光影组'});li('groupWrite',{text:'V1甲',revision:1});li('groupApprove',{revision:2})
+ assert(!see('lin').room.groups[0].text)
+ lin('groupJoin',{id:see('li').room.groups[0].id});assert.equal(see('li').room.groups[0].approvals.length,0)
+ lin('groupApprove',{revision:2});li('groupWrite',{text:'V2乙',revision:2});li('groupApprove',{revision:3})
+ assert.throws(()=>li('groupSubmit',{revision:3}))
+ lin('groupApprove',{revision:3});assert.throws(()=>lin('groupSubmit',{revision:3}));li('groupSubmit',{revision:3})
+ assert.equal(see('li').room.groups[0].submitted.text,'V2乙')
+ assert.deepEqual(see('li').room.groups[0].submitted,see('lin').room.groups[0].submitted)
+ assert.throws(()=>li('groupSubmit',{revision:3}))
+})
+test('独立验证须有本人作答和教师确认，记录跟随本次课堂',()=>{
+ const {li,t,see}=lesson()
+ assert.throws(()=>t('assess',{id:'li',status:'已掌握',note:'判断依据'}))
+ li('oral',{oral:'我能画轴线'});li('defer');assert.equal(see('li').work.assessment,null)
+ li('verify',{choice:'A',text:'顾客移动后重新连线'});assert.throws(()=>li('verify',{choice:'B',text:'重答'}))
+ t('assess',{id:'li',status:'已掌握',note:'独立呈现新轴线'});assert.equal(see('li').work.assessment.status,'已掌握')
+ const a=lesson({verify:'now'});assert.throws(()=>a.li('defer'))
+})
+test('返修 V2 不覆盖初稿、批注和时间码',()=>{
+ const {li,t,see}=lesson()
+ t('end');li('submit',{text:'分镜初稿'})
+ const id=see('li').work.versions[0].id
+ t('grade',{user:'li',id,point:'00:12',note:'越轴，请修正',revise:true})
+ assert.throws(()=>li('submit',{text:'新分镜'}))
+ li('submit',{text:'新分镜',why:'调整C机位'})
+ assert.throws(()=>t('grade',{user:'li',id,note:'旧版改分',score:99}))
+ const vers=see('li').work.versions
+ assert.equal(vers[0].feedback.point,'00:12');assert.equal(vers[1].n,2)
+})
+test('投稿仅传所选快照，审批、入库、展示和撤回分开',()=>{
+ const {li,t,see}=lesson()
+ li('savePrivate',{title:'私藏笔记',text:'不公开'})
+ li('savePrivate',{title:'投稿案例',text:'公开版'})
+ const n=see('li').personal.notes[1]
+ li('contribute',{id:n.id,version:1,accept:true,display:true})
+ li('newVersion',{id:n.id,text:'未选择的新版'})
+ const p=see('teacher').posts[0]
+ assert.doesNotMatch(JSON.stringify(see('teacher')),/未选择的新版|私藏笔记/)
+ assert.throws(()=>t('storePost',{id:p.id}))
+ t('reviewPost',{id:p.id,status:'approved'});assert.equal(see('li').personal.badges.length,0)
+ t('storePost',{id:p.id});assert.equal(see('li').personal.badges.length,1)
+ assert.throws(()=>t('usePost',{id:p.id,use:'study'}));assert(!see('screen').board.example)
+ t('usePost',{id:p.id,use:'display'});assert.equal(see('screen').board.example.text,'公开版')
+ li('withdrawPost',{id:p.id});assert(!see('screen').board.example);assert.equal(see('teacher').posts.length,0)
+})
+test('发布时检查引用权限，撤销立即停止学生访问',()=>{
+ const {t,see}=lesson()
+ const a=t('resource',{title:'片段',content:'资料内容',source:'教师自有'})
+ t('archive',{id:a.id,study:false});t('link',{id:a.id});assert.throws(()=>t('publish'))
+ t('archive',{id:a.id,study:true});t('publish');t('end')
+ t('start',{id:see('teacher').releases[1].id})
+ assert.equal(see('li').version.files.length,1);t('revokeResource',{id:a.id});assert.equal(see('li').version.files.length,0)
+})
+

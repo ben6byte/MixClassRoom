@@ -1,0 +1,134 @@
+/* Learning workflow. The server and the single-browser version share these checks. */
+'use strict'
+;(function(M){
+const {ok,need,clean,one,number,copy,active,actors,students}=M
+const get=(rows,id)=>{const row=rows.find(t=>t.id===id);ok(row,'没有找到这条记录，请刷新后再试');return row}
+const per=(status,id)=>({status,id})
+function requireVersion(g){ok(!g.submitted,'这个版本已经提交，请创建新版本')}
+M.extend(ctx=>{
+ const {s,c,k,r,v,d,result,at,uid,user,action,data:p,teacher,student,enrolled,live,mine}=ctx
+ const me=()=>{student();return s.personal[user]}
+ const team=()=>{enrolled();const g=r?.groups.find(g=>g.members.includes(user));ok(g,'请先在本次课加入小组');return g}
+ const during=()=>{enrolled();live();ok(r.activity,'活动尚未开放或已经结束')}
+ const ownPost=()=>{student();const post=get(s.contributions,p.id);ok(post.owner===user&&post.course===c.id,'只能修改自己的投稿');return post}
+ const assignedPost=()=>{teacher();const item=get(s.contributions,p.id);ok(item.course===c.id&&item.classId===k?.id&&!item.withdrawn&&active(item,at),'授权已失效或不在本班范围');return item}
+ switch(action){
+ case 'standard':{
+  teacher()
+  const rows=p.rows;ok(Array.isArray(rows)&&rows.length&&rows.length<=40,'请保留 1 至 40 章')
+  const seen=new Set()
+  d.standard=rows.map(e=>{const label=need(e.label,52);ok(!seen.has(label),'章节名称不能重复');seen.add(label);return {label,body:clean(e.body,1600),objective:!!e.objective}})
+  ok(d.standard.filter(row=>row.objective).length===1,'保留一章作为课程目标')
+  d.goal=d.standard.find(row=>row.objective).body;break}
+ case 'module':teacher();d.modules.push({title:need(p.title,80),mode:need(p.mode,18)});break
+ case 'moduleMove':{
+  teacher();const i=+p.index;ok(Number.isInteger(i)&&d.modules[i],'模块位置已变化')
+  if(p.to==='remove'){d.modules.splice(i,1);break}
+  const j=i+one(+p.to,[-1,1]);ok(d.modules[j],'已到边界');[d.modules[i],d.modules[j]]=[d.modules[j],d.modules[i]];break}
+ case 'resource':{
+  teacher();const item={id:uid('f'),title:need(p.title,90),source:need(p.source,290),content:need(p.content,3500),status:'inbox',study:false,expiry:'',added:at}
+  c.resources.push(item);result.id=item.id;break}
+ case 'archive':{
+  teacher();const item=get(c.resources,p.id);ok(!item.revoked,'授权已撤回');ok(!p.expiry||/^\d{4}-\d\d-\d\d$/.test(p.expiry),'请选择正确日期')
+  item.status='ready';item.study=p.study===true;item.expiry=p.expiry||'';break}
+ case 'revokeResource':teacher();get(c.resources,p.id).revoked=true;break
+ case 'link':{
+  teacher();const item=get(c.resources,p.id);const has=d.resourceIds.includes(item.id)
+  ok(has||(item.status==='ready'&&active(item,at)),'请先确认入库及授权')
+  d.resourceIds=has?d.resourceIds.filter(id=>id!==item.id):[...d.resourceIds,item.id];break}
+ case 'review':teacher();ok(r,'请先选择一节课');c.reviews.push({id:uid('rev'),room:r.id,note:need(p.note,1600),at});break
+ case 'adopt':teacher();d.memo=clean(d.memo+'\n'+get(c.reviews,p.id).note,1600);break
+ case 'settings':ok(user==='admin','仅限教务');s.settings={focus:one(p.focus,['提醒','自由']),team:need(p.team,90),budget:number(p.budget,0,10000)};break
+ case 'survey':{const w=mine();w.survey=need(p.text,160);break}
+ case 'notes':{const w=mine();w.notes=clean(p.text,1400);break}
+ case 'ask':{
+  const w=mine();const q={id:uid('q'),owner:user,topic:need(p.topic,110),body:need(p.text,1300),at,thread:[],done:false}
+  if(p.share===true)q.excerpt=clean(p.excerpt,360)
+  r.questions.push(q);w.log.push({kind:'求助',at});break}
+ case 'reply':case 'resolve':{
+  ok(r,'请选择课堂');const q=get(r.questions,p.id);if(user!=='teacher'){enrolled();ok(user===q.owner,'仅限提问本人或授权教师')}
+  if(action==='reply'){q.thread.push({by:user,at,text:need(p.text,1200)});q.done=false}
+  else q.done=!q.done;break}
+ case 'groupCreate':{
+  during();ok(!r.groups.some(g=>g.members.includes(user)),'你已经加入小组')
+  const name=need(p.name,32);ok(!r.groups.some(g=>g.name===name),'组名已存在')
+  r.groups.push({id:uid('g'),name,members:[user],lead:user,roles:{[user]:'导演 / 分镜'},messages:[],approvals:[],revision:1,text:'',history:[],submitted:false});break}
+ case 'groupJoin':{
+  during();const g=get(r.groups,p.id);requireVersion(g)
+  ok(!r.groups.some(row=>row.members.includes(user)),'已参加其他组，换组请联系教师')
+  ok(g.members.length<2,'该岗位已被认领');g.members.push(user);g.roles[user]='摄影 / 机位';g.approvals=[];break}
+ case 'groupChat':{during();const g=team();g.messages.push({by:user,text:need(p.text,500),at});break}
+ case 'groupWrite':{
+  during();const g=team();requireVersion(g);ok(g.revision===+p.revision,'草稿已变化，请重新核对')
+  g.text=need(p.text,2600);g.revision++;g.approvals=[];g.history.push({by:user,at,revision:g.revision,text:g.text});break}
+ case 'groupApprove':case 'groupSubmit':{
+  during();const g=team();requireVersion(g);ok(g.text&&g.revision===+p.revision,'请先保存并核对当前版本')
+  if(action==='groupApprove'){if(!g.approvals.includes(user))g.approvals.push(user);break}
+  ok(user===g.lead,'仅指定提交人可提交');ok(v.body.team==='lead'||g.members.every(id=>g.approvals.includes(id)),'还有成员未确认这个版本')
+  g.submitted={at,by:user,revision:g.revision,text:g.text,members:[...g.members],roles:{...g.roles},id:uid('sub')};break}
+ case 'designate':{teacher();live();const g=get(r.groups,p.id);requireVersion(g);g.lead=one(p.user,g.members);break}
+ case 'oral':{
+  const w=mine();ok(r.active||v.body.verify!=='now','本任务须在课堂中完成')
+  w.oral=need(p.oral,1200);w.doubt=clean(p.doubt,600);w.log.push({kind:'独立总结',text:w.oral,at});break}
+ case 'defer':{
+  const w=mine();ok(v.body.verify!=='now'&&!w.verification,'本次不能延期');w.later=true;break}
+ case 'verify':{
+  const w=mine();ok(!w.verification,'已提交首次独立验证');ok(w.oral,'请先完成独立总结')
+  ok(v.body.verify!=='now'||r.active,'限时测验已结束');ok(v.body.verify!=='later'||!r.active,'请在课后完成')
+  w.verification={at,choice:one(p.choice,['A','B','C']),text:need(p.text,900)};w.later=false;break}
+ case 'assess':{
+  teacher();const w=r?.work[one(p.id,students)];ok(w?.verification,'尚无独立验证证据')
+  w.assessment={at,status:one(p.status,['已掌握','需再练习','待评价']),note:need(p.note,600)};w.log.push({kind:'教师确认',...w.assessment});break}
+ case 'submit':{
+  const w=mine();ok(r.activity||!r.active,'请等待活动开放')
+  ok(!w.versions.length||w.versions.at(-1).feedback?.revise,'当前版本正在等待反馈或已完成')
+  const n=w.versions.length+1
+  w.versions.push({id:uid('a'),n,at,work:need(p.text,3200),why:n===1?clean(p.why,520):need(p.why,520),feedback:null})
+  break}
+ case 'grade':{
+  teacher();const w=r?.work[one(p.user,students)];ok(w?.versions?.length,'请选择已交作品')
+  const row=w.versions.at(-1);ok(row.id===p.id&&!row.feedback,'此版本已处理，请核对最新版本')
+  const fb={at,note:need(p.note,1200),point:clean(p.point,80),revise:p.revise===true,score:p.revise?null:number(p.score,0,100)}
+  row.feedback=fb;c.gradeLog.push({id:row.id,user:p.user,room:r.id,...fb});break}
+ case 'savePrivate':{const q=me();q.notes.push({id:uid('n'),at,title:need(p.title,90),text:need(p.text,2400),version:1});break}
+ case 'newVersion':{const q=me();const row=get(q.notes,p.id);row.version++;row.text=need(p.text,2400);row.at=at;break}
+ case 'pin':me().pin=one(p.value,['course','personal']);break
+ case 'progress':{
+  const q=me();q.progress=number(p.progress,0,92);q.mode=one(p.mode,['原声','文字','合成朗读']);q.savedPractice=clean(p.text,900);break}
+ case 'self':{
+  const q=me();const title=need(p.title,100),steps=need(p.steps,900).split('\n').filter(x=>x.trim())
+  const row=p.id?get(q.self,p.id):{id:uid('l'),version:0}
+  row.title=title;row.steps=steps;row.version++;row.done=[];if(!p.id)q.self.push(row);break}
+ case 'completeStep':{
+  const lesson=get(me().self,p.id);const i=one(+p.index,lesson.steps.map((_,j)=>j))
+  lesson.done=lesson.done.includes(i)?lesson.done.filter(j=>j!==i):[...lesson.done,i];break}
+ case 'contribute':{
+  enrolled();const n=get(me().notes,p.id)
+  ok(n.version===+p.version,'所选版本已有改动，请重新预览')
+  const uses=['prep','display','study'].filter(k=>p[k]===true)
+  ok(p.accept===true,'请核对内容及授权后再提交')
+  ok(!s.contributions.some(x=>x.classId===k.id&&x.privateId===n.id&&x.version===n.version&&!x.withdrawn&&!['returned','rejected'].includes(x.status)),'这个版本已经提交，请勿重复')
+  const expiry=clean(p.expiry,10);ok(!expiry||(/^\d{4}-\d\d-\d\d$/.test(expiry)&&expiry>=at.slice(0,10)),'有效期已过')
+  s.contributions.push({id:uid('p'),owner:user,at,course:c.id,classId:k.id,privateId:n.id,version:n.version,title:n.title,text:n.text,
+    credit:p.named===true?actors[user]:'匿名',uses,expiry,status:'pending',live:false,withdrawn:false,history:[],attachment:clean(p.attachment,300)})
+  break}
+ case 'withdrawPost':{const a=ownPost();a.withdrawn=true;a.live=false;a.withdrawnAt=at;break}
+ case 'reviewPost':{
+  const a=assignedPost();ok(a.status==='pending','已审核此版本');a.status=one(p.status,['approved','returned','rejected'])
+  a.note=a.status==='approved'?clean(p.note,360):need(p.note,360);break}
+ case 'storePost':{
+  const a=assignedPost();ok(a.status==='approved','请先审核通过');a.status='stored';a.storedAt=at
+  s.personal[a.owner].badges.push({id:a.id,title:a.title,at,kind:'正式入库'});break}
+ case 'usePost':{
+  const a=assignedPost();ok(a.status==='stored','尚未入库')
+  const use=one(p.use,a.uses);if(use==='display'){live();r.showItem=a.id}else if(use==='study'){a.live=true}
+  const spot=r?.id||k.id
+  if(!a.history.some(h=>h.use===use&&h.spot===spot))a.history.push({at,spot,use,lesson:v?.body.lesson||k.name})
+  break}
+ case 'clearDisplay':teacher();live();r.showItem='';break
+ default:return false
+ }
+ return true
+})
+})(globalThis.MixModel)
+
