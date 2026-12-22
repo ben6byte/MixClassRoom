@@ -139,3 +139,31 @@ test('口述锁定，练习按课堂分开，授权按北京时间截止',()=>{
  assert(!M.active({expiry:'2026-12-22'},'2026-12-22T16:00:00Z'))
  assert.throws(()=>M.expiry('2027-02-30','2026-12-22T16:00:00Z'))
 })
+test('课堂每次提问单独计数、原始证据和公共教学环节保留',()=>{
+ const {t,li,lin,see}=lesson({helper:2})
+ const previous=see('li').board.questionId
+ li('observe',{text:'观察一',questionId:previous});li('hint')
+ t('control',{kind:'publicCount',value:true});t('control',{kind:'step',value:3})
+ assert.equal(see('screen').board.stage,'小组实践')
+ t('control',{kind:'question',value:'如何安排第三个镜头？'})
+ assert.equal(see('screen').board.count.done,0)
+ assert.equal(see('li').work.observation,'');assert.equal(see('li').hint.length,0)
+ assert.throws(()=>li('observe',{text:'跨题',questionId:previous}))
+ assert.throws(()=>li('hint'))
+ assert.equal(see('teacher').room.rounds[0].answers[0].text,'观察一')
+ lin('observe',{text:'补充远景'});assert.equal(see('screen').board.count.done,1)
+ assert.doesNotMatch(JSON.stringify(see('screen')),/补充远景|观察一/)
+ assert.equal(see('li').work.log[0].questionId,previous)
+})
+test('公开目录在发布后改名，课前进度可在上课时继续',()=>{
+ let s=M.init()
+ const ctx={course:'c1',classId:'k1'}
+ const apply=(user,op,p)=>{s=M.update(s,user,op,p,ctx).state}
+ apply('li','progress',{progress:28,text:'上次自学',mode:'文字'})
+ apply('teacher','draft',{name:'影视构图',major:'视频创作'})
+ apply('teacher','publish')
+ apply('teacher','start',{id:s.courses[0].releases[0].id})
+ const v=M.stateFor(s,'li','c1','k1')
+ assert.equal(v.catalog[0].name,'影视构图');assert.equal(v.catalog[0].major,'视频创作')
+ assert.equal(v.personal.progress,28)
+})

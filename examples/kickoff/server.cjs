@@ -6,7 +6,7 @@ const path=require('node:path')
 const M=require('./model.js')
 require('./workflow.js')
 const dir='/examples/kickoff/',art='/docs/ui/lesson-043/src/art.js'
-const assets=new Set(['index.html','ui.css','app.js','teacher.js','classroom.js','student.js','capture.js','resources.js','model.js','workflow.js'])
+const assets=new Set(['index.html','ui.css','app.js','teacher.js','classroom.js','student.js','capture.js','resources.js','editing.js','model.js','workflow.js'])
 const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.pdf':'application/pdf'}
 const existing=new Set(['/prototype/index.html','/examples/student/index.html','/docs/ui/lesson-043/index.html','/docs/ui/lesson-043/review-043.pdf'])
 const root=path.resolve(__dirname,'../..')

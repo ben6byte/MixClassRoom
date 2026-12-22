@@ -7,7 +7,7 @@ const mod=(label,value,action)=>'<div class="metric"><span>'+esc(label)+'</span>
 function greeting(v){
  const d=v.draft,live=v.room?.active,release=latest(v)
  return h('教学工作台',d.major+' · '+d.type,btn('新建课程','newCourse',{},'primary','plus'))+
- '<section class="hero"><div><div class="overline">'+tag(live?'正在授课':release?'已发布 V'+release.n:'备课中')+esc(v.klass?.name||'暂无教学班')+'</div><h2>'+esc(d.name)+'</h2><p>'+esc(live?v.version.body.lesson:d.lesson)+'</p><div class="actions">'+go(live?'返回课堂':'继续备课',live?'live':'prep','bright',live?'play':'edit')+(live?link('打开大屏',routeURL('screen','screen'),'screen'):go('课程结构','course','ghost','library'))+'</div></div><div class="poster">'+film()+'</div></section>'
+ '<section class="hero"><div><div class="overline">'+tag(live?'正在授课':release?'已发布 V'+release.n:'备课中')+esc(v.klass?.name||'暂无教学班')+'</div><h2>'+esc(d.name)+'</h2><p>'+esc(live?v.version.body.lesson:d.lesson)+'</p><div class="actions">'+go(live?'返回课堂':'继续备课',live?'live':'prep','bright',live?'play':'edit')+(live?link('打开大屏',routeURL('screen','screen',true),'screen'):go('课程结构','course','ghost','library'))+'</div></div><div class="poster">'+film()+'</div></section>'
 }
 function latest(v){return v.releases.filter(r=>r.classId===v.classId).at(-1)}
 function launch(v){
@@ -96,7 +96,7 @@ handlers.suggest=p=>{
 }
 handlers.fillSuggestion=({text})=>{const field=$('.draft').elements.task;field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));$('#modal').close();field.focus()}
 handlers.preview=()=>{
- if(!discard())return
+ if($('.draft')&&K.edits.before('publish',{}))return note('请先保存备课，再预览发布。')
  const v=K.view,d=v.draft
  const missing=[['目标',d.goal],['课次',d.lesson],['观察问题',d.prompt],['任务',d.task],['教学班',v.klass]].filter(x=>!x[1]).map(x=>x[0])
  show('课次发布预览',tag(v.klass?.name||'未建班')+tag('使用已保存的草稿')+row(d.lesson,d.goal)+

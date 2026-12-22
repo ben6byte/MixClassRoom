@@ -6,7 +6,7 @@ const wrap=(s,cls='actions')=>'<div class="'+cls+'">'+s+'</div>'
 const control=(label,kind,value,style='soft',confirmText)=>btn(label,'control',{kind,value,confirmText},style)
 function scene(b){
  if(!b)return blank('等待教师开始授课','课堂开启后，这里将显示教师选择的公共内容。')
- return '<div class="scene"><header>'+tag('V'+b.version+' · '+(b.mode==='follow'?'跟随课堂':'自由探索'))+'<b>'+esc(b.title)+'</b></header>'+
+ return '<div class="scene"><header>'+tag('V'+b.version+' · '+(b.mode==='follow'?'跟随课堂':'自由探索'))+'<b>'+esc(b.title)+'</b>'+tag('环节 '+(b.step+1)+' · '+b.stage)+'</header>'+
  (b.broadcast?para(b.broadcast,'broadcast'):'')+para(b.question,'question')+
  '<div class="frames"><figure>'+film()+'<figcaption>镜头 01</figcaption></figure><figure>'+film(true,1)+'<figcaption>镜头 02</figcaption></figure></div>'+
  wrap(b.revealed.map(p=>tag(p.n+' · '+p.label,'green')).join(''),'chips')+
@@ -42,11 +42,11 @@ function controller(v){
 pages.live=v=>{
  if(student())return K.attend(v)
  const r=v.room
- const header=h('课堂控制台',v.klass?.name||'尚未创建教学班',link('打开大屏',routeURL('screen','screen'),'screen')+btn('身份切换','switch',{},'','person'))
+ const header=h('课堂控制台',v.klass?.name||'尚未创建教学班',link('打开大屏',routeURL('screen','screen',true),'screen')+btn('身份切换','switch',{},'','person'))
  if(!r?.active)return header+(r?card('本次课堂已结束',sub(day(r.started)+' 至 '+day(r.ended))+go('评价与复盘','grade','primary')):'')+versions(v)+(r?questions(v):'')
  return header+duo(card('实时回看',scene(v.board),tag('公共画面','green'))+
  card('实时学情',v.klass.members.map(id=>{const w=r.work[id];return row(who(id),w?.observation||'尚未回应',tag((w?.hints||0)+' 次提示'))}).join('')||sub('本班暂时没有学生。'),tag('仅教师'))+
- questions(v),controller(v)+card('小组与分工',r.groups.map(g=>row(g.name,g.members.map(id=>who(id)+' · '+g.roles[id]).join('\n'),g.submitted?tag('已交','green'):form('designate',select('user','指定提交人',g.members.map(id=>[id,who(id)]),g.lead),'指定',{id:g.id}))).join('')||sub('开放实践任务后，学生可创建小组。')))
+ questions(v)+card('往轮提问',(r.rounds||[]).map(q=>'<details><summary>'+esc(q.question)+' · '+q.answers.length+' 人回应</summary>'+q.answers.map(a=>row(who(a.id),a.text)).join('')+'</details>').join('')||sub('更换提问后按轮保存回应。')),controller(v)+card('小组与分工',r.groups.map(g=>row(g.name,g.members.map(id=>who(id)+' · '+g.roles[id]).join('\n'),g.submitted?tag('已交','green'):form('designate',select('user','指定提交人',g.members.map(id=>[id,who(id)]),g.lead),'指定',{id:g.id}))).join('')||sub('开放实践任务后，学生可创建小组。')))
 }
 function records(w,id){
  if(!w)return sub('本次暂无学习记录。')

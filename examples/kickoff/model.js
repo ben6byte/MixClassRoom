@@ -24,7 +24,7 @@ function seedDraft(name='微电影编导',demo=false) {
   flow:['导入','观察','示范','小组实践','独立验证','总结'],minutes:90}
 }
 function makeCourse(id,name,demo=false){
- return {id,publicName:name,draft:seedDraft(name,demo),classes:demo?[{id:'k1',name:'2401 班',term:'秋季',hours:64,members:['li','lin'],requests:[]}]:[],
+ return {id,publicName:name,publicMajor:'AI微短剧创作',draft:seedDraft(name,demo),classes:demo?[{id:'k1',name:'2401 班',term:'秋季',hours:64,members:['li','lin'],requests:[]}]:[],
   releases:[],rooms:[],history:[],resources:[],reviews:[],gradeLog:[]}
 }
 function person(){return {study:{},notes:[],self:[],pin:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
@@ -34,7 +34,7 @@ function init(){
  return s
 }
 function room(id,release){return {id,release:release.id,classId:release.classId,active:true,control:'电脑',transfer:null,mode:'follow',step:0,
-  revealed:[],activity:false,answers:false,question:'',broadcast:'',publicCount:false,showItem:'',privateRecord:'',
+  revealed:[],activity:false,answers:false,question:'',questionId:id+'-0',rounds:[],broadcast:'',publicCount:false,showItem:'',privateRecord:'',
   work:{},groups:[],questions:[],feedback:[],posts:[],attendance:[],started:release.time,ended:null}}
 function work(){return {survey:'',observation:'',first:'',hints:0,beforeHint:'',notes:'',practice:'',oral:'',doubt:'',verification:null,assessment:null,versions:[],log:[]}}
 function publish(s,c,k,at){
@@ -44,7 +44,7 @@ function publish(s,c,k,at){
  const source=d.resourceIds.map(id=>c.resources.find(v=>v.id===id))
  ok(source.every(r=>r&&r.status==='ready'&&r.study&&active(r,at)),'引用中有未入库、过期或未授权自学的素材，请先移除或补充授权')
  const snap={id:'v'+(++s.seq),n:c.releases.length+1,classId:k.id,courseId:c.id,className:k.name,time:at,body:copy(d),resources:copy(source)}
- c.releases.push(snap);return snap
+ c.publicName=d.name;c.publicMajor=d.major;c.releases.push(snap);return snap
 }
 const today=t=>new Date(Date.parse(t)+8*3600000).toISOString().slice(0,10)
 function expiry(value,at){
@@ -75,9 +75,9 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  if(roomId&&!r){if(user==='screen')return noScreen;throw Error('课堂不属于本班或当前身份')}
  const latest=c.releases.filter(v=>v.classId===k?.id).at(-1)
  const v=r?c.releases.find(v=>v.id===r.release):latest
- const list=s.courses.map(o=>({id:o.id,name:teacher?o.draft.name:o.publicName,major:teacher?o.draft.major:'AI微短剧创作',classes:o.classes.map(q=>({id:q.id,name:q.name,term:q.term}))}))
+ const list=s.courses.map(o=>({id:o.id,name:teacher?o.draft.name:o.publicName,major:teacher?o.draft.major:o.publicMajor||'AI微短剧创作',classes:o.classes.map(q=>({id:q.id,name:q.name,term:q.term}))}))
  const meta={revision:s.revision,user,course:c.id,classId:k?.id||'',roomId:r?.id||'',catalog:list}
- const board=r?.active?{id:r.id,mode:r.mode,step:r.step,title:v.body.lesson,course:v.body.name,version:v.n,question:r.question||v.body.prompt,broadcast:r.broadcast,
+ const board=r?.active?{id:r.id,mode:r.mode,step:r.step,stage:v.body.flow[r.step],title:v.body.lesson,course:v.body.name,version:v.n,questionId:r.questionId,question:r.question||v.body.prompt,broadcast:r.broadcast,
   task:r.activity?v.body.task:'',revealed:r.revealed.map(j=>({n:j+1,label:points[j]})),count:r.publicCount?{done:Object.values(r.work).filter(w=>w.observation).length,total:k.members.length}:null}:null
  
  if(admin)return {...meta,settings:s.settings,classes:c.classes.map(q=>({id:q.id,name:q.name,term:q.term,people:q.members.length,requests:q.requests.length,hours:q.hours})),stats:rr.map(z=>({id:z.id,active:z.active,total:(z.roster||k.members).length,submitted:Object.values(z.work).filter(x=>x.observation).length,groups:z.groups.length,done:z.groups.filter(x=>x.submitted).length}))}
@@ -96,13 +96,13 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  }
  ok(student,'身份不可用')
  const {study={},...profile}=s.personal[user]
- const personal={...profile,...(study[studyKey(c,k,r)]||{})}
+ const personal={...profile,...(study[studyKey(c,k,r)]||study[studyKey(c,k,null)]||{})}
  const basic={...meta,personal,member,pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
  if(!member)return basic
  const own=r?.work[user]||work(),min={...basic,board,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),latest:audience(s,c,latest,null,time),version:audience(s,c,v,r,time),materials:allow}
  if(!r)return min
  const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
- return {...min,work:own,room:{id:r.id,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
+ return {...min,work:own,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
    questions:r.questions.filter(q=>q.owner===user),joined:r.attendance.includes(user)},hint:own.hints? hints.slice(0,Math.min(own.hints,r.answers?4:3,v.body.helper)):[]}
 }
 const extensions=[]
@@ -168,7 +168,16 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
    case 'mode':r.mode=one(data.value,['follow','free']);break
    case 'step':r.step=one(+data.value,v.body.flow.map((q,i)=>i));break
    case 'activity':case 'answers':case 'publicCount':r[data.kind]=data.value===true;break
-   case 'broadcast':case 'question':r[data.kind]=clean(data.value,260);break
+   case 'broadcast':r.broadcast=clean(data.value,260);break
+   case 'question':{
+    const next=clean(data.value,260)
+    if((next||v.body.prompt)===(r.question||v.body.prompt))break
+    const answers=Object.entries(r.work).filter(([,w])=>w.observation).map(([id,w])=>({id,text:w.observation,hints:w.hints}))
+    r.rounds??=[];r.rounds.push({id:r.questionId,question:r.question||v.body.prompt,answers,at})
+    r.questionId=uid('question');r.question=next;r.answers=false
+    for(const w of Object.values(r.work))Object.assign(w,{observation:'',first:'',beforeHint:'',hints:0})
+    break
+   }
    case 'reveal':{const p=one(+data.value,points.map((q,i)=>i));if(!r.revealed.includes(p))r.revealed.push(p);break}
    case 'undo':r.revealed.pop();break
    case 'handoff':r.transfer=one(data.value,['手机','Pad','电脑']);break
@@ -177,11 +186,11 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
    default:throw Error('未知的课堂操作')
   }break}
  case 'observe':{
-  live();const w=mine();const answer=need(data.text,1500)
+  live();ok(!data.questionId||data.questionId===r.questionId,'提问已更新，请核对新问题');const w=mine();const answer=need(data.text,1500)
   if(!w.first&&!w.hints)w.first=answer
-  w.observation=answer;w.log.push({kind:'观察',text:answer,at,hints:w.hints});if(!r.attendance.includes(user))r.attendance.push(user);break}
+  w.observation=answer;w.log.push({kind:'观察',question:r.question||v.body.prompt,questionId:r.questionId,text:answer,at,hints:w.hints});if(!r.attendance.includes(user))r.attendance.push(user);break}
  case 'hint':{
-  live();const w=mine();ok(v.body.helper>0,'本次任务关闭 AI 提示')
+  live();ok(!r.question,'临时提问不沿用原题的提示');const w=mine();ok(v.body.helper>0,'本次任务关闭 AI 提示')
   const max=Math.min(v.body.helper,r.answers?4:3)
   ok(w.hints<max,'已达本次开放的提示层级')
   if(!w.hints){w.beforeHint=clean(data.text,1500);if(!w.first)w.first=w.beforeHint}

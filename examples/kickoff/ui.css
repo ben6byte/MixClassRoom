@@ -97,3 +97,4 @@ dialog::backdrop{background:#111b3770;backdrop-filter:blur(3px)}body:has(dialog[
 audio,video{width:100%;max-width:100%;margin-bottom:12px}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shot img{display:block;width:100%;border-radius:7px}
 .shot{text-decoration:none}#movie{margin-top:14px}.page-capture .actions{margin:12px 0}
+#editAlert:not(:empty){background:#fff6df;padding:8px 5%;font-size:14px}.conflict{border-color:#ad6126;background:#fff9e8}

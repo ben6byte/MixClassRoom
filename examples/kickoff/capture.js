@@ -131,10 +131,12 @@ enhance.capture=()=>{
    await Promise.all(pending)
    project.shots.sort((a,b)=>a.time-b.time)
    project.audio=new Blob(parts,{type:recorder.mimeType});project.duration=elapsed()
-   finishing=false;K.busy=false
-   if(!active)return
-   summary()
-   try{await storeProject('put',project);await listing()}catch{warn(Error('本机储存不足，请立即下载本次成果。'))}
+   try{
+    if(active)summary()
+    await storeProject('put',project)
+    if(active)await listing()
+   }catch{if(active)warn(Error('本机保存失败，请立即下载本次成果。'))}
+   finally{finishing=false;K.busy=false}
   }
   project={id:Date.now(),at:new Date().toISOString(),shots:[],w:host.querySelector('select[name=aspect]').value==='normal'?960:1280}
   last=buffer=null;stable=0;shotAt=-2;pending=[]

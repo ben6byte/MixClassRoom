@@ -63,7 +63,7 @@ function shell(content){
  const rooms=history.length>1?'<select data-switch="roomId" aria-label="选择课堂">'+opts(history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),view.roomId)+'</select>':''
  return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
  '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+classes+rooms+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
- btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
+ btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><div id="editAlert"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
 }
 function redraw(top=false){
  dirty=changed=false
@@ -77,22 +77,48 @@ function redraw(top=false){
  history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))
  document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen')enhance[page]?.(view)
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()}
 }
 function stale(){
  changed=true
  const fresh=$('#fresh')
- if(fresh)fresh.innerHTML='有新的课堂记录，已保留当前输入。'+btn('重新载入','reload',{},'soft')
+ if(modal.open&&!modal.querySelector('.modalSync')){
+  const banner=document.createElement('div')
+  banner.className='modalSync'
+  banner.innerHTML=sub('已有新记录。可先核对再继续填写。')+btn('核对更新','rebaseModal',{},'soft')
+  modal.querySelector('header')?.after(banner)
+ }
+ if(fresh)fresh.innerHTML='有新的课堂记录，已保留当前输入。'+btn('载入新版并保留输入','syncEdits',{},'soft')
+}
+const readView=()=>shared?remote('view'):M.stateFor(load(),user,ctx.course,ctx.classId,ctx.roomId)
+function audienceChanged(next){
+ const old=view
+ return old&&student()&&(
+  old.room?.active!==next.room?.active||
+  old.room?.questionId!==next.room?.questionId||
+  old.room?.answers!==next.room?.answers||
+  JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files])!==
+  JSON.stringify([next.board,next.materials,next.version?.files,next.latest?.files]))
 }
 async function refresh(top=false,poll=false){
+ if(K.busy||(poll&&page==='capture'&&view))return
  const index=++painted
  try{
-  const next=shared?await remote('view'):M.stateFor(load(),user,ctx.course,ctx.classId,ctx.roomId)
-  if(index!==painted)return
+  const next=await readView()
+  if(index!==painted||K.busy||(poll&&page==='capture'))return
   const recovered=errors;errors=0
   if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
-  if(poll&&(dirty||modal.open||saving||K.busy)&&user!=='screen'){if(user!=='screen')stale();return}
+  if(poll&&user!=='screen'&&(dirty||modal.open||saving||K.busy)){
+   if(!saving&&!K.busy&&audienceChanged(next)&&view.roomId===next.roomId){
+    if(view.room?.questionId!==next.room?.questionId)K.edits.keepPreviousQuestion()
+    view=next;K.view=view;redraw()
+    if(modal.open)stale()
+    return
+   }
+   stale();return
+  }
   view=next;Object.assign(K,{view,user,page,shared})
+  if(user==='screen'&&view.board&&!ctx.roomId)ctx.roomId=view.board.id
   if(user!=='screen')Object.assign(ctx,{course:view.course,classId:view.classId,roomId:view.roomId})
   redraw(top)
  }catch(e){
@@ -102,7 +128,7 @@ async function refresh(top=false,poll=false){
   console.error(e)
  }
 }
-function discard(){if(K.busy){note('请先结束当前采集或导出');return false}return !dirty||confirm('当前有未保存的输入。放弃这些修改并继续？')}
+function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();dirty=false;return true}
 async function jump(next,force=false){
  if(!force&&!discard())return
  modal.close();dirty=false;page=next;await refresh(true)
@@ -110,6 +136,7 @@ async function jump(next,force=false){
 async function send(action,p={},next='',msg='已保存'){
  if(saving||!view)return
  if(K.busy){note('请先结束当前采集或导出');return}
+ const reason=K.edits.before(action,p);if(reason){fail(reason);return}
  saving=true
  try{
   const transact=async()=>{
@@ -124,6 +151,7 @@ async function send(action,p={},next='',msg='已保存'){
    localStorage.setItem(key,JSON.stringify(state));return result
   }
   const result=(!shared&&navigator.locks)?await navigator.locks.request(key,transact):await transact()
+  K.edits.done(action,p)
   for(const key of ['course','classId','roomId'])if(key in result)ctx[key]=result[key]
   dirty=false;modal.close()
   if(next)page=next
@@ -139,20 +167,30 @@ function fail(msg){
  if(!error){error=document.createElement('p');error.setAttribute('role','alert');modal.querySelector('header').after(error)}
  error.textContent=msg;error.scrollIntoView({block:'nearest'})
 }
-Object.assign(K,{note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
+Object.assign(K,{setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
 Object.assign(handlers,{
- go:p=>jump(p.page),close:()=>modal.close(),reload:()=>jump(page),
+ syncEdits:()=>refresh(),rebaseModal:async()=>{
+  const next=await readView()
+  if(modal.querySelector('#chapters')&&JSON.stringify(view.draft.standard)!==JSON.stringify(next.draft.standard)){
+   const box=modal.querySelector('.modalSync')
+   if(!box.querySelector('details'))box.insertAdjacentHTML('beforeend','<details open><summary>查看另一窗口保存的标准</summary>'+next.draft.standard.map((q,i)=>row((i+1)+' · '+q.label,q.body)).join('')+'</details>')
+   if(!confirm('课程标准有改动。保留当前编辑内容继续核对？下次点击保存标准将替换另一窗口的版本。'))return
+  }
+  if(next.course!==view.course||next.classId!==view.classId||next.roomId!==view.roomId)return fail('选择的课堂已变化，请先复制当前内容并重新打开。')
+  view=next;K.view=view;redraw();modal.querySelector('.modalSync')?.remove();modal.querySelector('[role=alert]')?.remove();note('已载入新版，弹窗输入已保留')
+ },go:p=>jump(p.page),close:()=>modal.close(),reload:()=>jump(page),
  drawer:()=>show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
- switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home')))).join('')),
- as:async p=>{if(discard()){user=p.id;ctx.roomId='';await jump('home',true)}},
+ switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
+ as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},
  quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?btn('新建课程','newCourse',{},'','plus')+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
 })
 async function act(action,p,el){
  const {to,notice,confirmText,...body}=p
+ if(action==='moduleMove')body.to=to
  if(confirmText&&!confirm(confirmText))return
  try{
   if(Object.hasOwn(handlers,action))return await handlers[action](body,el)
-  return await send(action,body,to,notice)
+  return await send(action,body,action==='moduleMove'?'':to,notice)
  }catch(e){fail(e.message)}
 }
 document.addEventListener('click',e=>{
@@ -163,7 +201,7 @@ document.addEventListener('submit',e=>{
  for(const el of f.querySelectorAll('[type=checkbox]'))p[el.name]=el.checked
  act(f.dataset.action,p,f)
 })
-document.addEventListener('input',e=>{if(e.target.closest('main form'))dirty=true})
+document.addEventListener('input',e=>{if(e.target.closest('main form'))K.edits.update(e.target)})
 document.addEventListener('change',async e=>{
  const field=e.target.dataset.switch;if(!field)return
  if(!discard()){e.target.value=ctx[field];return}

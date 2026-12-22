@@ -28,15 +28,16 @@ K.learnerHome=v=>{
  row('问题与答疑','带着观察证据向老师提问',go('查看','help'),'chat'))
 }
 K.learnerCourse=v=>{
- const ver=v.latest
+ const ver=v.latest,active=v.history?.find(q=>q.active)
  return h('课程学习','课程和教学班可以在顶部切换。')+
  (!v.classId?blank('暂时没有教学班','等待教师建班。'):!v.member?card('加入教学班',sub(v.pending?'申请已发送，等待教师审核。':'使用同一个示例身份申请加入，无需重复建档。')+(v.pending?btn('撤回申请','withdraw'):btn('申请入班','apply',{},'primary'))):
- duo(card('最新发布',ver?row(ver.lesson,ver.goal,tag('V'+ver.n))+para(ver.prompt)+ver.files.map(f=>row(f.title,f.content,tag(f.source))).join('')+go('跟课与练习','live','primary'):sub('已加入。教师尚未发布课次。'))+
+ duo(card('最新发布',ver?row(ver.lesson,ver.goal,tag('V'+ver.n))+para(ver.prompt)+ver.files.map(f=>row(f.title,f.content,tag(f.source))).join('')+(active?btn('进入正在授课的课堂','attendActive',{id:active.id},'primary'):go('跟课与练习','live','primary')):sub('已加入。教师尚未发布课次。'))+
  card('本班自学案例',v.materials.map(a=>row(a.title,a.text,tag(a.credit))).join('')||sub('还没有教师开放的材料。')),
  card('当前课堂记录',v.room?row(v.version.lesson,'当前选中 V'+v.version.n+' · '+(v.room.active?'正在授课':'已结束'))+
  go('课堂内容','live')+go('独立验证','verify')+go('提交作业','work')+go('请教老师','help'):sub('等待教师开课。'))+
  (v.room?card('学习起点',form('survey',input('text','准备情况与困难',v.work.survey,'text',160),'提交给教师')):'')))
 }
+handlers.attendActive=async({id})=>{if(discard()){ctx.roomId=id;await jump('live',true)}}
 K.attend=v=>{
  if(absent(v))return absent(v)
  const w=v.work,d=v.version,r=v.room
@@ -44,8 +45,8 @@ K.attend=v=>{
  duo(card(r.active?'跟随公共画面':'观察问题',r.active?K.scene(v.board):para(d.prompt)+para(w.observation))+
  (d.task?card('本次实践',para(d.task)+go('进入小组','group','primary')+go('个人作业','work')):'')+
  (d.answer?card('教师开放的参考答案',para(d.answer)):''),
- (r.active?card('我的观察',form('observe',area('text','先用自己的话描述发生了什么',w.observation||w.beforeHint,1500,true,4),'提交观察')+
- (d.helper>0?btn('再给一点提示','getHint',{},'soft','ai'):sub('本次关闭 AI 提示。'))+v.hint.map((q,i)=>row('提示 '+(i+1),q)).join(''),tag('L'+d.helper+' · 本地示例')):'')+
+ (r.active?card('我的观察',form('observe',area('text','先用自己的话描述发生了什么',w.observation||w.beforeHint,1500,true,4),'提交观察',{questionId:r.questionId})+
+ (v.board?.question!==d.prompt?sub('本轮为教师临时提问。'):d.helper>0?btn('再给一点提示','getHint',{},'soft','ai'):sub('本次关闭 AI 提示。'))+v.hint.map((q,i)=>row('提示 '+(i+1),q)).join(''),tag('L'+d.helper+' · 本地示例')):'')+
  card('私人随记',form('notes',area('text','仅自己可见',w.notes,1400,false),'保存随记'))+
  card('下一步',go('独立总结与验证','verify','primary')+go('作业与反馈','work')) )
 }
