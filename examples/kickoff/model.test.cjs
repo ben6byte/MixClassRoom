@@ -238,3 +238,69 @@ test('跨课成长只按本人实际修读记录汇集，单独保留每次教�
  assert.equal(rows.length,2);assert.equal(rows[0].assessment.status,'已掌握')
  assert.equal(rows[1].assessment,null);assert.equal(see('lin').personal.portfolio.length,0)
 })
+test('片段按发布时与当前权限的交集展示，原件撤回后摘录和改编一并停用',()=>{
+ const {t,see}=lesson();const item=t('resource',{title:'对话片段',source:'原创',content:'私有前言｜镜头一｜私有尾注'})
+ t('archive',{id:item.id,scope:'people',user_li:true})
+ for(const kind of ['引用片段','保存摘录','改编片段'])t('clip',{id:item.id,start:5,end:8,kind,body:'改编稿'})
+ t('publish')
+ const files=see('li').latest.files
+ assert.deepEqual(files.map(f=>f.content),['镜头一','镜头一','改编稿'])
+ assert.deepEqual(see('lin').latest.files,[])
+ assert.doesNotMatch(JSON.stringify(see('li')),/私有前言|私有尾注/)
+ t('archive',{id:item.id,scope:'course'})
+ assert.deepEqual(see('lin').latest.files,[])
+ t('archive',{id:item.id,scope:'people',user_lin:true})
+ assert.deepEqual(see('li').latest.files,[]);assert.deepEqual(see('lin').latest.files,[])
+ t('revokeResource',{id:item.id});assert.throws(()=>t('publish'));assert.throws(()=>t('archive',{id:item.id,scope:'course'}))
+})
+test('知识库批量入库为私有，按班授权不跨班',()=>{
+ const {t,see}=lesson()
+ t('newShelf',{name:'镜头语法'})
+ t('followSource',{name:'样例',address:'本机资料'});assert.throws(()=>t('followSource',{name:'重复',address:'本机资料'}))
+ const a=t('resource',{title:'资料甲',source:'本机资料',content:'色彩'}),b=t('resource',{title:'资料乙',source:'本机资料',content:'机位'})
+ t('batchArchive',{shelf:'镜头语法',['pick_'+a.id]:true,['pick_'+b.id]:true,scope:'course',tags:'构图、构图、 色彩'})
+ const resources=see('teacher').resources
+ assert(resources.every(a=>!a.study&&a.status==='ready'&&a.shelf==='镜头语法'))
+ assert.deepEqual(resources[0].tags,['构图','色彩'])
+ t('link',{id:a.id});assert.throws(()=>t('publish'))
+ t('archive',{id:a.id,scope:'class'})
+ const other=t('class',{name:'其他班',term:'第二学期',hours:20})
+ assert.throws(()=>t('publish',{targets:['k1',other.classId]}))
+ t('publish');assert.equal(see('li').latest.files[0].title,'资料甲')
+})
+test('复制课程和历史草稿不会越过原授权',()=>{
+ const {t,state,see}=lesson()
+ const a=t('resource',{title:'只限原班',source:'示例',content:'内部摘录'})
+ t('archive',{id:a.id,scope:'class'})
+ t('clip',{id:a.id,kind:'引用片段',start:0,end:3})
+ const other=t('create',{name:'新版',copyFrom:'c1'})
+ assert.equal(M.stateFor(state(),'teacher',other.course).draft.clips.length,0)
+ t('publish');t('revokeResource',{id:a.id});assert.equal(see('li').latest.files.length,0)
+})
+test('视频画面批注限定学生、作品版本与时间，返修后保留旧版批注',()=>{
+ const {li,t,lin,see}=lesson()
+ t('end');li('submit',{text:'视频脚本'})
+ const id=see('li').work.versions[0].id
+ const mark={note:'转场方向',x:.52,y:.21,time:4.6}
+ const a={user:'li',id,video:{name:'作品.webm',size:2500,duration:5},marks:[mark]}
+ assert.throws(()=>lin('annotate',a))
+ assert.throws(()=>t('annotate',{...a,marks:[{...mark,time:9}]}))
+ assert.throws(()=>t('annotate',{...a,marks:[{...mark,x:1.05}]}))
+ t('annotate',a)
+ assert.equal(see('li').work.versions[0].marks[0].note,'转场方向')
+ assert.doesNotMatch(JSON.stringify(see('lin')),/转场方向|作品.webm/)
+ t('grade',{id,user:'li',note:'修改',revise:true})
+ li('submit',{text:'第二版脚本',why:'修正方向'})
+ assert.throws(()=>t('annotate',a));assert.equal(see('li').work.versions[0].marks[0].time,4.6)
+ assert.equal(see('li').work.versions[1].marks,undefined)
+})
+test('量规逐项检查，总分由教师确认，返修不提前记分',()=>{
+ const {t,li,see}=lesson()
+ t('end');li('submit',{text:'片段一'})
+ const id=see('li').work.versions[0].id
+ const grade={id,user:'li',useRubric:true,dim0:21,dim1:28,dim2:24,dim3:16,note:'技术完整'}
+ assert.throws(()=>t('grade',{...grade,dim2:26}))
+ t('grade',{...grade,score:0})
+ const fb=see('li').work.versions[0].feedback
+ assert.equal(fb.score,89);assert.deepEqual(fb.rubric,[21,28,24,16]);assert.equal(see('teacher').gradeLog.length,1)
+})

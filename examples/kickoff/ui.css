@@ -98,3 +98,6 @@ audio,video{width:100%;max-width:100%;margin-bottom:12px}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shot img{display:block;width:100%;border-radius:7px}
 .shot{text-decoration:none}#movie{margin-top:14px}.page-capture .actions{margin:12px 0}
 #editAlert:not(:empty){background:#fff6df;padding:8px 5%;font-size:14px}.conflict{border-color:#ad6126;background:#fff9e8}
+dialog:has(.player){width:min(760px,98vw)}.player canvas{width:100%;height:auto;display:block;border-radius:12px;cursor:crosshair;margin:12px 0;background:#142139}
+.player input[type=range]{margin:12px 0;padding:0}.player output{font-variant-numeric:tabular-nums}.player .actions button{margin:0}
+#critiqueOut{margin-top:8px;color:#a83a35}

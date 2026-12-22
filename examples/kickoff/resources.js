@@ -8,20 +8,48 @@ const uses={prep:'教师备课',display:'课堂展示',study:'学生自学'}
 const state=a=>a.withdrawn?'已撤回':M.active(a,now())?status[a.status]:'已到期'
 const scope=a=>a.uses.map(x=>uses[x]).join('、')+' · '+(a.expiry?'有效至 '+a.expiry:'未设到期日')
 const noteBy=id=>K.view.personal.notes.find(q=>q.id===id)
-handlers.collect=()=>show('收集到资源收件箱',form('resource',input('title','资料标题')+input('source','来源或链接','','text',290)+area('content','文字内容或片段说明','',3500,true,5)+sub('仅录入有权使用的示例内容。不会访问链接。'),'先收集',{to:'resource'}))
+const scopes={private:'仅教师私有',course:'本课各班',class:'仅当前教学班',people:'本班指定学生'}
+handlers.collect=({source})=>show('收集到资源收件箱',form('resource',input('title','资料标题')+input('source','来源或链接',source,'text',290)+area('content','文字内容或片段说明','',3500,true,5)+sub('仅录入有权使用的示例内容。不会访问链接。'),'先收集',{to:'resource'}))
 handlers.organize=({id})=>{
  const q=K.view.resources.find(f=>f.id===id)
- show('整理与确认入库',row(q.title,q.source)+para(q.content)+form('archive',check('study','允许本课学生自学',q.study)+input('expiry','授权到期日（北京时间）',q.expiry,'date',10,false)+sub('不勾选自学时仅供教师使用，发布将检查所有引用。'),'确认入库',{id}))
+ const v=K.view,k=v.klass
+ const suggested=['机位','调度','构图','镜头','声音','轴线','剪辑','分镜','剧本','人物','色彩'].filter(t=>q.content.includes(t)||q.title.includes(t))
+ show('整理与确认入库',row(q.title,q.source)+para(q.content)+form('archive',
+ select('shelf','知识库',v.shelves,q.shelf)+input('tags','标签 · 顿号分隔',(q.tags?.length?q.tags:suggested).join('、'),'text',260,false)+sub('标签由本地关键词匹配，可编辑。')+
+ select('scope','学生可见范围',Object.entries(scopes),q.scope||(q.study?'course':'private'))+
+ (k?'<details '+(q.scope==='people'?'open':'')+'><summary>指定学生 · '+esc(k.name)+'</summary>'+k.members.map(id=>check('user_'+id,who(id),q.people?.includes(id))).join('')+'</details>':'')+
+ input('expiry','授权到期日（北京时间）',q.expiry,'date',10,false)+sub('按班或个人授权将绑定当前班。旧发布版本受原范围及最新范围共同限制。'),'确认入库',{id})+
+ (q.audit?.length?'<details><summary>授权变更</summary>'+q.audit.map(change=>row(day(change.at),scopes[change.scope]+' · '+(change.expiry||'未设置到期日'))).join('')+'</details>':''))
+}
+handlers.newShelfDialog=()=>show('自定义知识库',form('newShelf',input('name','知识库名称','','text',50),'创建'))
+handlers.sourceDialog=()=>show('持续关注的来源',form('followSource',input('name','来源名称','','text',100)+input('address','来源说明或网址','','text',290)+sub('保存关注清单，可从列表手动收集。不会自动抓取或向站外发送资料。'),'加入关注'))
+handlers.batchDialog=()=>show('批量整理',form('batchArchive',K.view.resources.filter(q=>q.status==='inbox').map(a=>check('pick_'+a.id,a.title)).join('')+
+ select('shelf','归入知识库',K.view.shelves)+input('tags','统一标签','','text',260,false)+sub('批量操作默认私有。开放范围在每一份原件上分别确认。'),'核对并入库'))
+handlers.extract=({id})=>{
+ const a=K.view.resources.find(x=>x.id===id)
+ show('引用资源片段',row(a.title,a.source)+para(a.content)+form('clip',
+ grid(input('first','起始字符（从 1 开始）',1,'number'),input('end','结束字符（含）',a.content.length,'number'))+
+ select('kind','使用方式',['引用片段','保存摘录','改编片段'])+
+ area('body','改编时填写新版文字','',3500,false)+sub('片段跟随原件授权。只引用片段时，原件其他内容不会发送给学生。'),'添加至当前课次',{id}))
+}
+handlers.clip=p=>send('clip',{...p,start:Number(p.first)-1})
+handlers.findResources=(p)=>{
+ const rows=Array.from(document.querySelectorAll('.libFile'))
+ const filter=p.term.trim().toLowerCase()
+ for(const node of rows)node.hidden=!(node.textContent.toLowerCase().includes(filter)&&(!p.shelf||node.dataset.shelf===p.shelf))
+ note('找到 '+rows.filter(node=>!node.hidden).length+' 份资源')
 }
 pages.resource=v=>{
  const inbox=v.resources.filter(q=>q.status==='inbox')
  return h('资源中心','先收集，再整理和确认。授权撤回后停止学生访问。',btn('收集资源','collect',{},'primary','plus'))+
- duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',btn('收集资料','collect')),tag(inbox.length+' 项'))+card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),
- card('本课资源',v.resources.filter(a=>a.status==='ready').map(a=>{
+ duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',btn('收集资料','collect')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
+ card('来源关注',v.sources.map(s=>row(s.name,s.address,btn(s.tracking?'暂停关注':'恢复关注','toggleSource',{id:s.id},'text')+(s.tracking?btn('收集','collect',{source:s.address},'soft'):''))).join('')||sub('手动维护关注的来源。'),btn('添加来源','sourceDialog',{},'soft','plus'))+
+ card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),
+ card('我的知识库',btn('新增知识库','newShelfDialog',{},'soft','plus')+form('findResources',select('shelf','知识库',[['','全部知识库'],...v.shelves])+input('term','查找标题、正文、来源和标签','','text',180,false),'筛选')+v.resources.filter(a=>a.status==='ready').map(a=>{
   const valid=M.active(a,now()),linked=v.draft.resourceIds.includes(a.id)
-  return '<article><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':a.study?'可供学生自学':'仅供教师',valid?'green':'amber')+'</header>'+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub('在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)).length+' 个课次版本引用')+
-  (linked||valid?btn(linked?'断开草稿引用':'引用到草稿','link',{id:a.id},'soft'):'')+(!a.revoked?btn('授权','organize',{id:a.id})+btn('撤回','revokeResource',{id:a.id,confirmText:'撤回会停止已发布版本的学生访问，确认继续？'},'danger text'):'')+'</article>'
- }).join('')||sub('确认后可引用到备课。'))+card('师生共建',go('审核学生投稿','share')))
+  return '<article class="libFile" data-shelf="'+esc(a.shelf||'个人知识库')+'"><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':scopes[a.scope]||(a.study?'可供学生自学':'仅供教师'),valid?'green':'amber')+'</header>'+sub((a.shelf||'个人知识库')+' · '+(a.tags||[]).join('、'))+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub('在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)||r.body.clips?.some(q=>q.sourceId===a.id)).length+' 个课次版本引用')+
+  (valid?btn('选择片段','extract',{id:a.id}):'')+(linked||valid?btn(linked?'断开草稿引用':'引用到草稿','link',{id:a.id},'soft'):'')+(!a.revoked?btn('授权','organize',{id:a.id})+btn('撤回','revokeResource',{id:a.id,confirmText:'撤回会停止已发布版本的学生访问，确认继续？'},'danger text'):'')+'</article>'
+ }).join('')||sub('确认后可引用到备课。'))+card('草稿中的片段',(v.draft.clips||[]).map(q=>{const f=v.resources.find(a=>a.id===q.sourceId);return row(f.title+' · '+q.kind,M.active(f,now())?q.body||f.content.slice(q.start,q.end):'授权失效，请移除引用。',btn('移除','unlinkClip',{id:q.id},'text'))}).join('')||sub('从入库资料中选择片段。'))+card('师生共建',go('审核学生投稿','share')))
 }
 handlers.writeNote=({id,text})=>{
  const n=id?noteBy(id):null

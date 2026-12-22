@@ -178,7 +178,7 @@ Object.assign(handlers,{
   }
   if(next.course!==view.course||next.classId!==view.classId||next.roomId!==view.roomId)return fail('选择的课堂已变化，请先复制当前内容并重新打开。')
   view=next;K.view=view;redraw();modal.querySelector('.modalSync')?.remove();modal.querySelector('[role=alert]')?.remove();note('已载入新版，弹窗输入已保留')
- },go:p=>jump(p.page),close:()=>modal.close(),reload:()=>jump(page),
+ },go:p=>jump(p.page),close:()=>{if(K.busy)fail('请先结束录制');else modal.close()},reload:()=>jump(page),
  drawer:()=>show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
  switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
  as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},

@@ -4,6 +4,17 @@
 const {ok,need,clean,one,number,copy,active,actors,students}=M
 const get=(rows,id)=>{const row=rows.find(t=>t.id===id);ok(row,'没有找到这条记录，请刷新后再试');return row}
 const per=(status,id)=>({status,id})
+function grant(item,p,c,k,at){
+ ok(!item.revoked,'授权已撤回')
+ const scope=one(p.scope||(p.study===true?'course':'private'),['private','course','class','people'])
+ const members=scope==='people'?students.filter(id=>p['user_'+id]===true&&k?.members.includes(id)):[]
+ if(['class','people'].includes(scope))ok(k,'请先选择教学班')
+ if(scope==='people')ok(members.length,'请至少选一位本班学生')
+ const shelf=one(p.shelf||item.shelf||'个人知识库',c.shelves||['个人知识库'])
+ const tags=clean(p.tags??item.tags?.join('、'),260).split(/[、,，]+/).map(t=>t.trim()).filter(Boolean)
+ Object.assign(item,{status:'ready',scope,shelf,tags:[...new Set(tags)],classId:['class','people'].includes(scope)?k.id:'',people:members,study:scope!=='private',expiry:M.expiry(p.expiry,at)})
+ item.audit??=[];item.audit.push({at,scope,expiry:item.expiry,classId:item.classId,people:members})
+}
 function requireVersion(g){ok(!g.submitted,'这个版本已经提交，请创建新版本')}
 M.extend(ctx=>{
  const {s,c,k,r,v,d,result,at,uid,user,action,data:p,teacher,student,enrolled,live,mine}=ctx
@@ -26,11 +37,35 @@ M.extend(ctx=>{
   if(p.to==='remove'){d.modules.splice(i,1);break}
   const j=i+one(+p.to,[-1,1]);ok(d.modules[j],'已到边界');[d.modules[i],d.modules[j]]=[d.modules[j],d.modules[i]];break}
  case 'resource':{
-  teacher();const item={id:uid('f'),title:need(p.title,90),source:need(p.source,290),content:need(p.content,3500),status:'inbox',study:false,expiry:'',added:at}
+  teacher();const item={id:uid('f'),title:need(p.title,90),source:need(p.source,290),content:need(p.content,3500),status:'inbox',shelf:'个人知识库',tags:[],study:false,expiry:'',added:at}
   c.resources.push(item);result.id=item.id;break}
  case 'archive':{
-  teacher();const item=get(c.resources,p.id);ok(!item.revoked,'授权已撤回');const date=M.expiry(p.expiry,at)
-  item.status='ready';item.study=p.study===true;item.expiry=date;break}
+  teacher();grant(get(c.resources,p.id),p,c,k,at);break}
+ case 'batchArchive':{
+  teacher()
+  const items=c.resources.filter(a=>a.status==='inbox'&&p['pick_'+a.id]===true)
+  ok(items.length,'请勾选至少一条待入库资源')
+  for(const item of items)grant(item,{...p,scope:'private'},c,k,at)
+  break}
+ case 'newShelf':{
+  teacher();c.shelves??=['个人知识库']
+  const name=need(p.name,50);ok(!c.shelves.includes(name),'已有同名知识库');c.shelves.push(name);break}
+ case 'followSource':{
+  teacher();c.sources??=[]
+  const name=need(p.name,100),address=need(p.address,290)
+  ok(!c.sources.some(a=>a.address===address),'已有这个来源')
+  c.sources.push({id:uid('src'),name,address,tracking:true,at});break}
+ case 'toggleSource':{
+  teacher();const src=get(c.sources||[],p.id);src.tracking=!src.tracking;break}
+ case 'clip':{
+  teacher();const item=get(c.resources,p.id)
+  ok(item.status==='ready'&&active(item,at),'请核对原件授权')
+  const start=number(p.start,0,item.content.length-1),end=number(p.end,start+1,item.content.length)
+  ok(Number.isInteger(start)&&Number.isInteger(end),'请使用完整的起止位置')
+  const kind=one(p.kind,['引用片段','保存摘录','改编片段'])
+  const body=kind==='改编片段'?need(p.body,3500):kind==='保存摘录'?item.content.slice(start,end):''
+  d.clips??=[];d.clips.push({id:uid('clip'),sourceId:item.id,kind,start,end,body,at});break}
+ case 'unlinkClip':teacher();get(d.clips||[],p.id);d.clips=d.clips.filter(q=>q.id!==p.id);break
  case 'revokeResource':teacher();get(c.resources,p.id).revoked=true;break
  case 'link':{
   teacher();const item=get(c.resources,p.id);const has=d.resourceIds.includes(item.id)
@@ -85,10 +120,20 @@ M.extend(ctx=>{
   const n=w.versions.length+1
   w.versions.push({id:uid('a'),n,at,work:need(p.text,3200),why:n===1?clean(p.why,520):need(p.why,520),feedback:null})
   break}
+ case 'annotate':{
+  teacher();const w=r?.work[one(p.user,students)],row=w?.versions.at(-1)
+  ok(row&&row.id===p.id&&!row.feedback,'该作品已批改或已有新版本')
+  const meta=p.video
+  ok(meta&&typeof meta==='object'&&Array.isArray(p.marks)&&p.marks.length<=60,'请核对视频，每版最多保留 60 条批注')
+  const video={name:need(meta.name,240),size:number(meta.size,1,1e12),duration:number(meta.duration,.01,86400)}
+  if(row.video)ok(row.video.name===video.name&&row.video.size===video.size&&Math.abs(row.video.duration-video.duration)<.5,'不能将批注移到另一原片')
+  row.video=video;row.marks=p.marks.map(a=>({time:number(a.time,0,video.duration),x:number(a.x,0,1),y:number(a.y,0,1),note:need(a.note,380)}))
+  row.markedAt=at;break}
  case 'grade':{
   teacher();const w=r?.work[one(p.user,students)];ok(w?.versions?.length,'请选择已交作品')
   const row=w.versions.at(-1);ok(row.id===p.id&&!row.feedback,'此版本已处理，请核对最新版本')
-  const fb={at,note:need(p.note,1200),point:clean(p.point,80),revise:p.revise===true,score:p.revise===true?null:number(p.score,0,100)}
+  const rubric=p.useRubric===true?[25,30,25,20].map((max,i)=>number(p['dim'+i],0,max)):null
+  const fb={at,note:need(p.note,1200),point:clean(p.point,80),revise:p.revise===true,rubric,score:p.revise===true?null:rubric?rubric.reduce((a,b)=>a+b,0):number(p.score,0,100)}
   row.feedback=fb;c.gradeLog.push({id:row.id,user:p.user,room:r.id,...fb});break}
  case 'savePrivate':{const q=me();q.notes.push({id:uid('n'),at,title:need(p.title,90),text:need(p.text,2400),version:1});break}
  case 'newVersion':{const q=me();const row=get(q.notes,p.id);row.version++;row.text=need(p.text,2400);row.at=at;break}

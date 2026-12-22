@@ -85,7 +85,7 @@ pages.work=v=>{
  if(absent(v))return absent(v)
  const w=v.work.versions,last=w.at(-1)
  return h('作业与反馈',v.version.task||'课后可提交个人作品。')+
- duo(card('已交版本',[...w].reverse().map(q=>'<article>'+row('V'+q.n+' · '+day(q.at),q.work,tag(q.id))+sub(q.why)+(q.feedback?row(q.feedback.revise?'修改建议':q.feedback.score+' 分',q.feedback.note,tag(q.feedback.point||'整体反馈')):sub('等待教师批改。'))+'</article>').join('')||sub('尚未提交。')),
+ duo(card('已交版本',[...w].reverse().map(q=>'<article>'+row('V'+q.n+' · '+day(q.at),q.work,tag(q.id))+sub(q.why)+K.comments(q,v.user)+(q.feedback?row(q.feedback.revise?'修改建议':q.feedback.score+' 分',q.feedback.note,tag(q.feedback.point||'整体反馈')):sub('等待教师批改。'))+'</article>').join('')||sub('尚未提交。')),
  card('提交作品',v.room.active&&!v.room.activity?sub('等待开放任务。'):last&&!last.feedback?.revise?sub('当前版本已提交。教师发回修改后可交新版本。'):form('submit',area('text','作品说明与分镜内容',last?.work,3200,true,6)+area('why',last?'本版修改说明':'创作思路','',520,!!last),'提交 V'+(w.length+1),{confirmText:'确认提交本版作品？'})))
 }
 handlers.selfEditor=({id})=>{

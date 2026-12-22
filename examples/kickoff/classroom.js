@@ -55,8 +55,8 @@ function records(w,id){
  (w.survey?row('课前反馈',w.survey):'')+
  (w.oral?row('独立口述',w.oral+(w.doubt?'\n疑问 · '+w.doubt:'')):'')+
  (z?row('独立验证 · '+z.choice,z.text)+form('assess',select('status','教师判断',['待评价','已掌握','需再练习'],w.assessment?.status)+area('note','判断依据',w.assessment?.note,600,true,2),'更新能力档案',{id}):sub(w.later?'已选择课后验证':'尚未独立验证'))+
- w.versions.map(q=>'<article><h3>作业 V'+q.n+'</h3>'+para(q.work)+sub(q.why||day(q.at))+(q.feedback?row(q.feedback.revise?'已退回修改':q.feedback.score+' 分',q.feedback.note,tag(q.feedback.point||'整体反馈')):
- form('grade',input('point','批注位置或时间码','','text',80,false)+area('note','反馈与建议','',1200)+input('score','分数 · 0 至 100，返修可留空','','number',3,false)+check('revise','发回修改，暂不计分'),'确认反馈',{user:id,id:q.id}))+'</article>').join('')
+ w.versions.map(q=>'<article><h3>作业 V'+q.n+'</h3>'+para(q.work)+sub(q.why||day(q.at))+K.comments(q,id)+(q.feedback?row(q.feedback.revise?'已退回修改':q.feedback.score+' 分',q.feedback.note,tag(q.feedback.point||'整体反馈')):
+ form('grade',input('point','批注位置或时间码','','text',80,false)+area('note','反馈与建议','',1200)+K.rubric()+input('score','分数 · 0 至 100，返修可留空','','number',3,false)+check('revise','发回修改，暂不计分'),'确认反馈',{user:id,id:q.id}))+'</article>').join('')
 }
 pages.grade=v=>{
  const r=v.room

@@ -12,7 +12,7 @@ const value=el=>el.type==='checkbox'?el.checked:el.value
 const assign=(el,v)=>{if(el.type==='checkbox')el.checked=v;else el.value=v}
 function update(el){
  const f=el.closest('main form[data-action]')
- if(!f||!el.name)return
+ if(!f||!el.name||f.dataset.action==='findResources')return
  const key=idFor(f),record=drafts.get(key)||new Map()
  const entry=record.get(el.name)||{base:el.baseValue,title:el.closest('label')?.querySelector('span')?.textContent||el.name}
  if(value(el)===el.baseValue)record.delete(el.name)

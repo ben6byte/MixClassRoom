@@ -126,7 +126,7 @@ handlers.preview=()=>{
  show('课次发布预览',tag(v.klass?.name||'未建班')+tag('使用已保存的草稿')+row(d.lesson,d.goal)+
  card('学生端',para(d.prompt)+sub('教师开放活动后显示')+para(d.task))+
  card('公共大屏',para(d.lesson)+para(d.prompt)+sub('学生姓名、私人笔记和教师备注不会投屏。'))+
- sub('本次引用 '+d.resourceIds.length+' 项资源。新版本不会覆盖往期课堂。')+
+ sub('本次引用 '+d.resourceIds.length+' 份原件与 '+(d.clips||[]).length+' 个片段。新版本不会覆盖往期课堂。')+
  (missing.length?para('待补充 · '+missing.join('、'),'warn')+go('编辑课程','course')+go('编辑备课','prep'):btn('确认发布到本班','publish',{to:'live'},'primary','send')+btn('高级设置','advanced',{},'soft')))
 }
 })(globalThis.Kickoff)
