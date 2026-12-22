@@ -5,7 +5,7 @@
 
 以《微电影编导》的双人对话为例，在同一个任务里对照教师备课、学生跟课、实践、反馈和自主学习。仓库收录可运行的本地演示、界面评审稿与开发协作规则。
 
-**演示方案 02 · 待评审**　[14 分钟路线与拟解说](docs/product/demo-v2/) · [78 张界面图册](docs/product/demo-v2/gallery.html) · [10 页评审册](docs/product/demo-v2/review.pdf) · [离线交互页](docs/product/demo-v2/index.html)。从老师导入一段自摄片，到学生把一份修正过的错例贡献给下一班。
+**弥帧上课-功能界面演示 · 待评审**　[14 分钟路线与拟解说](docs/product/demo-v2/) · [78 张界面图册](docs/product/demo-v2/gallery.html) · [弥帧上课-功能界面演示（PDF）](docs/product/demo-v2/弥帧上课-功能界面演示.pdf) · [离线交互页](docs/product/demo-v2/index.html)。从老师导入一段自摄片，到学生把一份修正过的错例贡献给下一班。
 
 **先看界面**　[70 张多端设计图](docs/ui/lesson-043/ui/图号索引.md) · [29 页评审册](docs/ui/lesson-043/review-043.pdf) · [82 张已有原型截图与功能清单](docs/ui/system-040/screens.md)
 

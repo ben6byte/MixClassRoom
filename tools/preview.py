@@ -12,7 +12,7 @@ FILES={
     '/docs/ui/lesson-043/':'docs/ui/lesson-043/index.html',
     '/docs/product/demo-v2/':'docs/product/demo-v2/index.html',
     '/docs/product/demo-v2/gallery.html':'docs/product/demo-v2/gallery.html',
-    '/docs/product/demo-v2/review.pdf':'docs/product/demo-v2/review.pdf',
+    '/docs/product/demo-v2/弥帧上课-功能界面演示.pdf':'docs/product/demo-v2/弥帧上课-功能界面演示.pdf',
 }
 for shot in (ROOT/'docs/product/demo-v2/mobile').glob('N[0-9][0-9]-*.png'):
     rel=shot.relative_to(ROOT).as_posix()

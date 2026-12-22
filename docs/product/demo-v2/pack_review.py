@@ -49,7 +49,7 @@ def inventory():
 def build(output):
     index,images=inventory()
     index=index.replace('../../ui/lesson-043/ui/','ui-043/')
-    files={x:checked(HERE/x) for x in ('index.html','review.pdf')}
+    files={x:checked(HERE/x) for x in ('index.html','弥帧上课-功能界面演示.pdf')}
     for name,dest in DEMOS.items():
         if name not in index:
             raise ValueError(f'图册缺少跳转 {name}')
@@ -58,7 +58,7 @@ def build(output):
     for ref,p in images.items():
         files[ref.replace('../../ui/lesson-043/ui/','ui-043/')]=p
     readme=checked(HERE/'README.md').read_text(encoding='utf-8').replace('(gallery.html)','(开始评审.html)')
-    prefix='弥帧上课_演示方案02/'
+    prefix='弥帧上课-功能界面演示/'
     with ZipFile(output,'x',compression=ZIP_DEFLATED) as archive:
         archive.writestr(prefix+'开始评审.html',index)
         archive.writestr(prefix+'README.md',readme)

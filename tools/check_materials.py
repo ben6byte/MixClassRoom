@@ -22,7 +22,7 @@ def check_demo(folder):
     """Cross-check the offline story, classroom timing and printable review."""
     body=(folder/'index.html').read_text(encoding='utf-8')
     doc=(folder/'README.md').read_text(encoding='utf-8')
-    with (folder/'review.pdf').open('rb') as fp:
+    with (folder/'弥帧上课-功能界面演示.pdf').open('rb') as fp:
         check(fp.read(5)==b'%PDF-','方案 02 缺少评审册')
     def payload(name):
         marker='const '+name+'='
