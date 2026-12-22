@@ -1,0 +1,175 @@
+'use strict'
+;(function(M){
+const $=s=>document.querySelector(s), root=$('#root'),modal=$('#modal')
+const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+const data=x=>esc(JSON.stringify(x||{})), day=t=>t?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''
+const fields=(label,s,desc='')=>'<label><span>'+esc(label)+'</span>'+s+(desc?'<small>'+esc(desc)+'</small>':'')+'</label>'
+const input=(k,title,v='',type='text',max=90,req=true)=>fields(title,'<input name="'+k+'" type="'+type+'" maxlength="'+max+'" value="'+esc(v)+'" '+(req?'required':'')+'>')
+const area=(k,title,v='',max=1600,req=true,rows=3)=>fields(title,'<textarea rows="'+rows+'" name="'+k+'" maxlength="'+max+'" '+(req?'required':'')+'>'+esc(v)+'</textarea>')
+const opts=(items,v)=>items.map(t=>{const [id,name]=Array.isArray(t)?t:[t,t];return '<option value="'+esc(id)+'" '+(String(id)===String(v)?'selected':'')+'>'+esc(name)+'</option>'}).join('')
+const select=(k,label,items,v)=>fields(label,'<select name="'+k+'">'+opts(items,v)+'</select>')
+const check=(k,label,on=false)=>'<label class="check"><input type="checkbox" name="'+k+'" '+(on?'checked':'')+'>'+esc(label)+'</label>'
+const btn=(label,action,p={},style='',icon='')=>'<button type="button" class="'+style+'" data-a="'+action+'" data-p="'+data(p)+'">'+(icon?ic(icon):'')+'<span>'+esc(label)+'</span></button>'
+const go=(label,page,style='soft',icon='')=>btn(label,'go',{page},style,icon)
+const submit=(s,icon='')=>'<button type="submit" class="primary">'+(icon?ic(icon):'')+esc(s)+'</button>'
+const form=(action,body,label,p={},cls='')=>'<form class="'+cls+'" data-action="'+action+'" data-p="'+data(p)+'">'+body+(label?submit(label):'')+'</form>'
+const card=(title,body,extra='',cls='')=>'<section class="card '+cls+'">'+(title||extra?'<header><h2>'+esc(title)+'</h2>'+extra+'</header>':'')+body+'</section>'
+const tag=(label,tone='')=>'<span class="tag '+tone+'">'+esc(label)+'</span>'
+const para=(s,cls='')=>'<p class="'+cls+'">'+esc(s)+'</p>',sub=s=>para(s,'sub')
+const row=(title,detail='',actions='',symbol='')=>'<div class="row">'+(symbol?'<i class="tile">'+ic(symbol)+'</i>':'')+'<div class="grow"><strong>'+esc(title)+'</strong>'+(detail?sub(detail):'')+'</div><div class="actions">'+actions+'</div></div>'
+const h=(title,detail='',right='')=>'<div class="heading"><div><h1>'+esc(title)+'</h1>'+sub(detail)+'</div><div class="actions">'+right+'</div></div>'
+const blank=(title,tip,buttons='')=>'<div class="blank">'+ic('layers')+'<h3>'+esc(title)+'</h3>'+sub(tip)+buttons+'</div>'
+const grid=(...bodies)=>'<div class="grid">'+bodies.join('')+'</div>'
+const duo=(a,b)=>'<div class="duo"><div>'+a+'</div><div>'+b+'</div></div>'
+const link=(title,url,icon='arrow')=>'<a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">'+ic(icon)+esc(title)+'</a>'
+const icons={home:['首页','home'],course:['课程','library'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
+const pages={},handlers={},after={},enhance={},K=globalThis.Kickoff={M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance}
+const key='mixclass.v1.local',params=new URLSearchParams(location.search),shared=params.get('shared')==='1'
+let user=Object.hasOwn(M.actors,params.get('as'))?params.get('as'):'teacher'
+const ctx={course:params.get('course')||'',classId:params.get('classId')||'',roomId:params.get('roomId')||'',device:innerWidth<700?'手机':innerWidth<1050?'Pad':'电脑'}
+let page=location.hash.slice(1)||'home',view,dirty=false,changed=false,saving=false,painted=0,errors=0,noticeId
+const teacher=()=>user==='teacher',student=()=>M.students.includes(user)
+const who=id=>M.actors[id]||'未知身份'
+const routeURL=(as,p='home',fixed=false)=>'?'+new URLSearchParams({as,course:ctx.course,classId:ctx.classId,...(fixed?{roomId:ctx.roomId}:{}),...(shared?{shared:1}:{})})+'#'+p
+function note(msg){clearTimeout(noticeId);$('#notice').textContent=msg;noticeId=setTimeout(()=>$('#notice').textContent='',3900)}
+function show(title,body){
+ modal.innerHTML='<header><h2>'+esc(title)+'</h2>'+btn('关闭','close',{},'square','cross')+'</header>'+body
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+function load(){const raw=localStorage.getItem(key);return raw?JSON.parse(raw):M.init()}
+async function remote(path,payload){
+ const response=await fetch('/local/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,context:ctx,...payload}),cache:'no-store'})
+ const result=await response.json()
+ if(!response.ok)throw Error(result.error||'本机服务无法完成操作')
+ return result
+}
+function navigation(){
+ return teacher()?['home','course','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
+}
+function nav(items,bottom=false){
+ return items.map(id=>{
+  if(id==='quick')return btn(teacher()?'新建':'助学','quick',{},'mainBtn',teacher()?'plus':'ai')
+  const [label,icon]=icons[id]
+  return go(bottom&&id==='resource'?'知识':bottom&&id==='group'?'协作':label,id,page===id?'active':'',icon)
+ }).join('')
+}
+function shell(content){
+ const mobile=teacher()?['home','course','quick','resource','profile']:student()?['home','course','quick','group','profile']:['home','profile','guide']
+ const catalog=view.catalog,course=catalog.find(c=>c.id===view.course)
+ const courses='<select data-switch="course" aria-label="选择课程">'+opts(catalog.map(c=>[c.id,c.name]),view.course)+'</select>'
+ const classes=course.classes.length?'<select data-switch="classId" aria-label="选择教学班">'+opts(course.classes.map(k=>[k.id,k.name+' · '+k.term]),view.classId)+'</select>':''
+ const history=view.history||[]
+ const rooms=history.length>1?'<select data-switch="roomId" aria-label="选择课堂">'+opts(history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),view.roomId)+'</select>':''
+ return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
+ '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+classes+rooms+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
+ btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
+}
+function redraw(top=false){
+ dirty=changed=false
+ K.dispose?.();K.dispose=null
+ document.body.className=(user==='screen'?'projector ':'')+'page-'+page
+ if(user==='screen')root.innerHTML='<main>'+pages.screen(view)+'</main>'
+ else{
+  if(!navigation().includes(page)||!Object.hasOwn(pages,page))page='home'
+  root.innerHTML=shell(pages[page](view))
+ }
+ history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))
+ document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
+ if(top)window.scrollTo(0,0)
+ if(user!=='screen')enhance[page]?.(view)
+}
+function stale(){
+ changed=true
+ const fresh=$('#fresh')
+ if(fresh)fresh.innerHTML='有新的课堂记录，已保留当前输入。'+btn('重新载入','reload',{},'soft')
+}
+async function refresh(top=false,poll=false){
+ const index=++painted
+ try{
+  const next=shared?await remote('view'):M.stateFor(load(),user,ctx.course,ctx.classId,ctx.roomId)
+  if(index!==painted)return
+  const recovered=errors;errors=0
+  if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
+  if(poll&&(dirty||modal.open||saving||K.busy)){if(user!=='screen')stale();return}
+  view=next;Object.assign(K,{view,user,page,shared})
+  if(user!=='screen')Object.assign(ctx,{course:view.course,classId:view.classId,roomId:view.roomId})
+  redraw(top)
+ }catch(e){
+  if(++errors>1&&poll)return
+  if(poll&&user!=='screen'&&view){stale();note('同步暂时中断，输入已保留');return}
+  root.innerHTML='<main>'+blank('暂时无法打开',shared?'请确认本机联动服务正在运行。':e.message,btn('重新载入','reload')+(user!=='screen'?link('重新选择','?as='+user+(shared?'&shared=1':'')) :''))+'</main>'
+  console.error(e)
+ }
+}
+function discard(){if(K.busy){note('请先结束当前采集或导出');return false}return !dirty||confirm('当前有未保存的输入。放弃这些修改并继续？')}
+async function jump(next,force=false){
+ if(!force&&!discard())return
+ modal.close();dirty=false;page=next;await refresh(true)
+}
+async function send(action,p={},next='',msg='已保存'){
+ if(saving||!view)return
+ if(K.busy){note('请先结束当前采集或导出');return}
+ saving=true
+ try{
+  const transact=async()=>{
+   const context={...ctx,revision:view.revision}
+   if(shared)return (await remote('change',{action,data:p,context})).result
+   const {state,result}=M.update(load(),user,action,p,context)
+   localStorage.setItem(key,JSON.stringify(state));return result
+  }
+  const result=(!shared&&navigator.locks)?await navigator.locks.request(key,transact):await transact()
+  for(const key of ['course','classId','roomId'])if(key in result)ctx[key]=result[key]
+  dirty=false;modal.close()
+  if(next)page=next
+  await refresh(!!next)
+  note(result.version?'本班已发布 V'+result.version:msg)
+  after[action]?.(result,p)
+  return result
+ }catch(e){if(e.message.includes('刷新'))stale();fail(e.message)}finally{saving=false}
+}
+function fail(msg){
+ if(!modal.open){note(msg);return}
+ let error=modal.querySelector('[role=alert]')
+ if(!error){error=document.createElement('p');error.setAttribute('role','alert');modal.querySelector('header').after(error)}
+ error.textContent=msg;error.scrollIntoView({block:'nearest'})
+}
+Object.assign(K,{note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
+Object.assign(handlers,{
+ go:p=>jump(p.page),close:()=>modal.close(),reload:()=>jump(page),
+ drawer:()=>show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
+ switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home')))).join('')),
+ as:async p=>{if(discard()){user=p.id;ctx.roomId='';await jump('home',true)}},
+ quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?btn('新建课程','newCourse',{},'','plus')+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
+})
+async function act(action,p,el){
+ const {to,notice,confirmText,...body}=p
+ if(confirmText&&!confirm(confirmText))return
+ try{
+  if(Object.hasOwn(handlers,action))return await handlers[action](body,el)
+  return await send(action,body,to,notice)
+ }catch(e){fail(e.message)}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,JSON.parse(b.dataset.p),b)
+})
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,p={...JSON.parse(f.dataset.p),...Object.fromEntries(new FormData(f))}
+ for(const el of f.querySelectorAll('[type=checkbox]'))p[el.name]=el.checked
+ act(f.dataset.action,p,f)
+})
+document.addEventListener('input',e=>{if(e.target.closest('main form'))dirty=true})
+document.addEventListener('change',async e=>{
+ const field=e.target.dataset.switch;if(!field)return
+ if(!discard()){e.target.value=ctx[field];return}
+ ctx[field]=e.target.value
+ if(field==='course')ctx.classId=''
+ if(['course','classId'].includes(field))ctx.roomId=''
+ await jump(field==='device'?page:'home',true)
+})
+window.addEventListener('storage',e=>{if(!shared&&e.key===key)refresh(false,true)})
+window.addEventListener('beforeunload',e=>{if(dirty||K.busy){e.preventDefault();e.returnValue=''}})
+document.addEventListener('DOMContentLoaded',()=>{
+ refresh();setInterval(()=>{if(!saving&&(!document.hidden||user==='screen'))refresh(false,true)},shared?1500:10000)
+})
+})(globalThis.MixModel)
