@@ -36,14 +36,15 @@ K.preTeacher=v=>{
  (!started&&cap?form('issueHint',select('level','向全班开放提示 · 仍受课次权限限制',Array.from({length:cap+1},(_,n)=>[n,n?'开放至第 '+n+' 层':'按课次权限主动申请']),p.issued),'确认开放',{version:p.version}):'')+
  Object.entries(entries).map(([id,a])=>row(who(id)+' · '+a.experience,a.device+' · '+a.answer+(a.difficulty?'\n'+a.difficulty:''),tag(a.level?'已辅助 '+a.level+' 次':'独立观察'))).join(''))
 }
+K.preHistory=q=>q?'<details><summary>我的课前原始记录</summary>'+row('首次思考',q.first||'未写下首次想法')+row('最后暂存的观察',q.observation||'尚未填写')+row('私人预习随记',q.privateNote||'无')+(q.receipt?row('已交观察',q.receipt.answer):sub('这份记录尚未提交。'))+'</details>':''
 K.preStudent=v=>{
  const p=v.pre,ver=v.latest
  if(!p||!ver)return ''
  const q=p.experience||'尚未接触',cap=Math.min(ver.helper,4)
  const hints=ver.scenario==='custom'?['描述你能直接观察到的事实。','比较两个例子，找出一处不同。','用一个知识点解释你的判断。',p.explanation||'请再核对判断的适用条件。']:M.hints
- const level=Math.min(p.level||0,p.issued===4?4:3,cap)
+ const level=Math.min(p.level||0,p.issued||3,cap)
  const existing=p.receipt?row('已提交 · '+day(p.receipt.at),p.receipt.answer,tag(p.receipt.level?'提示后作答':'独立观察','green')):''
- if(!p.canEdit)return card('课前记录 · V'+ver.n,existing+(p.privateNote?row('私人预习随记',p.privateNote):'')+sub('课前阶段已结束。课堂练习与预习记录分开。'))
+ if(!p.canEdit)return card('课前记录 · V'+ver.n,existing+K.preHistory(p)+sub('课前阶段已结束。课堂练习与预习记录分开。'))
  return card('课前准备 · V'+ver.n,existing+sub('暂存仅本人可见。提交时发送经验、设备、困难和这次观察，不发送私人随记。')+
  form('preSave',grid(select('experience','之前的经验',Object.keys(situation),q),select('device','可用设备',['手机','Pad','电脑','暂时无设备'],p.device))+
  area('difficulty',situation[q][0],p.difficulty,360,false,2)+row('预习建议',situation[q][1])+
@@ -51,7 +52,7 @@ K.preStudent=v=>{
  area('observation','先写下自己的观察',p.observation,1000,false,3)+check('uncertain','我暂时看不出来')+
  area('privateNote','私人随记与疑问',p.privateNote,900,false,2)+
  (cap?sub(p.issued?'教师允许使用至第 '+p.issued+' 层提示。':'需要时可主动请求提示。')+hints.slice(0,level).map((x,i)=>row('提示 '+(i+1),x)).join('')+
- ((p.level||0)<Math.min(cap,p.issued===4?4:3)?btn('给我一点提示','preAction',{action:'preHint'},'soft','ai'):''):tag('本课关闭提示'))+
+ ((p.level||0)<Math.min(cap,p.issued||3)?btn('给我一点提示','preAction',{action:'preHint'},'soft','ai'):''):tag('本课关闭提示'))+
  '<div class="actions">'+submit('暂存续答')+btn('提交我的观察','preAction',{action:'preSubmit'},'soft','send')+'</div>',
  '',{version:ver.id})+(p.first!=null?row('首次私人记录',p.first||'请求提示前尚未填写'):''))
 }

@@ -106,7 +106,7 @@ M.extend(ctx=>{
   const text=clean(p.observation,1000)
   Object.assign(q,{experience,device:one(p.device,['手机','Pad','电脑','暂时无设备']),difficulty:clean(p.difficulty,360),observation:text,privateNote:clean(p.privateNote,900),at})
   if(action==='preHint'){
-   ok(q.level<Math.min(max,pre.issued===4?4:3),'当前没有更多已开放提示')
+   ok(q.level<Math.min(max,pre.issued||3),'当前没有更多已开放提示')
    q.first??=text;q.level++
   }
   if(action==='preSubmit'){

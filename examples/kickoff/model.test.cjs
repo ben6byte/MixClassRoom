@@ -447,3 +447,29 @@ test('教务导出只含所选班级汇总，返修按人计数，审计记录�
  assert.equal(see('admin').adminLog.length,2)
  assert.throws(()=>apply('li','settings',{team:'普通',focus:'自由',budget:0}))
 })
+test('教师只开一层不能请求两层，开课收回课前解释，老版本随记只给本人',()=>{
+ let s=M.init()
+ const ctx={course:'c1',classId:'k1'}
+ const op=(u,a,d)=>{s=M.update(s,u,a,d,ctx).state}
+ const view=u=>M.stateFor(s,u,'c1','k1')
+ op('teacher','draft',{helper:4,answer:'课前授权文字'});op('teacher','publish')
+ const version=view('li').latest.id,p={version,experience:'尚未接触',device:'手机',privateNote:'V1 本人随记',observation:'独立思路'}
+ op('teacher','issueHint',{version,level:1})
+ op('li','preHint',p);assert.throws(()=>op('li','preHint',p))
+ op('teacher','issueHint',{version,level:4});for(let i=0;i<3;i++)op('li','preHint',p)
+ assert.equal(view('li').pre.explanation,'课前授权文字')
+ op('teacher','start',{id:version});assert.equal(view('li').pre.explanation,'')
+ op('teacher','publish')
+ assert.equal(view('li').assigned[0].myPrep.privateNote,'V1 本人随记')
+ assert.equal(view('li').assigned[0].myPrep.observation,'独立思路')
+ for(const u of ['lin','teacher','screen','admin'])assert.doesNotMatch(JSON.stringify(view(u)),/V1 本人随记|独立思路/)
+})
+test('课堂内申请下课后才入班的学生不会被锁在不属于本人的课堂',()=>{
+ const {t,apply,see,state}=lesson()
+ apply('guest','apply')
+ const old=see('guest')
+ assert.equal(old.roomId,'')
+ t('end');t('admit',{id:'guest'})
+ const v=M.stateFor(state(),'guest',old.course,old.classId,old.roomId)
+ assert(v.member);assert(!v.roomId);assert(!v.room)
+})
