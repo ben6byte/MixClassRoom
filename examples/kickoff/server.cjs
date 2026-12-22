@@ -6,11 +6,12 @@ const path=require('node:path')
 const M=require('./model.js')
 require('./workflow.js')
 const dir='/examples/kickoff/',art='/docs/ui/lesson-043/src/art.js'
-const assets=new Set(['index.html','ui.css','app.js','teacher.js','standards.js','standard-files.js','classroom.js','student.js','capture.js','resources.js','editing.js','critique.js','workbench.js','prelesson.js','blocking.js','review.js','operations.js','model.js','workflow.js'])
+const assets=new Set(['index.html','ui.css','app.js','teacher.js','standards.js','standard-files.js','classroom.js','devices.js','student.js','capture.js','resources.js','editing.js','critique.js','workbench.js','prelesson.js','blocking.js','review.js','operations.js','model.js','workflow.js'])
 const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.pdf':'application/pdf'}
 const existing=new Set(['/prototype/index.html','/examples/student/index.html','/docs/ui/lesson-043/index.html','/docs/ui/lesson-043/review-043.pdf'])
 const root=path.resolve(__dirname,'../..')
 function server(){
+ const runId=require('node:crypto').randomUUID()
  let state=M.init()
  const receipts=new Map()
  return http.createServer(async function(req,res){
@@ -58,9 +59,11 @@ function server(){
    }
    const {user,context,action,data,requestId}=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    M.ok(context&&typeof context==='object','请选择教学班')
+   // Qualify room IDs with this service lifetime. IDs can repeat after restart.
+   if(context.runId&&context.runId!==runId)return reply(409,{code:'newRun',error:'本机课堂服务已重启。请重新进入，本轮输入不会自动提交。'})
    if(route==='/local/view'){
     const result=M.stateFor(state,user,context.course,context.classId,context.roomId)
-    return reply(200,result)
+    return reply(200,{...result,runId})
    }
    const id=M.need(requestId,100)
    const key=JSON.stringify([user,id]),body=JSON.stringify([user,action,data,context])

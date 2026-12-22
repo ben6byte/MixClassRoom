@@ -136,3 +136,10 @@ dialog:has(.player){width:min(760px,98vw)}.player canvas{width:100%;height:auto;
 dialog:has([data-standard-check]){width:min(680px,95vw)}
 dialog:has([data-standard-check]) .actions{margin-top:12px}
 @media(max-width:600px){dialog:has([data-standard-check]){width:100vw}}
+
+#connectionAlert:not([hidden]){position:sticky;top:0;z-index:75;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#fff0d5;color:#6f4009;padding:9px 16px;border-bottom:1px solid #efcc95;font-size:14px}
+#deviceStop[hidden],#checkVideo[hidden],#levelCheck[hidden]{display:none}
+#checkVideo{max-height:225px;border-radius:8px;background:#182642;object-fit:contain}
+#levelCheck{width:100%;height:26px;margin:4px 0 12px}
+#editAlert .sub{font-size:12px}
+.scopeLost .needsLive{display:none!important}

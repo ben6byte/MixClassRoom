@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="./ui.css"><link rel="icon" href="data:,">
 </head><body>
 <a class="skip" href="#main" onclick="event.preventDefault();document.querySelector('main')?.focus()">跳到内容</a>
+<div id="connectionAlert" role="status" hidden></div>
 <div id="root"><main>正在打开弥帧上课…</main></div>
 <dialog id="modal"></dialog><output role="status" id="notice" aria-live="polite"></output>
 <noscript>请先启用浏览器 JavaScript，再从本机打开示例。</noscript>
@@ -20,6 +21,7 @@
 <script src="./standard-files.js"></script>
 <script src="./standards.js"></script>
 <script src="./classroom.js"></script>
+<script src="./devices.js"></script>
 <script src="./blocking.js"></script>
 <script src="./review.js"></script>
 <script src="./student.js"></script>

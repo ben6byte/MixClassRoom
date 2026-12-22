@@ -4,6 +4,34 @@ const {M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,t
 
 // Per-tab, per-identity working copy. Teacher edits and student notes never enter the public view.
 const drafts=new Map()
+// The recovery copy never leaves this tab. Partition by identity, site path and
+// service run as well as course, class, room, task and question in idFor().
+let opened='',storageWarning=false
+const cacheKey=()=>JSON.stringify(['mix.pending.2',location.pathname,K.shared?ctx.runId:'local',K.user])
+function loadPending(){
+ const key=cacheKey()
+ if(opened===key)return
+ opened=key;drafts.clear();previousQuestion=null
+ try{
+  const raw=sessionStorage.getItem(key)
+  if(!raw)return
+  const state=JSON.parse(raw)
+  if(!Array.isArray(state.rows))return
+  for(const [id,pairs] of state.rows){
+   if(!Array.isArray(pairs)||JSON.parse(id)[0]!==K.user)continue
+   drafts.set(id,new Map(pairs))
+  }
+  if(state.previous?.user===K.user)previousQuestion=state.previous
+ }catch{drafts.clear();storageWarning=true}
+}
+function savePending(){
+ if(!opened||opened!==cacheKey())return
+ try{
+  if(!drafts.size&&!previousQuestion)sessionStorage.removeItem(opened)
+  else sessionStorage.setItem(opened,JSON.stringify({rows:[...drafts].map(([id,rows])=>[id,[...rows]]),previous:previousQuestion}))
+  storageWarning=false
+ }catch{storageWarning=true}
+}
 const idFor=f=>{
  const p=JSON.parse(f.dataset.p||'{}')
  return JSON.stringify([K.user,ctx.course,ctx.classId,ctx.roomId,K.page,f.dataset.action==='draft'?K.view.planId:'',f.dataset.action,p.id||p.user||p.kind||p.questionId||p.version||''])
@@ -18,6 +46,7 @@ function update(el){
  if(value(el)===el.baseValue)record.delete(el.name)
  else{entry.mine=value(el);record.set(el.name,entry)}
  if(record.size)drafts.set(key,record);else drafts.delete(key)
+ savePending()
 }
 function banner(){
  const count=visible().length
@@ -33,10 +62,12 @@ function banner(){
    if(old)target.innerHTML+=btn('返回未保存的「'+old.body.lesson+'」','switchLesson',{id:plan},'text')
   }
  }
- if(previousQuestion&&previousQuestion.user===K.user&&previousQuestion.roomId===ctx.roomId&&K.page==='live')target.innerHTML+=btn('查看上题未提交内容','previousQuestion',{},'text')
+ if(count)target.innerHTML+=sub(storageWarning?'浏览器无法暂存，请保留此窗口并手动复制。':'本标签页已暂存，尚未送达。切换身份或关闭标签前请确认已保存。')
+ if(previousQuestion&&previousQuestion.user===K.user&&previousQuestion.course===ctx.course&&previousQuestion.classId===ctx.classId&&previousQuestion.roomId===ctx.roomId&&K.page==='live')target.innerHTML+=btn('查看上题未提交内容','previousQuestion',{},'text')
 }
 function visible(){return Array.from(document.querySelectorAll('main form[data-action]')).filter(f=>drafts.has(idFor(f)))}
 function reconcile(){
+ loadPending()
  for(const f of document.querySelectorAll('main form[data-action]')){
   const pending=drafts.get(idFor(f))
   for(const el of f.elements){
@@ -52,7 +83,7 @@ function reconcile(){
   }
   if(pending&&!pending.size)drafts.delete(idFor(f))
  }
- banner()
+ savePending();banner()
  return visible().length>0
 }
 let changes=[],previousQuestion=null
@@ -75,16 +106,16 @@ handlers.selectEdits=p=>{
  })
  $('#modal').close();changes=[];banner();K.setDirty(visible().length>0)
 }
-handlers.previousQuestion=()=>{if(previousQuestion&&previousQuestion.user===K.user&&previousQuestion.roomId===ctx.roomId)show('上一题的私人草稿',row(previousQuestion.question,previousQuestion.text)+sub('没有提交给教师，也不会自动填入下一题。'))}
+handlers.previousQuestion=()=>{if(previousQuestion&&previousQuestion.user===K.user&&previousQuestion.course===ctx.course&&previousQuestion.classId===ctx.classId&&previousQuestion.roomId===ctx.roomId)show('上一题的私人草稿',row(previousQuestion.question,previousQuestion.text)+sub('没有提交给教师，也不会自动填入下一题。'))}
 K.edits={
  keepPreviousQuestion(){
   const f=$('form[data-action=observe]')
-  if(f&&drafts.has(idFor(f)))previousQuestion={user:K.user,roomId:ctx.roomId,question:K.view.board?.question,text:f.elements.text.value}
+  if(f&&drafts.has(idFor(f))){previousQuestion={user:K.user,course:ctx.course,classId:ctx.classId,roomId:ctx.roomId,question:K.view.board?.question,text:f.elements.text.value};drafts.delete(idFor(f));savePending()}
  },
  update(el){update(el);K.setDirty(visible().length>0)},
  reconcile,
- forget(){for(const f of visible())drafts.delete(idFor(f))},
- clear(){drafts.clear();changes=[];previousQuestion=null},
+ forget(){for(const f of visible())drafts.delete(idFor(f));savePending()},
+ clear(){drafts.clear();changes=[];previousQuestion=null;savePending();opened=''},
  before(action,p){
   const list=visible()
   if(['groupSubmit','groupApprove'].includes(action)&&list.some(f=>f.dataset.action==='groupWrite'))return '请先保存共同作品，再核对版本'
@@ -102,6 +133,7 @@ K.edits={
    const q=JSON.parse(f.dataset.p)
    if(f.dataset.action===action&&['id','user','kind'].every(k=>q[k]==null||q[k]===p[k]))drafts.delete(idFor(f))
   }
+  savePending()
  }
 }
 })(globalThis.Kickoff)

@@ -51,7 +51,7 @@ K.preStudent=v=>{
  para(ver.prompt)+(ver.scenario!=='custom'?'<div class="frames">'+film()+film(true,1)+'</div>':'')+
  area('observation','先写下自己的观察',p.observation,1000,false,3)+check('uncertain','我暂时看不出来')+
  area('privateNote','私人随记与疑问',p.privateNote,900,false,2)+
- (cap?sub(p.issued?'教师允许使用至第 '+p.issued+' 层提示。':'需要时可主动请求提示。')+hints.slice(0,level).map((x,i)=>row('提示 '+(i+1),x)).join('')+
+ (cap?sub(p.issued?'教师允许使用至第 '+p.issued+' 层提示。':'需要时可主动请求提示。')+K.scoped(hints.slice(0,level).map((x,i)=>row('提示 '+(i+1),x)).join(''))+
  ((p.level||0)<Math.min(cap,p.issued||3)?btn('给我一点提示','preAction',{action:'preHint'},'soft','ai'):''):tag('本课关闭提示'))+
  '<div class="actions">'+submit('暂存续答')+btn('提交我的观察','preAction',{action:'preSubmit'},'soft','send')+'</div>',
  '',{version:ver.id})+(p.first!=null?row('首次私人记录',p.first||'请求提示前尚未填写'):''))

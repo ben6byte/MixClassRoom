@@ -34,9 +34,9 @@ K.learnerCourse=v=>{
  const ver=v.latest,active=v.history?.find(q=>q.active)
  return h('课程学习','课程和教学班可以在顶部切换。',K.hall())+
  (!v.classId?blank('暂时没有教学班','等待教师建班。'):!v.member?card('加入教学班',row('任课教师 · 王老师',v.catalog.find(c=>c.id===v.course).name+' · 课程要求与学习安排由教师发布。')+(v.refusal?para('上次未通过 · '+v.refusal,'warn'):'')+sub(v.pending?'申请已发送，等待教师审核。':'使用同一个示例身份申请加入，无需重复建档。')+(v.pending?btn('撤回申请','withdraw'):btn('申请入班','apply',{},'primary'))):
- duo(card('最新发布',ver?row(ver.lesson,ver.goal,tag('V'+ver.n))+para(ver.prompt)+ver.files.map(f=>row(f.title,f.content,tag(f.source))).join('')+(active?btn('进入正在授课的课堂','attendActive',{id:active.id},'primary'):go('跟课与练习','live','primary')):sub('已加入。教师尚未发布课次。'))+
- K.preStudent(v)+card('已发布课次',(v.assigned||[]).slice().reverse().map(a=>'<details><summary>V'+a.n+' · '+esc(a.lesson)+(a.submitted?tag('已交','green'):a.due?tag('截止 '+a.due,'amber'):'')+'</summary>'+para(a.goal)+para(a.prompt)+K.preHistory(a.myPrep)+a.files.map(f=>row(f.title,f.content,tag(f.source))).join('')+'</details>').join('')||sub('等待教师发布。'))+
- card('本班自学案例',v.materials.map(a=>row(a.title,a.text,tag(a.credit))).join('')||sub('还没有教师开放的材料。')),
+ duo(card('最新发布',ver?row(ver.lesson,ver.goal,tag('V'+ver.n))+para(ver.prompt)+K.scoped(ver.files.map(f=>row(f.title,f.content,tag(f.source))).join(''))+(active?btn('进入正在授课的课堂','attendActive',{id:active.id},'primary'):go('跟课与练习','live','primary')):sub('已加入。教师尚未发布课次。'))+
+ K.preStudent(v)+card('已发布课次',(v.assigned||[]).slice().reverse().map(a=>'<details><summary>V'+a.n+' · '+esc(a.lesson)+(a.submitted?tag('已交','green'):a.due?tag('截止 '+a.due,'amber'):'')+'</summary>'+para(a.goal)+para(a.prompt)+K.preHistory(a.myPrep)+K.scoped(a.files.map(f=>row(f.title,f.content,tag(f.source))).join(''))+'</details>').join('')||sub('等待教师发布。'))+
+ card('本班自学案例',K.scoped(v.materials.map(a=>row(a.title,a.text,tag(a.credit))).join(''))||sub('还没有教师开放的材料。')),
  card('当前课堂记录',v.room?row(v.version.lesson,'当前选中 V'+v.version.n+' · '+(v.room.active?'正在授课':'已结束'))+
  go('课堂内容','live')+go('独立验证','verify')+go('提交作业','work')+go('请教老师','help'):sub('等待教师开课。'))+
  (v.room?card('学习起点',form('survey',input('text','准备情况与困难',v.work.survey,'text',160),'提交给教师')):'')))
@@ -46,11 +46,11 @@ K.attend=v=>{
  if(absent(v))return absent(v)
  const w=v.work,d=v.version,r=v.room
  return h(r.active?'课堂学习':'课堂回看',d.lesson+' · V'+d.n,go('私密求助','help','soft','chat'))+
- duo(card(r.active?'跟随公共画面':'观察问题',r.active?K.scene(v.board):para(d.prompt)+para(w.observation))+
+ duo(card(r.active?'跟随公共画面':'观察问题',r.active?K.scoped(K.scene(v.board)):para(d.prompt)+para(w.observation))+
  (d.task?card('本次实践',para(d.task)+go('进入小组','group','primary')+go('个人作业','work')):'')+
- (d.answer?card('教师开放的参考答案',para(d.answer)):''),
+ (d.answer?K.scoped(card('教师开放的参考答案',para(d.answer))):''),
  (r.active?card('我的观察',form('observe',area('text','先用自己的话描述发生了什么',w.observation||w.beforeHint,1500,true,4),'提交观察',{questionId:r.questionId})+
- (v.board?.question!==d.prompt?sub('本轮为教师临时提问。'):d.helper>0?btn('再给一点提示','getHint',{},'soft','ai'):sub('本次关闭 AI 提示。'))+v.hint.map((q,i)=>row('提示 '+(i+1),q)).join(''),tag('L'+d.helper+' · 本地示例')):'')+
+ (v.board?.question!==d.prompt?sub('本轮为教师临时提问。'):d.helper>0?btn('再给一点提示','getHint',{},'soft','ai'):sub('本次关闭 AI 提示。'))+K.scoped(v.hint.map((q,i)=>row('提示 '+(i+1),q)).join('')),tag('L'+d.helper+' · 本地示例')):'')+
  card('私人随记',form('notes',area('text','仅自己可见',w.notes,1400,false),'保存随记'))+
  card('下一步',go('独立总结与验证','verify','primary')+go('作业与反馈','work')) )
 }
@@ -63,7 +63,7 @@ pages.group=v=>{
  const title=h('小组协作',v.version.team==='all'?'全员确认相同版本后，由指定成员提交。':'由指定成员代表小组提交。')
  if(!g)return title+(live?grid(card('加入小组',r.groups.map(q=>row(q.name,q.count+' / 2 人 · '+(q.count<2?'摄影 / 机位待认领':'岗位已满'),q.count<2?btn('加入','groupJoin',{id:q.id},'soft'):tag('已满'))).join('')||sub('还没有小组。')),card('发起协作',form('groupCreate',input('name','小组名称','','text',32),'创建小组'))):blank('当前没有开放的活动','等待教师开放实践任务。',go('回到课堂','live')))
  const write=live&&!g.submitted
- return title+(v.board?.broadcast?para(v.board.broadcast,'broadcast'):'')+card('共同任务',para(v.version.task||g.submitted?.text||'活动暂时关闭')+sub('我的分工 · '+g.roles[v.user]+' · '+(v.version.due?'截止 '+v.version.due:'未设截止日')))+duo(card(g.name,g.members.map(id=>row(who(id),g.roles[id],(id===g.lead?tag('提交人'):'')+(g.approvals.includes(id)?tag('已确认','green'):''))).join(''))+
+ return title+(v.board?.broadcast?K.scoped(para(v.board.broadcast,'broadcast')):'')+card('共同任务',para(v.version.task||g.submitted?.text||'活动暂时关闭')+sub('我的分工 · '+g.roles[v.user]+' · '+(v.version.due?'截止 '+v.version.due:'未设截止日')))+duo(card(g.name,g.members.map(id=>row(who(id),g.roles[id],(id===g.lead?tag('提交人'):'')+(g.approvals.includes(id)?tag('已确认','green'):''))).join(''))+
  (v.version.scenario==='custom'?'':K.positionCard(g,write))+card('组内讨论',sub('同组成员和任课教师可查看讨论。私人笔记不自动共享。')+g.messages.map(q=>row(who(q.by),q.text,sub(day(q.at)))).join('')+(live?form('groupChat',area('text','发送给组员','',500,true,2),'发送'):'')),
  card('共同作品',write?form('groupWrite',area('text','分镜与拍摄理由',g.text,2600,true,6),'保存新版本',{revision:g.revision})+sub('再次修改会清空对旧稿的确认。')+
  (g.text?btn('确认已保存的 V'+g.revision,'groupApprove',{revision:g.revision},'soft')+(v.user===g.lead?btn('提交 V'+g.revision,'groupSubmit',{revision:g.revision,confirmText:K.inspectGroup(g)},'primary'):''):''):

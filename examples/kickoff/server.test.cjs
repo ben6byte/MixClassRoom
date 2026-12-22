@@ -54,3 +54,37 @@ test('课堂未指定与不匹配的区别及服务重启',async t=>{
  const independent=await start(t)
  assert.equal((await independent.view('teacher')).revision,0)
 })
+
+test('重启后即使课程、课堂、修订号重复，也拒绝旧窗口的读写请求',async t=>{
+ const a=await start(t),b=await start(t)
+ for(const session of [a,b]){
+  await session.change('teacher',0,'publish')
+  const v=await session.view('teacher')
+  const res=await session.change('teacher',1,'start',{id:v.releases[0].id})
+  session.context.roomId=(await res.json()).result.roomId
+ }
+ const old=await a.view('teacher'),fresh=await b.view('teacher')
+ assert.equal(old.roomId,fresh.roomId);assert.equal(old.revision,fresh.revision)
+ assert.ok(old.runId&&fresh.runId);assert.notEqual(old.runId,fresh.runId)
+ const stale={...a.context,runId:old.runId}
+ assert.equal((await b.view('screen',stale)).code,'newRun')
+ const edit=await b.change('teacher',2,'end',{},'expired',stale)
+ assert.equal(edit.status,409)
+ assert.equal((await edit.json()).code,'newRun')
+ assert.equal((await b.view('teacher')).room.active,true)
+ const open=await b.change('teacher',2,'end',{},'fresh',{...stale,runId:fresh.runId})
+ assert.equal(open.status,200)
+})
+
+test('联动入口引用的每份脚本和样式均从允许的本机路径加载',async t=>{
+ const {base}=await start(t),res=await fetch(base+'/')
+ const html=await res.text(),items=[...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)]
+ assert.ok(items.length>10)
+ for(const [,f] of items){
+  const u=new URL(f,res.url)
+  assert.equal(u.origin,base)
+  const body=await fetch(u)
+  assert.equal(body.status,200,f)
+  assert.match(body.headers.get('content-type'),f.endsWith('.js')?/javascript/:/css/,f)
+ }
+})

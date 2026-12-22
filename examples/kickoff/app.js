@@ -26,11 +26,11 @@ const icons={home:['首页','home'],course:['课程','library'],prep:['备课','
 const pages={},handlers={},after={},enhance={},K=globalThis.Kickoff={M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance}
 const key='mixclass.v1.local',params=new URLSearchParams(location.search),shared=params.get('shared')==='1'
 let user=Object.hasOwn(M.actors,params.get('as'))?params.get('as'):'teacher'
-const ctx={course:params.get('course')||'',classId:params.get('classId')||'',roomId:params.get('roomId')||'',device:innerWidth<700?'手机':innerWidth<1050?'Pad':'电脑'}
+const ctx={runId:shared?params.get('run')||'':'',course:params.get('course')||'',classId:params.get('classId')||'',roomId:params.get('roomId')||'',device:innerWidth<700?'手机':innerWidth<1050?'Pad':'电脑'}
 let page=location.hash.slice(1)||'home',view,dirty=false,changed=false,saving=false,painted=0,errors=0,noticeId
 const teacher=()=>user==='teacher',student=()=>M.students.includes(user)
 const who=id=>M.actors[id]||'未知身份'
-const routeURL=(as,p='home',fixed=false)=>'?'+new URLSearchParams({as,course:ctx.course,classId:ctx.classId,...(fixed?{roomId:ctx.roomId}:{}),...(shared?{shared:1}:{})})+'#'+p
+const routeURL=(as,p='home',fixed=false)=>'?'+new URLSearchParams({as,course:ctx.course,classId:ctx.classId,...(fixed?{roomId:ctx.roomId}:{}),...(shared?{shared:1,run:ctx.runId}:{})})+'#'+p
 function note(msg){clearTimeout(noticeId);$('#notice').textContent=msg;noticeId=setTimeout(()=>$('#notice').textContent='',3900)}
 function show(title,body){
  modal.innerHTML='<header><h2>'+esc(title)+'</h2>'+btn('关闭','close',{},'square','cross')+'</header>'+body
@@ -38,11 +38,45 @@ function show(title,body){
  modal.scrollTop=0
 }
 function load(){const raw=localStorage.getItem(key);return raw?JSON.parse(raw):M.init()}
+let serviceState='ready',polling=false
+K.scoped=body=>body?'<div class="needsLive">'+body+'</div>':''
+function connection(state){
+ if(state===serviceState)return
+ serviceState=state
+ if(state!=='ready')document.documentElement.classList.add('scopeLost')
+ const box=$('#connectionAlert')
+ box.hidden=state==='ready'
+ if(state==='ready'){
+  box.replaceChildren()
+  if(user!=='screen')note('已恢复连接，请核对当前课堂和提交状态。')
+  return
+ }
+ const restarted=state==='newRun'
+ if(user==='screen'){
+  box.hidden=true
+  root.innerHTML='<main>'+blank(restarted?'本轮演练已结束':'正在重新连接',restarted?'请由教师从当前课堂重新打开大屏。':'暂时停止展示，等待核对课堂与授权。')+'</main>'
+  return
+ }
+ const msg=restarted?'服务已重启。旧窗口停止写入，请先保留未交文字，再进入新一轮。':'本机联动暂时中断。尚未确认送达，请保留本页并在恢复后核对。'
+ box.innerHTML='<span>'+esc(msg+(student()?' 授权资料和公共画面已暂停展示。':''))+'</span>'+btn(restarted?'重新进入':'重新核对',restarted?'newRun':'reconnect',{},'soft')
+}
+function disconnected(e){
+ if(!shared||(!e?.unreachable&&e?.code!=='newRun'))return false
+ connection(e.code==='newRun'?'newRun':'offline')
+ return true
+}
 async function remote(path,payload){
- const response=await fetch('/local/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,context:ctx,...payload}),cache:'no-store'})
- const result=await response.json()
- if(!response.ok)throw Error(result.error||'本机服务无法完成操作')
- return result
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000)
+ try{
+  const response=await fetch('/local/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,context:ctx,...payload}),cache:'no-store',signal:controller.signal})
+  const result=await response.json()
+  if(!response.ok)throw Object.assign(Error(result.error||'本机服务无法完成操作'),{code:result.code})
+  return result
+ }catch(e){
+  if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)
+   throw Object.assign(Error('连接中断，未确认送达。请恢复连接后核对记录。'),{unreachable:true})
+  throw e
+ }finally{clearTimeout(timer)}
 }
 function navigation(){
  return teacher()?['home','course','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
@@ -78,6 +112,7 @@ function redraw(top=false){
  document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
  if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()}
+ if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
 function stale(){
  changed=true
@@ -94,19 +129,21 @@ const readView=()=>shared?remote('view'):M.stateFor(load(),user,ctx.course,ctx.c
 function audienceChanged(next){
  const old=view
  return old&&student()&&(
-  old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
+  old.member!==next.member||old.pre?.canEdit!==next.pre?.canEdit||old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
   old.room?.questionId!==next.room?.questionId||
   old.room?.answers!==next.room?.answers||
   JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files,old.assigned])!==
   JSON.stringify([next.board,next.materials,next.version?.files,next.latest?.files,next.assigned]))
 }
 async function refresh(top=false,poll=false){
- if(K.busy||(poll&&page==='capture'&&view))return
+ if(K.busy||serviceState==='newRun'||(poll&&page==='capture'&&view))return
  const index=++painted
  try{
   const next=await readView()
   if(index!==painted||K.busy||(poll&&page==='capture'))return
-  const recovered=errors;errors=0
+  if(shared&&next.runId)ctx.runId=next.runId
+  const recovered=errors||serviceState!=='ready';errors=0
+  if(shared)connection('ready')
   if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
   if(poll&&user!=='screen'&&(dirty||modal.open||saving||K.busy)){
    if(!saving&&!K.busy&&audienceChanged(next)&&view.roomId===next.roomId){
@@ -115,6 +152,7 @@ async function refresh(top=false,poll=false){
     if(modal.open)stale()
     return
    }
+   if(recovered&&!audienceChanged(next))document.documentElement.classList.remove('scopeLost')
    stale();return
   }
   view=next;Object.assign(K,{view,user,page,shared})
@@ -122,7 +160,10 @@ async function refresh(top=false,poll=false){
   if(user!=='screen')Object.assign(ctx,{course:view.course,classId:view.classId,roomId:view.roomId})
   redraw(top)
  }catch(e){
-  if(++errors>1&&poll)return
+  if(index!==painted)return
+  errors++
+  if(disconnected(e))return
+  if(errors>1&&poll)return
   if(poll&&user!=='screen'&&view){stale();note('同步暂时中断，输入已保留');return}
   root.innerHTML='<main>'+blank('暂时无法打开',shared?'请确认本机联动服务正在运行。':e.message,btn('重新载入','reload')+(user!=='screen'?link('重新选择','?as='+user+(shared?'&shared=1':'')) :''))+'</main>'
   console.error(e)
@@ -130,11 +171,13 @@ async function refresh(top=false,poll=false){
 }
 function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();dirty=false;return true}
 async function jump(next,force=false){
+ if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
  modal.close();dirty=false;page=next;await refresh(true)
 }
 async function send(action,p={},next='',msg='已保存'){
  if(saving||!view)return
+ if(shared&&serviceState!=='ready'){fail('连接尚未恢复，本次操作没有发出。请重连后核对。');return}
  if(K.busy){note('请先结束当前采集或导出');return}
  const reason=K.edits.before(action,p);if(reason){fail(reason);return}
  saving=true
@@ -145,7 +188,12 @@ async function send(action,p={},next='',msg='已保存'){
     const requestId=crypto.randomUUID()
     const payload={action,data:p,context,requestId}
     try{return (await remote('change',payload)).result}
-    catch(e){if(!(e instanceof TypeError))throw e;return (await remote('change',payload)).result}
+    catch(e){
+     // Only retry ordinary data writes with exactly the same request ID.
+     // Never replay an unconfirmed public action if the response was lost.
+     if(!e.unreachable||['control','publish','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
+     return (await remote('change',payload)).result
+    }
    }
    const {state,result}=M.update(load(),user,action,p,context)
    localStorage.setItem(key,JSON.stringify(state));return result
@@ -159,7 +207,7 @@ async function send(action,p={},next='',msg='已保存'){
   note(result.versions?.length>1?'已发布到 '+result.versions.length+' 个教学班':result.version?'本班已发布 V'+result.version:msg)
   after[action]?.(result,p)
   return result
- }catch(e){if(e.message.includes('刷新'))stale();fail(e.message)}finally{saving=false}
+  }catch(e){if(!disconnected(e)&&e.message.includes('刷新'))stale();fail(e.message)}finally{saving=false}
 }
 function fail(msg){
  if(!modal.open){note(msg);return}
@@ -169,8 +217,11 @@ function fail(msg){
 }
 Object.assign(K,{setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
 Object.assign(handlers,{
+ reconnect:()=>refresh(false,true),
+ newRun:()=>{if(discard()){K.edits.clear();location.replace('?as='+user+'&shared=1')}},
  syncEdits:()=>refresh(),rebaseModal:async()=>{
   const next=await readView()
+  if(shared)connection('ready')
   if(K.busy)return fail('请先结束当前录制')
   if(teacher()&&next.planId!==view.planId)return fail('当前课次已经切换。请关闭此窗口，载入新版后重新核对。')
   const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=archive],[data-a=restoreDraft]')
@@ -191,13 +242,14 @@ Object.assign(handlers,{
  quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?btn('新建课程','newCourse',{},'','plus')+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
 })
 async function act(action,p,el){
+ if(shared&&serviceState!=='ready'&&['as','chooseClass','attendActive','portfolio'].includes(action))return fail('请在恢复连接后再切换身份或课堂。')
  const {to,notice,confirmText,...body}=p
  if(action==='moduleMove')body.to=to
  if(confirmText&&!confirm(confirmText))return
  try{
   if(Object.hasOwn(handlers,action))return await handlers[action](body,el)
   return await send(action,body,action==='moduleMove'?'':to,notice)
- }catch(e){fail(e.message)}
+ }catch(e){disconnected(e);fail(e.message)}
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,JSON.parse(b.dataset.p),b)
@@ -210,7 +262,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('input',e=>{if(e.target.closest('main form'))K.edits.update(e.target)})
 document.addEventListener('change',async e=>{
  const field=e.target.dataset.switch;if(!field)return
- if(!discard()){e.target.value=ctx[field];return}
+ if((shared&&serviceState!=='ready')||!discard()){e.target.value=ctx[field];return}
  ctx[field]=e.target.value
  if(field==='course')ctx.classId=''
  if(['course','classId'].includes(field))ctx.roomId=''
@@ -219,6 +271,13 @@ document.addEventListener('change',async e=>{
 window.addEventListener('storage',e=>{if(!shared&&e.key===key)refresh(false,true)})
 window.addEventListener('beforeunload',e=>{if(dirty||K.busy){e.preventDefault();e.returnValue=''}})
 document.addEventListener('DOMContentLoaded',()=>{
- refresh();setInterval(()=>{if(!saving&&(!document.hidden||user==='screen'))refresh(false,true)},shared?1500:10000)
+ const poll=async()=>{
+  if(polling||saving||serviceState==='newRun'||(document.hidden&&user!=='screen'))return
+  polling=true
+  try{await refresh(false,true)}finally{polling=false}
+ }
+ refresh();setInterval(poll,shared?1500:10000)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})
+ window.addEventListener('online',poll)
 })
 })(globalThis.MixModel)
