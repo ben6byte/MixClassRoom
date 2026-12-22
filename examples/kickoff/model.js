@@ -124,7 +124,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  }
  const basic={...meta,personal,member,pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
  if(!member)return basic
- const own=r?.work[user]||work(),min={...basic,board,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>audience(s,c,q,null,time,user)),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
+ const own=r?.work[user]||work(),min={...basic,board,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
  if(!r)return min
  const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
  return {...min,work:own,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
@@ -160,6 +160,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  }
  ok(c||action==='create','课程已切换，请刷新后重试')
  const d=c?.draft
+ const restored=action==='restoreDraft'?c.history.at(-1-Number(data.offset)):null
  if(c&&user==='teacher'&&['draft','module','moduleMove','standard','link','restoreDraft','adopt','newLesson','switchLesson','importLesson','clip','unlinkClip'].includes(action))archiveDraft(c,at,action)
  switch(action) {
  case 'create':{
@@ -202,9 +203,8 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   break}
  case 'restoreDraft':{
   teacher()
-  const index=c.history.length-2-Number(data.offset)
-  const row=c.history[index]
-  ok(+data.offset>=0&&Number.isInteger(index)&&row?.body&&row.at===data.at,'历史已变化，请重新核对')
+  const row=restored
+  ok(+data.offset>=0&&Number.isInteger(+data.offset)&&row?.body&&row.at===data.at,'历史已变化，请重新核对')
   c.draft=copy(row.body)
   break}
  case 'class':{
@@ -221,6 +221,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   k.requests=k.requests.filter(x=>x!==id);break}
  case 'publish':{
   teacher()
+  ok(!data.planId||data.planId===(c.planId||c.id+'-base'),'课次已切换，请重新预览')
   const list=data.targets||[k?.id]
   ok(Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&list.includes(k?.id),'请核对发布的教学班')
   result.versions=list.map(id=>publish(s,c,c.classes.find(x=>x.id===id),at,data).n)

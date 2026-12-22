@@ -6,17 +6,17 @@ const modes=['项目任务式','能力导向','工作过程式','章节式','主
 const mod=(label,value,action)=>'<div class="metric"><span>'+esc(label)+'</span><b>'+esc(value)+'</b>'+action+'</div>'
 function greeting(v){
  const d=v.draft,live=v.room?.active,release=latest(v)
- return h('教学工作台',d.major+' · '+d.type,btn('新建课程','newCourse',{},'primary','plus'))+
+ return h('教学工作台',d.major+' · '+d.type,btn('自定义','customHome',{},'','grid')+btn('新建课程','newCourse',{},'primary','plus'))+
  '<section class="hero"><div><div class="overline">'+tag(live?'正在授课':release?'已发布 V'+release.n:'备课中')+esc(v.klass?.name||'暂无教学班')+'</div><h2>'+esc(d.name)+'</h2><p>'+esc(live?v.version.body.lesson:d.lesson)+'</p><div class="actions">'+go(live?'返回课堂':'继续备课',live?'live':'prep','bright',live?'play':'edit')+(live?link('打开大屏',routeURL('screen','screen',true),'screen'):go('课程结构','course','ghost','library'))+'</div></div><div class="poster">'+film()+'</div></section>'
 }
 function latest(v){return v.releases.filter(r=>r.classId===v.classId).at(-1)}
 function launch(v){
  const r=v.room,d=v.draft,release=latest(v),w=Object.values(r?.work||{})
  const waiting=v.posts.filter(q=>q.status==='pending').length
- return greeting(v)+'<div class="metrics">'+mod('本班学生',v.klass?.members.length||0,go('班级管理','course','text'))+
+ return greeting(v)+K.toolsHome(v,'<div class="metrics">'+mod('本班学生',v.klass?.members.length||0,go('班级管理','course','text'))+
  mod('待批作品',w.filter(a=>a.versions.length&&!a.versions.at(-1).feedback).length,go('去批改','grade','text'))+
- mod('课堂求助',r?.questions.filter(q=>!q.done).length||0,go('查看课堂','live','text'))+mod('待审投稿',waiting,go('共建审核','share','text'))+'</div>'+
- duo(card('这节课的进度',
+ mod('课堂求助',r?.questions.filter(q=>!q.done).length||0,go('查看课堂','live','text'))+mod('待审投稿',waiting,go('共建审核','share','text'))+'</div>',
+ card('这节课的进度',
  row('课程与教学班',v.klass?d.name+' · '+v.klass.name:'创建教学班后才能发布',go('管理','course'),'library')+
  row('本次备课',d.prompt||'先填写一个观察问题',go('编辑','prep'),'edit')+
  row('课次发布',release?'最近一次发布于 '+day(release.time):'学生只会看到发布的内容',btn('预览发布','preview',{},'soft'),'send')+
@@ -66,7 +66,7 @@ const draftForm=d=>form('draft',
  select('verify','独立验证时机',[['flex','学生选择当堂或课后'],['now','当堂完成'],['later','课后完成']],d.verify)+'</details>','保存备课草稿',{},'draft')
 pages.prep=v=>{
  const d=v.draft
- return h('备课工作台','草稿更新不会改变正在进行的课堂。',btn('课次草稿','plans',{},'','layers')+btn('预览发布','preview',{},'primary','send'))+
+ return h('备课工作台','草稿更新不会改变正在进行的课堂。',btn('融合备课','fusion',{},'soft','ai')+btn('课次草稿','plans',{},'','layers')+btn('预览发布','preview',{},'primary','send'))+
  '<div class="desk"><section class="pane leftPane"><h2>素材与目标</h2>'+para(d.goal||'先设置课程目标。')+go('课程标准','course')+'<hr><h3>资源引用</h3>'+
  (v.resources.filter(f=>f.status==='ready').map(f=>row(f.title,M.active(f,new Date().toISOString())?(f.study?'可用于自学':'仅限教师'):'授权失效',btn(d.resourceIds.includes(f.id)?'移除':'引用','link',{id:f.id},'text'))).join('')||sub('入库后可在此引用。'))+
  go('资源中心','resource')+'<hr><h3>共建备课参考</h3>'+ (v.posts.filter(p=>p.inPrep).map(p=>row(p.title,p.text)).join('')||sub('暂无获授权的投稿。'))+'</section>'+
@@ -91,7 +91,7 @@ handlers.compact=()=>localStorage.setItem('mix.compact',$('.desk').classList.tog
 handlers.suggest=p=>{
  const f=$('.draft'),goal=f.elements.goal.value||'本课目标'
  const resources=K.view.resources.filter(a=>K.view.draft.resourceIds.includes(a.id)&&M.active(a,new Date().toISOString()))
- const text='围绕「'+goal+'」，'+(resources.length?'对照'+resources.map(q=>'《'+q.title+'》').join('、')+'，':'')+'先各自记录一个观察证据，再两人交换分镜。结合「'+p.question+'」标注不同机位的选择理由，最后独立复述。'
+ const text='围绕「'+goal+'」，'+(resources.length?'对照教师已授权的参考资料，':'')+'先各自记录一个观察证据，再两人交换分镜。结合「'+p.question+'」标注不同机位的选择理由，最后独立复述。'
  show('备课建议',tag('本地模板 · 未调用模型')+para(text)+btn('填入任务草稿','fillSuggestion',{text},'primary'))
 }
 handlers.fillSuggestion=({text})=>{const field=$('.draft').elements.task;field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));$('#modal').close();field.focus()}
@@ -117,7 +117,7 @@ handlers.advanced=()=>{
 }
 handlers.publishMany=p=>{
  const targets=[ctx.classId,...K.view.classes.filter(q=>p['class_'+q.id]).map(q=>q.id)]
- return send('publish',{targets,due:p.due},'live')
+ return send('publish',{targets,due:p.due,planId:K.view.planId},'live')
 }
 handlers.preview=()=>{
  if($('.draft')&&K.edits.before('publish',{}))return note('请先保存备课，再预览发布。')
@@ -127,6 +127,6 @@ handlers.preview=()=>{
  card('学生端',para(d.prompt)+sub('教师开放活动后显示')+para(d.task))+
  card('公共大屏',para(d.lesson)+para(d.prompt)+sub('学生姓名、私人笔记和教师备注不会投屏。'))+
  sub('本次引用 '+d.resourceIds.length+' 份原件与 '+(d.clips||[]).length+' 个片段。新版本不会覆盖往期课堂。')+
- (missing.length?para('待补充 · '+missing.join('、'),'warn')+go('编辑课程','course')+go('编辑备课','prep'):btn('确认发布到本班','publish',{to:'live'},'primary','send')+btn('高级设置','advanced',{},'soft')))
+ (missing.length?para('待补充 · '+missing.join('、'),'warn')+go('编辑课程','course')+go('编辑备课','prep'):btn('确认发布到本班','publish',{to:'live',planId:v.planId},'primary','send')+btn('高级设置','advanced',{},'soft')))
 }
 })(globalThis.Kickoff)

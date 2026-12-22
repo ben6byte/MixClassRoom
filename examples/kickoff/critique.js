@@ -112,7 +112,7 @@ handlers.critique=({user,id})=>{
    if(op==='remove'){marks.splice(+i,1);dirty=true;render();return}
    if(op==='saveMarks'){
     if(!dirty)return fail('先添加或调整批注')
-    await send('annotate',{id,user,marks,video:source||originals},'','批注已向该学生开放')
+    await send('annotate',{id,user,marks,markRevision:q.markRevision||0,video:source||originals},'','批注已向该学生开放')
     return
    }
    M.ok(video.readyState>=2&&Number.isFinite(video.duration),'先选择本机视频并等待读取完成')

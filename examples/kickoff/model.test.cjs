@@ -226,7 +226,7 @@ test('自学任务按各自版本恢复进度，教师和其他人看不到个�
  assert.throws(()=>li('selfProgress',{id,index:0,version:1,position:3}))
  li('selfRestore',{id,version:1})
  const restored=see('li').personal.self[0]
- assert.equal(restored.version,3);assert.equal(restored.entries[1].position,78)
+ assert.equal(restored.version,3);assert.equal(restored.last,1);assert.equal(restored.entries[1].position,78)
 })
 test('跨课成长只按本人实际修读记录汇集，单独保留每次教师确认',()=>{
  const {t,li,see}=lesson()
@@ -303,4 +303,41 @@ test('量规逐项检查，总分由教师确认，返修不提前记分',()=>{
  t('grade',{...grade,score:0})
  const fb=see('li').work.versions[0].feedback
  assert.equal(fb.score,89);assert.deepEqual(fb.rubric,[21,28,24,16]);assert.equal(see('teacher').gradeLog.length,1)
+})
+test('预览锁定课次，最早修改历史可恢复，已交提醒按发布版本核对',()=>{
+ const {t,li,see}=lesson()
+ const planId=see('teacher').planId
+ t('newLesson',{title:'新课次',copy:true})
+ assert.throws(()=>t('publish',{planId}))
+ for(let i=0;i<28;i++)t('draft',{task:'草稿 '+i})
+ const oldest=see('teacher').changes.at(0)
+ t('restoreDraft',{offset:23,at:oldest.at});assert.equal(see('teacher').draft.task,oldest.body.task)
+ t('publish',{due:'2099-06-01'});t('end')
+ li('submit',{text:'初稿'})
+ t('start',{id:see('teacher').releases.at(-1).id})
+ assert.deepEqual(see('li').assigned.map(q=>q.submitted),[true,false])
+})
+test('切到另一班只改资源标签不扩大之前的授权',()=>{
+ const {t,ctx,see}=lesson()
+ const a=t('resource',{title:'光线资料',source:'示例',content:'片段'})
+ t('archive',{id:a.id,scope:'people',user_li:true})
+ const other=t('class',{name:'另一班',term:'秋',hours:40})
+ Object.assign(ctx,{classId:other.classId,roomId:''})
+ t('admit',{id:'lin'})
+ t('archive',{id:a.id,scope:'class',tags:'光位'})
+ const old=see('teacher').resources.at(-1)
+ assert.equal(old.classId,'k1');assert.deepEqual(old.people,['li']);assert.deepEqual(old.tags,['光位'])
+ t('archive',{id:a.id,scope:'class',rebind:true})
+ assert.equal(see('teacher').resources.at(-1).classId,other.classId)
+})
+test('批注旧窗口保存不能整批覆盖已发给学生的版本',()=>{
+ const {t,li,see}=lesson()
+ t('end');li('submit',{text:'第二场'})
+ const id=see('li').work.versions[0].id
+ const data={id,user:'li',video:{name:'片段.webm',size:320,duration:10},marks:[{time:5,x:.2,y:.6,note:'近景'}]}
+ t('annotate',data)
+ assert.throws(()=>t('annotate',{...data,markRevision:0,marks:[]}))
+ assert.equal(see('li').work.versions[0].marks.length,1)
+ t('annotate',{...data,markRevision:1,marks:[]})
+ assert.equal(see('li').work.versions[0].marks.length,0)
 })

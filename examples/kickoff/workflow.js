@@ -6,8 +6,10 @@ const get=(rows,id)=>{const row=rows.find(t=>t.id===id);ok(row,'没有找到这�
 const per=(status,id)=>({status,id})
 function grant(item,p,c,k,at){
  ok(!item.revoked,'授权已撤回')
+ const keep=!!item.classId&&item.classId!==k?.id&&p.rebind!==true
+ if(keep){k=c.classes.find(q=>q.id===item.classId);p={...p,scope:item.scope,expiry:item.expiry}}
  const scope=one(p.scope||(p.study===true?'course':'private'),['private','course','class','people'])
- const members=scope==='people'?students.filter(id=>p['user_'+id]===true&&k?.members.includes(id)):[]
+ const members=keep?[...item.people]:scope==='people'?students.filter(id=>p['user_'+id]===true&&k?.members.includes(id)):[]
  if(['class','people'].includes(scope))ok(k,'请先选择教学班')
  if(scope==='people')ok(members.length,'请至少选一位本班学生')
  const shelf=one(p.shelf||item.shelf||'个人知识库',c.shelves||['个人知识库'])
@@ -123,12 +125,13 @@ M.extend(ctx=>{
  case 'annotate':{
   teacher();const w=r?.work[one(p.user,students)],row=w?.versions.at(-1)
   ok(row&&row.id===p.id&&!row.feedback,'该作品已批改或已有新版本')
+  ok((p.markRevision??0)===(row.markRevision??0),'批注已有新版本，请关闭后重新核对')
   const meta=p.video
   ok(meta&&typeof meta==='object'&&Array.isArray(p.marks)&&p.marks.length<=60,'请核对视频，每版最多保留 60 条批注')
   const video={name:need(meta.name,240),size:number(meta.size,1,1e12),duration:number(meta.duration,.01,86400)}
   if(row.video)ok(row.video.name===video.name&&row.video.size===video.size&&Math.abs(row.video.duration-video.duration)<.5,'不能将批注移到另一原片')
   row.video=video;row.marks=p.marks.map(a=>({time:number(a.time,0,video.duration),x:number(a.x,0,1),y:number(a.y,0,1),note:need(a.note,380)}))
-  row.markedAt=at;break}
+  row.markedAt=at;row.markRevision=(row.markRevision||0)+1;break}
  case 'grade':{
   teacher();const w=r?.work[one(p.user,students)];ok(w?.versions?.length,'请选择已交作品')
   const row=w.versions.at(-1);ok(row.id===p.id&&!row.feedback,'此版本已处理，请核对最新版本')
@@ -146,7 +149,7 @@ M.extend(ctx=>{
   if(p.id){
    ok(row.version===+p.version,'计划已更新，请重新核对')
    row.archive??=[]
-   row.archive.push({at,title:row.title,version:row.version,steps:row.steps,done:row.done,entries:row.entries||{}})
+   row.archive.push({at,title:row.title,version:row.version,steps:row.steps,done:row.done,last:row.last||0,entries:row.entries||{}})
    row.archive=row.archive.slice(-12)
   }
   row.title=title;row.steps=steps;row.version++;row.done=[];row.entries={};row.last=0
@@ -162,8 +165,8 @@ M.extend(ctx=>{
  case 'selfRestore':{
   const row=get(me().self,p.id),old=row.archive?.find(a=>a.version===+p.version)
   ok(old,'无法找到旧版计划')
-  row.archive.push({at,title:row.title,version:row.version,steps:row.steps,done:row.done,entries:row.entries||{}})
-  Object.assign(row,copy({title:old.title,version:row.version+1,steps:old.steps,done:old.done,entries:old.entries,last:0}))
+  row.archive.push({at,title:row.title,version:row.version,steps:row.steps,done:row.done,last:row.last||0,entries:row.entries||{}})
+  Object.assign(row,copy({title:old.title,version:row.version+1,steps:old.steps,done:old.done,entries:old.entries,last:old.last||0}))
   row.archive=row.archive.slice(-12);break}
  case 'completeStep':{
   const lesson=get(me().self,p.id);me().lastSelf=lesson.id;const i=one(+p.index,lesson.steps.map((_,j)=>j))

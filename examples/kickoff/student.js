@@ -16,7 +16,7 @@ K.learnerHome=v=>{
  const steps=[!!w?.observation,!!w?.oral,!!w?.verification,!!w?.versions.length].filter(Boolean).length
  const done=s.reduce((n,a)=>n+a.done.length,0),all=s.reduce((n,a)=>n+a.steps.length,0)
  const f=w?.versions.at(-1)?.feedback
- const due=(v.assigned||[]).filter(a=>a.due&&!(v.version?.id===a.id&&w?.versions.length)).map(a=>row(a.lesson,'作业提醒 · '+a.due+' 前',go('查看课程','course'),'time')).join('')
+ const due=(v.assigned||[]).filter(a=>a.due&&!a.submitted).map(a=>row(a.lesson,'作业提醒 · '+a.due+' 前',go('查看课程','course'),'time')).join('')
  function tile(id,name,title,tip,count,max,target,action,icon){
   return card(name,'<i class="tile big">'+ic(icon)+'</i><h2>'+esc(title)+'</h2>'+sub(tip)+progress(count,max)+go(action,target,'primary','arrow'),q.pin===id?tag('已置顶','green'):btn('置顶','pin',{value:id},'text'),'learning')
  }
@@ -35,7 +35,7 @@ K.learnerCourse=v=>{
  return h('课程学习','课程和教学班可以在顶部切换。')+
  (!v.classId?blank('暂时没有教学班','等待教师建班。'):!v.member?card('加入教学班',sub(v.pending?'申请已发送，等待教师审核。':'使用同一个示例身份申请加入，无需重复建档。')+(v.pending?btn('撤回申请','withdraw'):btn('申请入班','apply',{},'primary'))):
  duo(card('最新发布',ver?row(ver.lesson,ver.goal,tag('V'+ver.n))+para(ver.prompt)+ver.files.map(f=>row(f.title,f.content,tag(f.source))).join('')+(active?btn('进入正在授课的课堂','attendActive',{id:active.id},'primary'):go('跟课与练习','live','primary')):sub('已加入。教师尚未发布课次。'))+
- card('已发布课次',(v.assigned||[]).slice().reverse().map(a=>row('V'+a.n+' · '+a.lesson,a.goal,a.due?tag('截止 '+a.due,'amber'):'')).join('')||sub('等待教师发布。'))+
+ card('已发布课次',(v.assigned||[]).slice().reverse().map(a=>'<details><summary>V'+a.n+' · '+esc(a.lesson)+(a.submitted?tag('已交','green'):a.due?tag('截止 '+a.due,'amber'):'')+'</summary>'+para(a.goal)+para(a.prompt)+a.files.map(f=>row(f.title,f.content,tag(f.source))).join('')+'</details>').join('')||sub('等待教师发布。'))+
  card('本班自学案例',v.materials.map(a=>row(a.title,a.text,tag(a.credit))).join('')||sub('还没有教师开放的材料。')),
  card('当前课堂记录',v.room?row(v.version.lesson,'当前选中 V'+v.version.n+' · '+(v.room.active?'正在授课':'已结束'))+
  go('课堂内容','live')+go('独立验证','verify')+go('提交作业','work')+go('请教老师','help'):sub('等待教师开课。'))+

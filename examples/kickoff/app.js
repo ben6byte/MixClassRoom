@@ -97,8 +97,8 @@ function audienceChanged(next){
   old.room?.active!==next.room?.active||
   old.room?.questionId!==next.room?.questionId||
   old.room?.answers!==next.room?.answers||
-  JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files])!==
-  JSON.stringify([next.board,next.materials,next.version?.files,next.latest?.files]))
+  JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files,old.assigned])!==
+  JSON.stringify([next.board,next.materials,next.version?.files,next.latest?.files,next.assigned]))
 }
 async function refresh(top=false,poll=false){
  if(K.busy||(poll&&page==='capture'&&view))return
@@ -171,6 +171,10 @@ Object.assign(K,{setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,r
 Object.assign(handlers,{
  syncEdits:()=>refresh(),rebaseModal:async()=>{
   const next=await readView()
+  if(K.busy)return fail('请先结束当前录制')
+  if(teacher()&&next.planId!==view.planId)return fail('当前课次已经切换。请关闭此窗口，载入新版后重新核对。')
+  const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=archive],[data-a=restoreDraft]')
+  if(guarded&&JSON.stringify([view.draft,view.resources,view.changes])!==JSON.stringify([next.draft,next.resources,next.changes]))return fail('草稿或资料已经变更。请关闭此窗口，载入新版后重新核对。')
   if(modal.querySelector('#chapters')&&JSON.stringify(view.draft.standard)!==JSON.stringify(next.draft.standard)){
    const box=modal.querySelector('.modalSync')
    if(!box.querySelector('details'))box.insertAdjacentHTML('beforeend','<details open><summary>查看另一窗口保存的标准</summary>'+next.draft.standard.map((q,i)=>row((i+1)+' · '+q.label,q.body)).join('')+'</details>')

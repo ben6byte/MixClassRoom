@@ -6,7 +6,7 @@ const {M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,t
 const drafts=new Map()
 const idFor=f=>{
  const p=JSON.parse(f.dataset.p||'{}')
- return JSON.stringify([K.user,ctx.course,ctx.classId,ctx.roomId,K.page,f.dataset.action,p.id||p.user||p.kind||p.questionId||''])
+ return JSON.stringify([K.user,ctx.course,ctx.classId,ctx.roomId,K.page,f.dataset.action==='draft'?K.view.planId:'',f.dataset.action,p.id||p.user||p.kind||p.questionId||''])
 }
 const value=el=>el.type==='checkbox'?el.checked:el.value
 const assign=(el,v)=>{if(el.type==='checkbox')el.checked=v;else el.value=v}
@@ -26,6 +26,13 @@ function banner(){
  const n=visible().reduce((total,f)=>total+[...drafts.get(idFor(f)).values()].filter(q=>q.conflict).length,0)
  target.innerHTML=n?'<b>'+n+' 项内容与新版冲突</b> '+btn('对比并选择','compareEdits',{},'soft'):
  count?'本窗口有 '+count+' 份未提交的输入。'+btn('核对输入','compareEdits',{},'text'):''
+ if(K.page==='prep')for(const key of drafts.keys()){
+  const [user,c,k,r,page,plan,act]=JSON.parse(key)
+  if(user===K.user&&c===ctx.course&&k===ctx.classId&&r===ctx.roomId&&page==='prep'&&act==='draft'&&plan!==K.view.planId){
+   const old=K.view.plans.find(o=>o.id===plan)
+   if(old)target.innerHTML+=btn('返回未保存的「'+old.body.lesson+'」','switchLesson',{id:plan},'text')
+  }
+ }
  if(previousQuestion&&previousQuestion.user===K.user&&previousQuestion.roomId===ctx.roomId&&K.page==='live')target.innerHTML+=btn('查看上题未提交内容','previousQuestion',{},'text')
 }
 function visible(){return Array.from(document.querySelectorAll('main form[data-action]')).filter(f=>drafts.has(idFor(f)))}

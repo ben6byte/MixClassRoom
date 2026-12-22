@@ -12,10 +12,11 @@ const scopes={private:'仅教师私有',course:'本课各班',class:'仅当前�
 handlers.collect=({source})=>show('收集到资源收件箱',form('resource',input('title','资料标题')+input('source','来源或链接',source,'text',290)+area('content','文字内容或片段说明','',3500,true,5)+sub('仅录入有权使用的示例内容。不会访问链接。'),'先收集',{to:'resource'}))
 handlers.organize=({id})=>{
  const q=K.view.resources.find(f=>f.id===id)
- const v=K.view,k=v.klass
+ const v=K.view,k=v.klass,owner=v.classes.find(a=>a.id===q.classId)
  const suggested=['机位','调度','构图','镜头','声音','轴线','剪辑','分镜','剧本','人物','色彩'].filter(t=>q.content.includes(t)||q.title.includes(t))
  show('整理与确认入库',row(q.title,q.source)+para(q.content)+form('archive',
  select('shelf','知识库',v.shelves,q.shelf)+input('tags','标签 · 顿号分隔',(q.tags?.length?q.tags:suggested).join('、'),'text',260,false)+sub('标签由本地关键词匹配，可编辑。')+
+ (owner&&owner.id!==v.classId?para('原授权属于 '+owner.name+'。未勾选重新授权时，保留原班级、学生范围与期限，仅调整知识库和标签。','warn')+check('rebind','明确改用以下范围重新授权'):'')+
  select('scope','学生可见范围',Object.entries(scopes),q.scope||(q.study?'course':'private'))+
  (k?'<details '+(q.scope==='people'?'open':'')+'><summary>指定学生 · '+esc(k.name)+'</summary>'+k.members.map(id=>check('user_'+id,who(id),q.people?.includes(id))).join('')+'</details>':'')+
  input('expiry','授权到期日（北京时间）',q.expiry,'date',10,false)+sub('按班或个人授权将绑定当前班。旧发布版本受原范围及最新范围共同限制。'),'确认入库',{id})+
@@ -47,7 +48,7 @@ pages.resource=v=>{
  card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),
  card('我的知识库',btn('新增知识库','newShelfDialog',{},'soft','plus')+form('findResources',select('shelf','知识库',[['','全部知识库'],...v.shelves])+input('term','查找标题、正文、来源和标签','','text',180,false),'筛选')+v.resources.filter(a=>a.status==='ready').map(a=>{
   const valid=M.active(a,now()),linked=v.draft.resourceIds.includes(a.id)
-  return '<article class="libFile" data-shelf="'+esc(a.shelf||'个人知识库')+'"><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':scopes[a.scope]||(a.study?'可供学生自学':'仅供教师'),valid?'green':'amber')+'</header>'+sub((a.shelf||'个人知识库')+' · '+(a.tags||[]).join('、'))+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub('在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)||r.body.clips?.some(q=>q.sourceId===a.id)).length+' 个课次版本引用')+
+  return '<article class="libFile" data-shelf="'+esc(a.shelf||'个人知识库')+'"><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':(a.classId?((v.classes.find(k=>k.id===a.classId)?.name||'')+' · '+(a.scope==='people'?'指定学生':'全班')):scopes[a.scope]||(a.study?'可供学生自学':'仅供教师')),valid?'green':'amber')+'</header>'+sub((a.shelf||'个人知识库')+' · '+(a.tags||[]).join('、'))+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub('在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)||r.body.clips?.some(q=>q.sourceId===a.id)).length+' 个课次版本引用')+
   (valid?btn('选择片段','extract',{id:a.id}):'')+(linked||valid?btn(linked?'断开草稿引用':'引用到草稿','link',{id:a.id},'soft'):'')+(!a.revoked?btn('授权','organize',{id:a.id})+btn('撤回','revokeResource',{id:a.id,confirmText:'撤回会停止已发布版本的学生访问，确认继续？'},'danger text'):'')+'</article>'
  }).join('')||sub('确认后可引用到备课。'))+card('草稿中的片段',(v.draft.clips||[]).map(q=>{const f=v.resources.find(a=>a.id===q.sourceId);return row(f.title+' · '+q.kind,M.active(f,now())?q.body||f.content.slice(q.start,q.end):'授权失效，请移除引用。',btn('移除','unlinkClip',{id:q.id},'text'))}).join('')||sub('从入库资料中选择片段。'))+card('师生共建',go('审核学生投稿','share')))
 }

@@ -101,3 +101,5 @@ audio,video{width:100%;max-width:100%;margin-bottom:12px}
 dialog:has(.player){width:min(760px,98vw)}.player canvas{width:100%;height:auto;display:block;border-radius:12px;cursor:crosshair;margin:12px 0;background:#142139}
 .player input[type=range]{margin:12px 0;padding:0}.player output{font-variant-numeric:tabular-nums}.player .actions button{margin:0}
 #critiqueOut{margin-top:8px;color:#a83a35}
+.homeBlocks{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 18px;align-items:start}.home-metrics{grid-column:1/-1}.homeBlocks>div:last-child:nth-child(even){grid-column:1/-1}
+@media(max-width:780px){.homeBlocks{display:block}}
