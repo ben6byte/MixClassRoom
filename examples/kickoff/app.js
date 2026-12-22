@@ -94,7 +94,7 @@ const readView=()=>shared?remote('view'):M.stateFor(load(),user,ctx.course,ctx.c
 function audienceChanged(next){
  const old=view
  return old&&student()&&(
-  old.room?.active!==next.room?.active||
+  old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
   old.room?.questionId!==next.room?.questionId||
   old.room?.answers!==next.room?.answers||
   JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files,old.assigned])!==

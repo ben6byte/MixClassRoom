@@ -43,10 +43,10 @@ pages.live=v=>{
  if(student())return K.attend(v)
  const r=v.room
  const header=h('课堂控制台',v.klass?.name||'尚未创建教学班',link('打开大屏',routeURL('screen','screen',true),'screen')+btn('身份切换','switch',{},'','person'))
- if(!r?.active)return header+(r?card('本次课堂已结束',sub(day(r.started)+' 至 '+day(r.ended))+go('评价与复盘','grade','primary')):'')+versions(v)+(r?questions(v):'')
+ if(!r?.active)return header+(r?card('本次课堂已结束',sub(day(r.started)+' 至 '+day(r.ended))+go('评价与复盘','grade','primary')):'')+versions(v)+K.preTeacher(v)+(r?questions(v):'')
  return header+duo(card('实时回看',scene(v.board),tag('公共画面','green'))+
  card('实时学情',v.klass.members.map(id=>{const w=r.work[id];return row(who(id),w?.observation||'尚未回应',tag((w?.hints||0)+' 次提示'))}).join('')||sub('本班暂时没有学生。'),tag('仅教师'))+
- questions(v)+card('往轮提问',(r.rounds||[]).map(q=>'<details><summary>'+esc(q.question)+' · '+q.answers.length+' 人回应</summary>'+q.answers.map(a=>row(who(a.id),a.text)).join('')+'</details>').join('')||sub('更换提问后按轮保存回应。')),controller(v)+card('小组与分工',r.groups.map(g=>row(g.name,g.members.map(id=>who(id)+' · '+g.roles[id]).join('\n'),g.submitted?tag('已交','green'):form('designate',select('user','指定提交人',g.members.map(id=>[id,who(id)]),g.lead),'指定',{id:g.id}))).join('')||sub('开放实践任务后，学生可创建小组。')))
+ questions(v)+card('课堂开始前的准备',Object.entries(r.pre||{}).map(([id,q])=>row(who(id),q.answer,tag(q.experience))).join('')||sub('暂无提交。'))+card('往轮提问',(r.rounds||[]).map(q=>'<details><summary>'+esc(q.question)+' · '+q.answers.length+' 人回应</summary>'+q.answers.map(a=>row(who(a.id),a.text)).join('')+'</details>').join('')||sub('更换提问后按轮保存回应。')),controller(v)+card('小组与分工',r.groups.map(g=>row(g.name,g.members.map(id=>who(id)+' · '+g.roles[id]).join('\n'),g.submitted?tag('已交','green'):form('designate',select('user','指定提交人',g.members.map(id=>[id,who(id)]),g.lead),'指定',{id:g.id}))).join('')||sub('开放实践任务后，学生可创建小组。')))
 }
 function records(w,id){
  if(!w)return sub('本次暂无学习记录。')
@@ -55,7 +55,7 @@ function records(w,id){
  (w.survey?row('课前反馈',w.survey):'')+
  (w.oral?row('独立口述',w.oral+(w.doubt?'\n疑问 · '+w.doubt:'')):'')+
  (z?row('独立验证 · '+z.choice,z.text)+form('assess',select('status','教师判断',['待评价','已掌握','需再练习'],w.assessment?.status)+area('note','判断依据',w.assessment?.note,600,true,2),'更新能力档案',{id}):sub(w.later?'已选择课后验证':'尚未独立验证'))+
- w.versions.map(q=>'<article><h3>作业 V'+q.n+'</h3>'+para(q.work)+sub(q.why||day(q.at))+K.comments(q,id)+(q.feedback?row(q.feedback.revise?'已退回修改':q.feedback.score+' 分',q.feedback.note,tag(q.feedback.point||'整体反馈')):
+ w.versions.map(q=>'<article><h3>作业 V'+q.n+'</h3>'+para(q.work)+sub(q.why||day(q.at))+K.answerHistory(q)+K.comments(q,id)+K.appealCard(q,id)+(q.feedback?row(q.feedback.revise?'已退回修改':(q.appeal?.decision?'原评 ':'')+q.feedback.score+' 分',q.feedback.note,tag(q.feedback.point||'整体反馈')):
  form('grade',input('point','批注位置或时间码','','text',80,false)+area('note','反馈与建议','',1200)+K.rubric()+input('score','分数 · 0 至 100，返修可留空','','number',3,false)+check('revise','发回修改，暂不计分'),'确认反馈',{user:id,id:q.id}))+'</article>').join('')
 }
 pages.grade=v=>{
@@ -63,8 +63,8 @@ pages.grade=v=>{
  return h('评价与复盘','只显示所选课堂的提交和反馈。'+(r?' · '+day(r.started):''))+
  (!r?blank('尚未开课','开始授课后会在此积累评价证据。',go('进入课堂','live')):
  duo(card('个人学习记录',(r.roster||v.klass.members).map(id=>'<details><summary>'+esc(who(id))+' '+tag(r.work[id]?.assessment?.status||'待评价')+' '+tag((r.work[id]?.versions.length||0)+' 次交稿')+'</summary>'+records(r.work[id],id)+'</details>').join('')||sub('暂无学生。'))+
- card('小组作品与贡献',r.groups.map(g=>row(g.name,g.submitted?.text||'未提交',tag('V'+g.revision))+g.members.map(id=>row(who(id)+' · '+g.roles[id],'参与 '+g.history.filter(x=>x.by===id).length+' 次改稿 · '+g.messages.filter(x=>x.by===id).length+' 条讨论')).join('')).join('')||sub('暂无小组。')),
+ card('小组作品与贡献',r.groups.map(g=>row(g.name,g.submitted?.text||'未提交',tag('V'+g.revision))+K.teacherMap(g)+g.members.map(id=>row(who(id)+' · '+g.roles[id],'参与 '+g.history.filter(x=>x.by===id).length+' 次改稿 · '+g.messages.filter(x=>x.by===id).length+' 条讨论')).join('')).join('')||sub('暂无小组。')),
  card('课后复盘',form('review',area('note','哪些环节需要改进？'),'保存复盘')+v.reviews.filter(q=>q.room===r.id).map(q=>row(day(q.at),q.note,btn('带入备课备注','adopt',{id:q.id},'soft'))).join(''))+
- card('成绩与返修记录',v.gradeLog.filter(q=>q.room===r.id).map(q=>row(who(q.user),day(q.at)+'\n'+q.note,tag(q.revise?'返修':q.score+' 分'))).join('')||sub('教师确认后自动记录。'))))
+ card('成绩与返修记录',v.gradeLog.filter(q=>q.room===r.id).map(q=>row(who(q.user)+(q.kind==='复核'?' · 复核':''),day(q.at)+'\n'+q.note,tag(q.revise?'返修':q.score+' 分'))).join('')||sub('教师确认后自动记录。'))))
 }
 })(globalThis.Kickoff)

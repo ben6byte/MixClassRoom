@@ -341,3 +341,94 @@ test('批注旧窗口保存不能整批覆盖已发给学生的版本',()=>{
  t('annotate',{...data,markRevision:1,marks:[]})
  assert.equal(see('li').work.versions[0].marks.length,0)
 })
+test('申请退回原因只给本人，重新申请、教务统一安排和自动加入不重复',()=>{
+ let s=M.init()
+ const ctx={course:'c1',classId:'k1'}
+ const update=(user,action,data={})=>{s=M.update(s,user,action,data,ctx).state}
+ update('guest','apply');update('teacher','reject',{id:'guest',reason:'请核对课程年级'})
+ assert.equal(M.stateFor(s,'guest','c1','k1').refusal,'请核对课程年级')
+ assert.doesNotMatch(JSON.stringify(M.stateFor(s,'li','c1','k1')),/核对课程年级/)
+ update('guest','apply');update('guest','withdraw')
+ update('teacher','joinPolicy',{join:'auto'});update('guest','apply')
+ update('admin','enrollAdmin',{id:'guest'})
+ assert.equal(s.courses[0].classes[0].members.length,3)
+ assert.throws(()=>update('lin','enrollAdmin',{id:'guest'}))
+})
+test('课前暂存不发给教师，教师发放第四层提示后才允许解释，开课冻结已交内容',()=>{
+ let s=M.init()
+ const ctx={course:'c1',classId:'k1'}
+ const perform=(user,action,data={})=>{s=M.update(s,user,action,data,ctx).state}
+ const view=id=>M.stateFor(s,id,'c1','k1')
+ perform('teacher','draft',{scenario:'custom',helper:4,answer:'本人核对的参考解释'})
+ perform('teacher','publish')
+ const version=view('li').latest.id
+ const x={version,experience:'尝试过',device:'手机',difficulty:'镜头位置',privateNote:'私人预习随记',observation:'初次思考'}
+ perform('li','preSave',x)
+ for(const u of ['teacher','lin','admin','screen'])assert.doesNotMatch(JSON.stringify(view(u)),/私人预习随记|初次思考/)
+ for(let i=0;i<3;i++)perform('li','preHint',x)
+ assert.throws(()=>perform('li','preHint',x));assert.equal(view('li').pre.explanation,'')
+ perform('teacher','issueHint',{version,level:4});perform('li','preHint',x)
+ assert.equal(view('li').pre.explanation,'本人核对的参考解释')
+ assert.equal(view('lin').pre.explanation,'')
+ perform('li','preSubmit',{...x,observation:'回答一'})
+ assert.equal(view('teacher').pre.entries.li.level,4)
+ perform('teacher','issueHint',{version,level:0});assert.equal(view('li').pre.explanation,'')
+ perform('teacher','start',{id:version})
+ assert.equal(view('teacher').room.pre.li.answer,'回答一')
+ assert.doesNotMatch(JSON.stringify(view('teacher')),/私人预习随记|初次思考/)
+ assert.equal(view('li').pre.first,'初次思考');assert.throws(()=>perform('li','preSubmit',x))
+})
+test('未入班及 L0 阻止课前辅助，独立作答和暂时看不出来分开',()=>{
+ let s=M.init()
+ const ctx={course:'c1',classId:'k1'}
+ const op=(u,a,d)=>{s=M.update(s,u,a,d,ctx).state}
+ op('teacher','draft',{helper:0});op('teacher','publish')
+ const version=s.courses[0].releases[0].id
+ const d={experience:'尚未接触',device:'电脑',version,uncertain:true}
+ assert.throws(()=>op('guest','preSave',d));assert.throws(()=>op('li','preHint',d))
+ assert.throws(()=>op('teacher','issueHint',{version,level:1}))
+ op('li','preSubmit',d);assert.equal(M.stateFor(s,'teacher').pre.entries.li.answer,'我暂时看不出来')
+})
+test('三机位图随组作版本保存，改图使确认失效，集合期间保留同一份草稿',()=>{
+ const {t,li,lin,see}=lesson({team:'all'})
+ t('control',{kind:'activity',value:true});li('groupCreate',{name:'机位组'});const id=see('li').room.groups[0].id;lin('groupJoin',{id})
+ li('groupWrite',{text:'三个镜头',revision:1});lin('groupApprove',{revision:2})
+ li('groupMap',{revision:2,cameras:[{x:80,y:180},null,null]})
+ const group=()=>see('li').room.groups[0]
+ assert.equal(group().approvals.length,0);assert.throws(()=>li('groupApprove',{revision:3}))
+ const positions=[{x:80,y:180},{x:190,y:175},{x:350,y:188}]
+ assert.throws(()=>lin('groupMap',{revision:2,cameras:positions}))
+ lin('groupMap',{revision:3,cameras:positions})
+ t('control',{kind:'broadcast',value:'暂停一下'});t('control',{kind:'broadcast',value:''})
+ assert.deepEqual(group().cameras,positions);assert.equal(group().submitted,false)
+ li('groupApprove',{revision:4});lin('groupApprove',{revision:4});li('groupSubmit',{revision:4})
+ assert.deepEqual(group().submitted.cameras,positions);assert.deepEqual(see('lin').room.groups[0].submitted,group().submitted)
+ assert.throws(()=>lin('groupMap',{revision:4,cameras:positions}))
+})
+test('自评不直接判定掌握，成绩复核原分保留并计入本人档案',()=>{
+ const {t,li,lin,see}=lesson()
+ li('understanding',{value:'自评已理解'});assert.equal(see('li').work.assessment,null)
+ t('end');li('submit',{text:'我的脚本'})
+ const id=see('li').work.versions[0].id
+ assert.throws(()=>li('appeal',{id,reason:'尚未评分'}))
+ t('grade',{user:'li',id,note:'原评',score:80})
+ li('appeal',{id,reason:'请核对构图项'})
+ assert.throws(()=>lin('appeal',{id,reason:'他人的成绩'}))
+ assert.throws(()=>li('decideAppeal',{id,user:'li',score:100,note:'自行评分'}))
+ t('decideAppeal',{id,user:'li',score:85,note:'重新核对依据'})
+ assert.equal(see('li').work.versions[0].feedback.score,80)
+ assert.equal(see('li').personal.portfolio[0].versions[0].score,85)
+ assert.equal(see('teacher').gradeLog.length,2)
+ assert.throws(()=>t('decideAppeal',{id,user:'li',score:86,note:'重复'}))
+ assert.doesNotMatch(JSON.stringify(see('lin')),/请核对构图项|重新核对依据/)
+})
+test('逐条回复只绑定上一版已有的批注',()=>{
+ const {t,li,see}=lesson()
+ t('end');li('submit',{text:'分镜初稿'})
+ const id=see('li').work.versions[0].id
+ t('annotate',{user:'li',id,video:{name:'s.webm',size:304,duration:8},marks:[{x:.5,y:.5,time:2,note:'注意空间关系'}]})
+ t('grade',{id,user:'li',note:'返修',revise:true})
+ li('submit',{text:'新版分镜',why:'重画机位',response0:'保留长镜头',response1:'未关联内容'})
+ const versions=see('teacher').room.work.li.versions
+ assert.deepEqual(versions[1].responses,['保留长镜头']);assert.equal(versions[0].marks[0].note,'注意空间关系')
+})

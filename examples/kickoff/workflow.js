@@ -77,6 +77,35 @@ M.extend(ctx=>{
  case 'adopt':teacher();d.memo=clean(d.memo+'\n'+get(c.reviews,p.id).note,1600);break
  case 'settings':ok(user==='admin','仅限教务');s.settings={focus:one(p.focus,['提醒','自由']),team:need(p.team,90),budget:number(p.budget,0,10000)};break
  case 'survey':{const w=mine();w.survey=need(p.text,160);break}
+ case 'preSave':case 'preSubmit':case 'preHint':case 'issueHint':{
+  ok(k,'请选择教学班')
+  const ver=c.releases.filter(q=>q.classId===k.id).at(-1)
+  ok(ver&&ver.id===p.version,'课次已变化，请重新核对')
+  ok(!c.rooms.some(room=>room.release===ver.id),'课前阶段已结束，请进入课堂')
+  c.pre??={}
+  const pre=c.pre[ver.id]??={personal:{},sent:{},issued:0}
+  const max=Math.min(ver.body.helper,4)
+  if(action==='issueHint'){
+   teacher();const n=number(p.level,0,max)
+   ok(Number.isInteger(n),'请选择提示层级')
+   pre.issued=n;break
+  }
+  enrolled()
+  const q=pre.personal[user]??={level:0,first:null}
+  const experience=one(p.experience,['尚未接触','尝试过','能独立完成'])
+  const text=clean(p.observation,1000)
+  Object.assign(q,{experience,device:one(p.device,['手机','Pad','电脑','暂时无设备']),difficulty:clean(p.difficulty,360),observation:text,privateNote:clean(p.privateNote,900),at})
+  if(action==='preHint'){
+   ok(q.level<Math.min(max,pre.issued===4?4:3),'当前没有更多已开放提示')
+   q.first??=text;q.level++
+  }
+  if(action==='preSubmit'){
+   q.first??=text
+   const answer=p.uncertain===true?'我暂时看不出来':need(text,1000)
+   pre.sent[user]={experience,device:q.device,difficulty:q.difficulty,answer,level:q.level,at}
+   q.receipt=copy(pre.sent[user])
+  }
+  break}
  case 'notes':{const w=mine();w.notes=clean(p.text,1400);break}
  case 'ask':{
   const w=mine();const q={id:uid('q'),owner:user,topic:need(p.topic,110),body:need(p.text,1300),at,thread:[],done:false}
@@ -95,15 +124,27 @@ M.extend(ctx=>{
   ok(!r.groups.some(row=>row.members.includes(user)),'已参加其他组，换组请联系教师')
   ok(g.members.length<2,'该岗位已被认领');g.members.push(user);g.roles[user]='摄影 / 机位';g.approvals=[];break}
  case 'groupChat':{during();const g=team();g.messages.push({by:user,text:need(p.text,500),at});break}
+ case 'groupMap':{
+  during();const g=team();requireVersion(g)
+  ok(g.revision===+p.revision,'共同作品已更新，请重新核对版本')
+  ok(Array.isArray(p.cameras)&&p.cameras.length===3,'请核对机位图')
+  g.cameras=p.cameras.map(item=>item===null?null:{x:number(item.x,24,396),y:number(item.y,24,196)})
+  g.revision++;g.approvals=[]
+  g.history.push({by:user,at,revision:g.revision,text:'已摆 '+g.cameras.filter(Boolean).length+'/3 个机位',cameras:copy(g.cameras)})
+  break}
  case 'groupWrite':{
   during();const g=team();requireVersion(g);ok(g.revision===+p.revision,'草稿已变化，请重新核对')
   g.text=need(p.text,2600);g.revision++;g.approvals=[];g.history.push({by:user,at,revision:g.revision,text:g.text});break}
  case 'groupApprove':case 'groupSubmit':{
   during();const g=team();requireVersion(g);ok(g.text&&g.revision===+p.revision,'请先保存并核对当前版本')
+  ok(!g.cameras||g.cameras.every(Boolean)||g.cameras.every(q=>!q),'机位草稿尚未完整，请摆满三个机位或移除全部机位')
   if(action==='groupApprove'){if(!g.approvals.includes(user))g.approvals.push(user);break}
   ok(user===g.lead,'仅指定提交人可提交');ok(v.body.team==='lead'||g.members.every(id=>g.approvals.includes(id)),'还有成员未确认这个版本')
-  g.submitted={at,by:user,revision:g.revision,text:g.text,members:[...g.members],roles:{...g.roles},id:uid('sub')};break}
+  g.submitted={at,by:user,revision:g.revision,cameras:copy(g.cameras||[]),text:g.text,members:[...g.members],roles:{...g.roles},id:uid('sub')};break}
  case 'designate':{teacher();live();const g=get(r.groups,p.id);requireVersion(g);g.lead=one(p.user,g.members);break}
+ case 'understanding':{
+  const w=mine();w.understanding=one(p.value,['自评已理解','需要再练习'])
+  w.log.push({at,kind:'理解自评',text:w.understanding});break}
  case 'oral':{
   const w=mine();ok(!w.verification,'已完成独立验证，原始口述已锁定');ok(r.active||v.body.verify!=='now','本任务须在课堂中完成')
   w.oral=need(p.oral,1200);w.doubt=clean(p.doubt,600);w.log.push({kind:'独立总结',text:w.oral,at});break}
@@ -120,7 +161,22 @@ M.extend(ctx=>{
   const w=mine();ok(r.activity||!r.active,'请等待活动开放')
   ok(!w.versions.length||w.versions.at(-1).feedback?.revise,'当前版本正在等待反馈或已完成')
   const n=w.versions.length+1
-  w.versions.push({id:uid('a'),n,at,work:need(p.text,3200),why:n===1?clean(p.why,520):need(p.why,520),feedback:null})
+  const responses=(w.versions.at(-1)?.marks||[]).map((_,i)=>clean(p['response'+i],360))
+  w.versions.push({id:uid('a'),n,at,responses,work:need(p.text,3200),why:n===1?clean(p.why,520):need(p.why,520),feedback:null})
+  break}
+ case 'appeal':{
+  const w=mine(),entry=get(w.versions,p.id)
+  ok(entry.feedback&&!entry.feedback.revise&&!entry.appeal,'未评分、正在返修或已发起复核')
+  entry.appeal={at,reason:need(p.reason,760),decision:null};break}
+ case 'decideAppeal':{
+  teacher()
+  const w=r?.work[one(p.user,students)]
+  ok(w,'请核对提交人')
+  const entry=get(w.versions,p.id)
+  ok(entry.appeal&&!entry.appeal.decision,'没有待复核的申请')
+  const decision={score:number(p.score,0,100),note:need(p.note,900),at}
+  entry.appeal.decision=decision
+  c.gradeLog.push({id:entry.id,user:p.user,room:r.id,kind:'复核',original:entry.feedback.score,...decision})
   break}
  case 'annotate':{
   teacher();const w=r?.work[one(p.user,students)],row=w?.versions.at(-1)

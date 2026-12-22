@@ -6,7 +6,7 @@ const {M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,t
 const drafts=new Map()
 const idFor=f=>{
  const p=JSON.parse(f.dataset.p||'{}')
- return JSON.stringify([K.user,ctx.course,ctx.classId,ctx.roomId,K.page,f.dataset.action==='draft'?K.view.planId:'',f.dataset.action,p.id||p.user||p.kind||p.questionId||''])
+ return JSON.stringify([K.user,ctx.course,ctx.classId,ctx.roomId,K.page,f.dataset.action==='draft'?K.view.planId:'',f.dataset.action,p.id||p.user||p.kind||p.questionId||p.version||''])
 }
 const value=el=>el.type==='checkbox'?el.checked:el.value
 const assign=(el,v)=>{if(el.type==='checkbox')el.checked=v;else el.value=v}
