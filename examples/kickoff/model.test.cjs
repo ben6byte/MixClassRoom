@@ -432,3 +432,18 @@ test('逐条回复只绑定上一版已有的批注',()=>{
  const versions=see('teacher').room.work.li.versions
  assert.deepEqual(versions[1].responses,['保留长镜头']);assert.equal(versions[0].marks[0].note,'注意空间关系')
 })
+test('教务导出只含所选班级汇总，返修按人计数，审计记录只在教务可见',()=>{
+ const {t,li,see,apply}=lesson()
+ li('ask',{topic:'片段',text:'私密追问'});li('observe',{text:'个人答案'})
+ t('end');li('submit',{text:'初稿正文'})
+ t('grade',{id:see('li').work.versions[0].id,user:'li',revise:true,note:'批改意见'})
+ li('submit',{text:'新版正文',why:'补充'})
+ assert.throws(()=>li('issueSummary'));assert.throws(()=>t('issueSummary'))
+ const {report}=apply('admin','issueSummary')
+ assert.equal(report.stats[0].handedIn,1);assert.equal(report.stats[0].total,2)
+ assert.doesNotMatch(JSON.stringify(report),/李晨|个人答案|私密追问|初稿正文|新版正文|批改意见|私密标签/)
+ assert.equal(see('admin').adminLog.length,1);assert(!see('teacher').adminLog)
+ apply('admin','settings',{team:'联合任教',focus:'自由',budget:800})
+ assert.equal(see('admin').adminLog.length,2)
+ assert.throws(()=>apply('li','settings',{team:'普通',focus:'自由',budget:0}))
+})

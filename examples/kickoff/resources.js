@@ -82,8 +82,8 @@ pages.share=v=>h('共建审核','仅当前班级的有效投稿。审核、入�
  a.status==='stored'?a.uses.map(use=>btn(use==='prep'?(a.inPrep?'已放入备课参考':'加入备课参考'):use==='display'?'在当前大屏展示':'开放给学生自学','usePost',{id:a.id,use,confirmText:'确认用于'+uses[use]+'？'},'soft')).join(''):para(a.note))+
  a.history.map(e=>row(uses[e.use],day(e.at)+' · '+e.lesson)).join(''),tag(status[a.status]))).join('')||blank('暂无可审核的投稿','学生可从个人知识库选择版本及授权范围。'))
 K.admin=v=>h('教学运行','教务示例只接收班级与课堂汇总。')+duo(card('本课程教学班',v.classes.map(c=>row(c.name,c.term+' · '+c.hours+' 学时 · '+c.requests+' 个入班申请',tag(c.people+' 人'))).join('')||sub('尚未建班。'))+
- card('所选班级的课堂',v.stats.map((r,i)=>row('课堂 '+(i+1),'已回应 '+r.submitted+' / '+r.total+' 人 · 已交 '+r.done+' / '+r.groups+' 组',tag(r.active?'进行中':'已结束'))).join('')||sub('暂无课堂。')),
- K.preAdmin(v)+card('教学运行偏好',form('settings',input('team','教学团队名称',v.settings.team)+select('focus','专注模式',['提醒','自由'],v.settings.focus)+input('budget','AI 演示额度（0 至 10000）',v.settings.budget,'number')+sub('仅保存演示设置，不接管个人设备，不产生费用。'),'确认更新',{confirmText:'确认更改本地示例的运行偏好与额度？'})))
+ K.operatingReport(v),
+ K.preAdmin(v)+card('教学运行偏好',form('inspectSettings',input('team','教学团队名称',v.settings.team)+select('focus','专注模式',['提醒','自由'],v.settings.focus)+input('budget','AI 演示额度（0 至 10000）',v.settings.budget,'number')+sub('仅保存演示设置，不接管个人设备，不产生费用。'),'预览变更'))+K.adminHistory(v))
 handlers.portfolio=async({course,classId,roomId})=>{if(discard()){Object.assign(ctx,{course,classId,roomId});await jump('profile',true)}}
 pages.profile=v=>h('我的',who(v.user)+' · '+(K.shared?'本机服务':'浏览器本地保存'),btn('切换身份','switch',{},'primary','person'))+
  duo(card('常用入口',student()?row('个人自学','查看个人计划',go('打开','learn'))+row('私人笔记','管理自己的资料和授权',go('打开','library')):teacher()?row('备课工作台','编辑课次草稿',go('进入','prep'))+row('课后复盘','查看课堂与批改',go('查看','grade')):go('教学运行','home'))+

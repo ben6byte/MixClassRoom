@@ -75,7 +75,17 @@ M.extend(ctx=>{
   d.resourceIds=has?d.resourceIds.filter(id=>id!==item.id):[...d.resourceIds,item.id];break}
  case 'review':teacher();ok(r,'请先选择一节课');c.reviews.push({id:uid('rev'),room:r.id,note:need(p.note,1600),at});break
  case 'adopt':teacher();d.memo=clean(d.memo+'\n'+get(c.reviews,p.id).note,1600);break
- case 'settings':ok(user==='admin','仅限教务');s.settings={focus:one(p.focus,['提醒','自由']),team:need(p.team,90),budget:number(p.budget,0,10000)};break
+ case 'settings':{
+  ok(user==='admin','仅限教务');const old=s.settings
+  s.settings={focus:one(p.focus,['提醒','自由']),team:need(p.team,90),budget:number(p.budget,0,10000)}
+  s.adminLog??=[];s.adminLog.push({title:'变更运行偏好',at,note:old.team+' / '+old.focus+' / '+old.budget+' → '+s.settings.team+' / '+s.settings.focus+' / '+s.settings.budget})
+  break}
+ case 'issueSummary':{
+  ok(user==='admin'&&k,'仅限当前教学班的教务汇总')
+  const info=M.stateFor(s,user,c.id,k.id,null,at)
+  result.report={course:c.publicName,className:k.name,term:k.term,generatedAt:at,enrolled:k.members.length,stats:info.stats}
+  s.adminLog??=[];s.adminLog.push({title:'生成班级汇总',classId:k.id,at,note:k.name+' · '+k.term+' · '+info.stats.length+' 次课堂'})
+  break}
  case 'survey':{const w=mine();w.survey=need(p.text,160);break}
  case 'preSave':case 'preSubmit':case 'preHint':case 'issueHint':{
   ok(k,'请选择教学班')

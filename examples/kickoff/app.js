@@ -151,7 +151,7 @@ async function send(action,p={},next='',msg='已保存'){
    localStorage.setItem(key,JSON.stringify(state));return result
   }
   const result=(!shared&&navigator.locks)?await navigator.locks.request(key,transact):await transact()
-  K.edits.done(action,p)
+  K.edits.done(action==='settings'?'inspectSettings':action,p)
   for(const key of ['course','classId','roomId'])if(key in result)ctx[key]=result[key]
   dirty=false;modal.close()
   if(next)page=next
