@@ -17,11 +17,17 @@ GitHub 只展示源码和说明。启动预览后从 [一体化工作台](http:/
 ```sh
 git clone --branch codex/8-kickoff --single-branch https://github.com/ben6byte/MixClassRoom.git MixClassRoom-v1
 cd MixClassRoom-v1
-node --test examples/kickoff/model.test.cjs
+node --test examples/kickoff/model.test.cjs examples/kickoff/server.test.cjs
 python3 tools/preview.py
 ```
 
 在本机打开 [教师三栏工作台](http://127.0.0.1:8765/prototype/)、[学生练习](http://127.0.0.1:8765/examples/student/) 或 [课堂控制与大屏](http://127.0.0.1:8765/docs/ui/lesson-043/#demo)。这些已有样例独立运行。按 Ctrl+C 关闭本机服务。已克隆本分支时仅需从仓库根执行最后两条命令。
+
+## 在多窗口演练同一节课
+
+在仓库根运行 `node examples/kickoff/server.cjs`，再打开 [本机联动示例](http://127.0.0.1:8766/)，可在同一台电脑的不同浏览器分别选择教师、学生与大屏。它使用独立的内存记录，不会加载其他示例中的笔记。按 Ctrl+C 即停止，课堂数据随后清空，采集项目仍保留在采集所用浏览器。
+
+该模式仅监听 127.0.0.1。浏览器按身份获取不同的显示内容，但允许切换示例身份。仅限本机测试，不可作为正式账号权限系统。每次变更检查修订号，相同请求重试不重复发布。实测四个独立浏览器上下文完成 38 步教学流程。
 
 ## 阶段一 · 课程和学习记录
 
@@ -45,6 +51,6 @@ python3 tools/preview.py
 ## 开发与复测
 
 - 页面分工见 [入口](app.js)、[教师](teacher.js)、[课堂与批改](classroom.js)、[学生](student.js)、[资源与投稿](resources.js)、[录音拍页](capture.js)、[样式](ui.css)。修改规则同时更新业务测试。先核对 Issue 分配，不同时改同一文件。
-- 本地 Node 回归 13 项通过。Chrome 初次布局检查覆盖 24 种身份与页面组合、每种 5 个宽度。另实测教师、两名学生、大屏的 38 步流程。模拟摄像头与麦克风生成 1280×720 的双轨视频，真实教室光线和翻页效果待测。
+- 本地 Node 业务 13 项、联动服务 4 项通过。Chrome 初次布局检查覆盖 24 种身份与页面组合、每种 5 个宽度。另实测教师、两名学生、大屏的 38 步流程。模拟摄像头与麦克风生成 1280×720 的双轨视频，真实教室光线和翻页效果待测。
 - 使用已有 [多端图册](../../docs/ui/lesson-043/review-043.pdf) 对照设计。详细手册单独保存在产品负责人本机。
 - 本地身份切换、设备切换与模型提示均为演示。未接入真实账号、云端同步或外部模型。不能放入真实教学材料。回退时切回主分支使用原有入口，示例未迁移原有数据。

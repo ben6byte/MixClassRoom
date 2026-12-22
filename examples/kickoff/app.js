@@ -91,7 +91,7 @@ async function refresh(top=false,poll=false){
   if(index!==painted)return
   const recovered=errors;errors=0
   if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
-  if(poll&&(dirty||modal.open||saving||K.busy)){if(user!=='screen')stale();return}
+  if(poll&&(dirty||modal.open||saving||K.busy)&&user!=='screen'){if(user!=='screen')stale();return}
   view=next;Object.assign(K,{view,user,page,shared})
   if(user!=='screen')Object.assign(ctx,{course:view.course,classId:view.classId,roomId:view.roomId})
   redraw(top)
@@ -114,7 +114,12 @@ async function send(action,p={},next='',msg='已保存'){
  try{
   const transact=async()=>{
    const context={...ctx,revision:view.revision}
-   if(shared)return (await remote('change',{action,data:p,context})).result
+   if(shared){
+    const requestId=crypto.randomUUID()
+    const payload={action,data:p,context,requestId}
+    try{return (await remote('change',payload)).result}
+    catch(e){if(!(e instanceof TypeError))throw e;return (await remote('change',payload)).result}
+   }
    const {state,result}=M.update(load(),user,action,p,context)
    localStorage.setItem(key,JSON.stringify(state));return result
   }

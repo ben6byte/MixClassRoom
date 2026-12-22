@@ -1,0 +1,92 @@
+'use strict'
+// Loopback demonstration only. The caller can choose any demo identity.
+const http=require('node:http')
+const fs=require('node:fs')
+const path=require('node:path')
+const M=require('./model.js')
+require('./workflow.js')
+const dir='/examples/kickoff/',art='/docs/ui/lesson-043/src/art.js'
+const assets=new Set(['index.html','ui.css','app.js','teacher.js','classroom.js','student.js','capture.js','resources.js','model.js','workflow.js'])
+const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.pdf':'application/pdf'}
+const existing=new Set(['/prototype/index.html','/examples/student/index.html','/docs/ui/lesson-043/index.html','/docs/ui/lesson-043/review-043.pdf'])
+const root=path.resolve(__dirname,'../..')
+function server(){
+ let state=M.init()
+ const receipts=new Map()
+ return http.createServer(async function(req,res){
+  const port=req.socket.localPort
+  const reply=(code,data)=>{
+   res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'})
+   res.end(JSON.stringify(data))
+  }
+  res.setHeader('Cache-Control','no-store')
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('X-Frame-Options','DENY')
+  res.setHeader('Referrer-Policy','no-referrer')
+  const host=req.headers.host
+  if(!['localhost:'+port,'127.0.0.1:'+port].includes(host))return reply(403,{error:'仅限本机访问'})
+  if(req.headers.origin&&req.headers.origin!=='http://'+host)return reply(403,{error:'请使用同一站点打开'})
+  const route=req.url.split('?')[0]
+  if(req.method==='GET'||req.method==='HEAD'){
+   if(['/',dir,dir+'index.html'].includes(route)&&!new URL(req.url,'http://'+host).searchParams.has('shared')){
+    const u=new URL(req.url,'http://'+host)
+    u.searchParams.set('shared','1')
+    res.writeHead(302,{Location:dir+'index.html'+u.search});return res.end()
+   }
+   const pathname=route==='/'?dir+'index.html':route.endsWith('/')?route+'index.html':route
+   const extension=path.extname(pathname)
+   const approved=(pathname.startsWith(dir)&&assets.has(pathname.slice(dir.length)))||pathname===art||existing.has(pathname)||
+    (/^\/prototype\/[\w/-]+\.(js|css)$/.test(pathname))
+   if(!approved)return reply(404,{error:'预览范围之外'})
+   try{
+    const filename=path.join(root,pathname)
+    if(fs.realpathSync(filename)!==filename)throw Error()
+    const file=await fs.promises.readFile(filename)
+    res.writeHead(200,{'Content-Type':mime[extension],'Content-Length':file.length})
+    return res.end(req.method==='HEAD'?undefined:file)
+   }catch{return reply(404,{error:'文件不可用'})}
+  }
+  if(req.method!=='POST'||!['/local/view','/local/change'].includes(route))return reply(404,{error:'操作不可用'})
+  if(req.headers['content-type']?.split(';')[0]!=='application/json')return reply(415,{error:'请使用 JSON'})
+  try{
+   const chunks=[]
+   let length=0
+   for await(const chunk of req){
+    length+=chunk.length
+    if(length>256*1024)return reply(413,{error:'一次保存的内容过多'})
+    chunks.push(chunk)
+   }
+   const {user,context,action,data,requestId}=JSON.parse(Buffer.concat(chunks).toString('utf8'))
+   M.ok(context&&typeof context==='object','请选择教学班')
+   if(route==='/local/view'){
+    const result=M.stateFor(state,user,context.course,context.classId,context.roomId)
+    return reply(200,result)
+   }
+   const id=M.need(requestId,100)
+   const key=JSON.stringify([user,id]),body=JSON.stringify([user,action,data,context])
+   if(receipts.has(key)){
+    const stored=receipts.get(key)
+    if(stored.body!==body)return reply(409,{error:'此操作编号已用于不同内容，请刷新'})
+    return reply(200,stored.response)
+   }
+   if(context.revision!==state.revision)return reply(409,{error:'同一示例已有新版本，请刷新并比较改动'})
+   M.ok(data&&typeof data==='object'&&!Array.isArray(data),'请检查输入格式')
+   const next=M.update(state,user,action,data,context)
+   const response={revision:next.state.revision,result:next.result}
+   state=next.state
+   receipts.set(key,{body,response})
+   if(receipts.size>250)receipts.delete(receipts.keys().next().value)
+   return reply(200,response)
+  }catch(e){
+   if(e instanceof TypeError||e instanceof SyntaxError)return reply(400,{error:'请检查输入或重新选择课次'})
+   return reply(400,{error:e.message})
+  }
+ })
+}
+if(require.main===module){
+ const port=Number(process.argv[2]||8766)
+ if(!Number.isInteger(port)||port<1||port>65535)throw Error('端口范围为 1 至 65535')
+ const s=server()
+ s.listen(port,'127.0.0.1',()=>console.log('本机联动示例 http://127.0.0.1:'+port+'/  ·  停止服务即清空本轮示例教学记录'))
+}
+module.exports=server
