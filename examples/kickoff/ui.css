@@ -105,3 +105,24 @@ dialog:has(.player){width:min(760px,98vw)}.player canvas{width:100%;height:auto;
 @media(max-width:780px){.homeBlocks{display:block}}
 .planmap{width:100%;height:auto;border-radius:11px;display:block;margin:12px auto}
 #positionStage .planmap{cursor:crosshair;touch-action:manipulation;user-select:none}
+.syncPreview{margin:12px 0;padding:8px;border-radius:12px;background:#12233c;color:white}
+.syncPreview img{display:block;margin:auto;max-height:28vh;max-width:100%;border-radius:7px}
+.syncPreview img[hidden]{display:none}
+#slideTime{font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+#playCursor{margin:0;padding:0;accent-color:var(--accent)}
+#pageRail{display:flex;overflow:auto;gap:9px;margin:12px 0;position:relative;padding:3px}
+#pageRail button{display:grid;flex:0 0 106px;gap:4px;padding:4px;font-size:11px;font-variant-numeric:tabular-nums;margin:0}
+#pageRail img{width:96px;max-height:64px;object-fit:contain;border-radius:5px}
+#pageRail [aria-pressed=true]{border:2px solid var(--accent);background:var(--tint)}
+#markBox{margin-top:12px}
+#markBox:not([hidden]){display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+#markBox label{flex:1 1 135px;margin:0}
+#capStatus{font-variant-numeric:tabular-nums}
+.page-capture [hidden]{display:none!important}
+.page-capture .capturing .cameraSettings>:not(label):not(.actions),.page-capture .capturing .cameraSettings>label:not(.check){display:none}
+.page-capture .recordKeys [data-cap=pause]:disabled,.page-capture .capturing .recordKeys [data-cap=record]{display:none}
+.page-capture .capturing .recordKeys [data-cap=snap]{background:var(--accent);color:white}
+.page-capture #makeVideo{margin:6px 0 10px}
+.page-capture #renderStatus{font-size:14px;color:var(--accent);font-variant-numeric:tabular-nums}
+.page-capture .capturing #framing{scroll-margin-top:80px}
+@media(max-width:480px){.page-capture .recordKeys{gap:5px}.page-capture .recordKeys button{margin:0;padding:8px 10px}}
