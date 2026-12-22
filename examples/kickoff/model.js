@@ -24,10 +24,10 @@ function seedDraft(name='微电影编导',demo=false) {
   flow:['导入','观察','示范','小组实践','独立验证','总结'],minutes:90}
 }
 function makeCourse(id,name,demo=false){
- return {id,draft:seedDraft(name,demo),classes:demo?[{id:'k1',name:'2401 班',term:'秋季',hours:64,members:['li','lin'],requests:[]}]:[],
+ return {id,publicName:name,draft:seedDraft(name,demo),classes:demo?[{id:'k1',name:'2401 班',term:'秋季',hours:64,members:['li','lin'],requests:[]}]:[],
   releases:[],rooms:[],history:[],resources:[],reviews:[],gradeLog:[]}
 }
-function person(){return {notes:[],self:[],pin:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
+function person(){return {study:{},notes:[],self:[],pin:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
 function init(){
  const c=makeCourse('c1','微电影编导',true)
  const s={schema:1,revision:0,seq:1,courses:[c],personal:Object.fromEntries(students.map(id=>[id,person()])),contributions:[],settings:{team:'任课教师',focus:'提醒',budget:0},log:[]}
@@ -46,7 +46,15 @@ function publish(s,c,k,at){
  const snap={id:'v'+(++s.seq),n:c.releases.length+1,classId:k.id,courseId:c.id,className:k.name,time:at,body:copy(d),resources:copy(source)}
  c.releases.push(snap);return snap
 }
-const active=(r,t)=>!r.revoked&&(!r.expiry||r.expiry>=t.slice(0,10))
+const today=t=>new Date(Date.parse(t)+8*3600000).toISOString().slice(0,10)
+function expiry(value,at){
+ if(!value)return ''
+ const v=clean(value,10),time=Date.parse(v+'T00:00:00Z')
+ ok(Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===v&&v>=today(at),'请填写有效的到期日（北京时间）')
+ return v
+}
+const active=(r,t)=>!r.revoked&&(!r.expiry||r.expiry>=today(t))
+const studyKey=(c,k,r)=>[c.id,k?.id||'',r?.id||''].join('/')
 function audience(s,c,v,r,at){
  if(!v)return null
  const d=v.body
@@ -58,17 +66,21 @@ function audience(s,c,v,r,at){
 function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  one(user,Object.keys(actors))
  const teacher=user==='teacher',student=students.includes(user),admin=user==='admin'
- const c=s.courses.find(v=>v.id===course)||s.courses[0],k=c.classes.find(v=>v.id===classId)||c.classes[0]
+ const c=course?s.courses.find(v=>v.id===course):s.courses[0],k=classId?c?.classes.find(v=>v.id===classId):c?.classes[0]
+ const noScreen={revision:s.revision,user,board:null}
+ if(!c||(classId&&!k)){if(user==='screen')return noScreen;throw Error('课程或教学班已变更，请重新选择')}
  const member=!!k?.members.includes(user)
- const rr=c.rooms.filter(r=>r.classId===k?.id)
- const r=rr.find(v=>v.id===roomId)||rr.at(-1)
- const v=r?c.releases.find(v=>v.id===r.release):c.releases.filter(v=>v.classId===k?.id).at(-1)
- const list=s.courses.map(o=>({id:o.id,name:o.draft.name,major:o.draft.major,classes:o.classes.map(q=>({id:q.id,name:q.name,term:q.term}))}))
+ const rr=c.rooms.filter(r=>r.classId===k?.id&&(!student||!r.roster||r.roster.includes(user)))
+ const r=roomId?rr.find(v=>v.id===roomId):rr.at(-1)
+ if(roomId&&!r){if(user==='screen')return noScreen;throw Error('课堂不属于本班或当前身份')}
+ const latest=c.releases.filter(v=>v.classId===k?.id).at(-1)
+ const v=r?c.releases.find(v=>v.id===r.release):latest
+ const list=s.courses.map(o=>({id:o.id,name:teacher?o.draft.name:o.publicName,major:teacher?o.draft.major:'AI微短剧创作',classes:o.classes.map(q=>({id:q.id,name:q.name,term:q.term}))}))
  const meta={revision:s.revision,user,course:c.id,classId:k?.id||'',roomId:r?.id||'',catalog:list}
  const board=r?.active?{id:r.id,mode:r.mode,step:r.step,title:v.body.lesson,course:v.body.name,version:v.n,question:r.question||v.body.prompt,broadcast:r.broadcast,
   task:r.activity?v.body.task:'',revealed:r.revealed.map(j=>({n:j+1,label:points[j]})),count:r.publicCount?{done:Object.values(r.work).filter(w=>w.observation).length,total:k.members.length}:null}:null
  
- if(admin)return {...meta,settings:s.settings,classes:c.classes.map(q=>({id:q.id,name:q.name,term:q.term,people:q.members.length,requests:q.requests.length,hours:q.hours})),stats:rr.map(z=>({id:z.id,active:z.active,total:k.members.length,submitted:Object.values(z.work).filter(x=>x.observation).length,groups:z.groups.length,done:z.groups.filter(x=>x.submitted).length}))}
+ if(admin)return {...meta,settings:s.settings,classes:c.classes.map(q=>({id:q.id,name:q.name,term:q.term,people:q.members.length,requests:q.requests.length,hours:q.hours})),stats:rr.map(z=>({id:z.id,active:z.active,total:(z.roster||k.members).length,submitted:Object.values(z.work).filter(x=>x.observation).length,groups:z.groups.length,done:z.groups.filter(x=>x.submitted).length}))}
  const post=s.contributions.filter(p=>p.course===c.id&&p.classId===k?.id&&!p.withdrawn&&active(p,time))
  const allow=post.filter(p=>p.status==='stored'&&p.live&&p.uses.includes('study')).map(p=>({id:p.id,title:p.title,text:p.text,credit:p.credit,attachment:p.attachment}))
  const shown=post.find(p=>p.id===r?.showItem&&p.status==='stored'&&p.uses.includes('display'))
@@ -78,22 +90,25 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  if(teacher){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
-  if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice}
+  if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
   return {...meta,board,draft:c.draft,classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
-    posts:post.map(({privateId,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
+    posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
- const basic={...meta,personal:s.personal[user],member,pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
+ const {study={},...profile}=s.personal[user]
+ const personal={...profile,...(study[studyKey(c,k,r)]||{})}
+ const basic={...meta,personal,member,pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
  if(!member)return basic
- const own=r?.work[user]||work(),min={...basic,board,version:audience(s,c,v,r,time),materials:allow}
+ const own=r?.work[user]||work(),min={...basic,board,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),latest:audience(s,c,latest,null,time),version:audience(s,c,v,r,time),materials:allow}
  if(!r)return min
  const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
  return {...min,work:own,room:{id:r.id,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
-   questions:r.questions.filter(q=>q.owner===user),joined:r.attendance.includes(user)},hint:own.hints? hints.slice(0,own.hints):[]}
+   questions:r.questions.filter(q=>q.owner===user),joined:r.attendance.includes(user)},hint:own.hints? hints.slice(0,Math.min(own.hints,r.answers?4:3,v.body.helper)):[]}
 }
 const extensions=[]
-const api={students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,stateFor,extend(fn){extensions.push(fn)}}
+const api={students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
 function update(original,user,action,data={},context={},at=new Date().toISOString()){
+ if(context.revision!=null)ok(context.revision===original.revision,'数据已更新，请刷新后重新核对')
  const s=copy(original)
  one(user,Object.keys(actors))
  const c=s.courses.find(v=>v.id===context.course),k=c?.classes.find(v=>v.id===context.classId),r=c?.rooms.find(v=>v.id===context.roomId&&k&&v.classId===k.id)
@@ -101,10 +116,17 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  const uid=p=>p+(++s.seq)
  const teacher=()=>ok(user==='teacher','此操作仅限教师')
  const student=()=>ok(students.includes(user),'此操作仅限学生')
- const enrolled=()=>{student();ok(k?.members.includes(user),'请先加入本教学班')}
+ const enrolled=()=>{student();ok(k?.members.includes(user),'请先加入本教学班');ok(!r?.roster||r.roster.includes(user),'未参与这次修读')}
  const live=()=>ok(r?.active,'请先选择正在进行的课堂')
  const mine=()=>{enrolled();ok(r,'当前没有课堂记录');return r.work[user]??=work()}
  const result={}
+ ok(!context.classId||k,'无效教学班')
+ ok(!context.roomId||r,'无效课堂')
+ if(r?.active&&['control','end','clearDisplay','usePost','designate'].includes(action)){
+  const device=context.device||'电脑'
+  if(action==='control'&&data.kind==='accept')ok(device===r.transfer,'请在目标设备确认接管')
+  else ok(device===r.control,'请在当前主控设备操作')
+ }
  ok(c||action==='create','课程已切换，请刷新后重试')
  const d=c?.draft
  switch(action) {
@@ -138,8 +160,8 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  case 'start':{
   teacher();const ver=c.releases.find(q=>q.id===data.id&&q.classId===k?.id)
   ok(ver,'请选择本班发布版本');ok(!c.rooms.some(z=>z.active&&z.classId===k.id),'本班仍有未结束的课堂')
-  const z=room(uid('r'),ver);z.started=at;c.rooms.push(z);result.roomId=z.id;break}
- case 'end':teacher();live();r.active=false;r.ended=at;r.transfer=null;r.broadcast='';break
+  const z=room(uid('r'),ver);z.control=one(context.device||'电脑',['手机','Pad','电脑']);z.started=at;c.rooms.push(z);result.roomId=z.id;break}
+ case 'end':teacher();live();r.roster=[...k.members];r.active=false;r.ended=at;r.transfer=null;r.broadcast='';break
  case 'control':{
   teacher();live()
   switch(data.kind){
@@ -160,7 +182,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   w.observation=answer;w.log.push({kind:'观察',text:answer,at,hints:w.hints});if(!r.attendance.includes(user))r.attendance.push(user);break}
  case 'hint':{
   live();const w=mine();ok(v.body.helper>0,'本次任务关闭 AI 提示')
-  const max=r.answers?4:Math.min(v.body.helper,3)
+  const max=Math.min(v.body.helper,r.answers?4:3)
   ok(w.hints<max,'已达本次开放的提示层级')
   if(!w.hints){w.beforeHint=clean(data.text,1500);if(!w.first)w.first=w.beforeHint}
   w.hints++;break}
@@ -176,4 +198,3 @@ api.update=update
 global.MixModel=api
 if(typeof module==='object')module.exports=api
 })(globalThis)
-

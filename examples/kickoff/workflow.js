@@ -29,8 +29,8 @@ M.extend(ctx=>{
   teacher();const item={id:uid('f'),title:need(p.title,90),source:need(p.source,290),content:need(p.content,3500),status:'inbox',study:false,expiry:'',added:at}
   c.resources.push(item);result.id=item.id;break}
  case 'archive':{
-  teacher();const item=get(c.resources,p.id);ok(!item.revoked,'授权已撤回');ok(!p.expiry||/^\d{4}-\d\d-\d\d$/.test(p.expiry),'请选择正确日期')
-  item.status='ready';item.study=p.study===true;item.expiry=p.expiry||'';break}
+  teacher();const item=get(c.resources,p.id);ok(!item.revoked,'授权已撤回');const date=M.expiry(p.expiry,at)
+  item.status='ready';item.study=p.study===true;item.expiry=date;break}
  case 'revokeResource':teacher();get(c.resources,p.id).revoked=true;break
  case 'link':{
   teacher();const item=get(c.resources,p.id);const has=d.resourceIds.includes(item.id)
@@ -68,7 +68,7 @@ M.extend(ctx=>{
   g.submitted={at,by:user,revision:g.revision,text:g.text,members:[...g.members],roles:{...g.roles},id:uid('sub')};break}
  case 'designate':{teacher();live();const g=get(r.groups,p.id);requireVersion(g);g.lead=one(p.user,g.members);break}
  case 'oral':{
-  const w=mine();ok(r.active||v.body.verify!=='now','本任务须在课堂中完成')
+  const w=mine();ok(!w.verification,'已完成独立验证，原始口述已锁定');ok(r.active||v.body.verify!=='now','本任务须在课堂中完成')
   w.oral=need(p.oral,1200);w.doubt=clean(p.doubt,600);w.log.push({kind:'独立总结',text:w.oral,at});break}
  case 'defer':{
   const w=mine();ok(v.body.verify!=='now'&&!w.verification,'本次不能延期');w.later=true;break}
@@ -88,13 +88,13 @@ M.extend(ctx=>{
  case 'grade':{
   teacher();const w=r?.work[one(p.user,students)];ok(w?.versions?.length,'请选择已交作品')
   const row=w.versions.at(-1);ok(row.id===p.id&&!row.feedback,'此版本已处理，请核对最新版本')
-  const fb={at,note:need(p.note,1200),point:clean(p.point,80),revise:p.revise===true,score:p.revise?null:number(p.score,0,100)}
+  const fb={at,note:need(p.note,1200),point:clean(p.point,80),revise:p.revise===true,score:p.revise===true?null:number(p.score,0,100)}
   row.feedback=fb;c.gradeLog.push({id:row.id,user:p.user,room:r.id,...fb});break}
  case 'savePrivate':{const q=me();q.notes.push({id:uid('n'),at,title:need(p.title,90),text:need(p.text,2400),version:1});break}
  case 'newVersion':{const q=me();const row=get(q.notes,p.id);row.version++;row.text=need(p.text,2400);row.at=at;break}
  case 'pin':me().pin=one(p.value,['course','personal']);break
  case 'progress':{
-  const q=me();q.progress=number(p.progress,0,92);q.mode=one(p.mode,['原声','文字','合成朗读']);q.savedPractice=clean(p.text,900);break}
+  const profile=me();profile.study??={};const q=profile.study[M.studyKey(c,k,r)]??={};q.progress=number(p.progress,0,92);q.mode=one(p.mode,['原声','文字','合成朗读']);q.savedPractice=clean(p.text,900);break}
  case 'self':{
   const q=me();const title=need(p.title,100),steps=need(p.steps,900).split('\n').filter(x=>x.trim())
   const row=p.id?get(q.self,p.id):{id:uid('l'),version:0}
@@ -106,9 +106,9 @@ M.extend(ctx=>{
   enrolled();const n=get(me().notes,p.id)
   ok(n.version===+p.version,'所选版本已有改动，请重新预览')
   const uses=['prep','display','study'].filter(k=>p[k]===true)
-  ok(p.accept===true,'请核对内容及授权后再提交')
+  ok(uses.length,'请选择至少一种授权用途');ok(p.accept===true,'请核对内容及授权后再提交')
   ok(!s.contributions.some(x=>x.classId===k.id&&x.privateId===n.id&&x.version===n.version&&!x.withdrawn&&!['returned','rejected'].includes(x.status)),'这个版本已经提交，请勿重复')
-  const expiry=clean(p.expiry,10);ok(!expiry||(/^\d{4}-\d\d-\d\d$/.test(expiry)&&expiry>=at.slice(0,10)),'有效期已过')
+  const expiry=M.expiry(p.expiry,at)
   s.contributions.push({id:uid('p'),owner:user,at,course:c.id,classId:k.id,privateId:n.id,version:n.version,title:n.title,text:n.text,
     credit:p.named===true?actors[user]:'匿名',uses,expiry,status:'pending',live:false,withdrawn:false,history:[],attachment:clean(p.attachment,300)})
   break}
@@ -118,11 +118,13 @@ M.extend(ctx=>{
   a.note=a.status==='approved'?clean(p.note,360):need(p.note,360);break}
  case 'storePost':{
   const a=assignedPost();ok(a.status==='approved','请先审核通过');a.status='stored';a.storedAt=at
-  s.personal[a.owner].badges.push({id:a.id,title:a.title,at,kind:'正式入库'});break}
+  const badges=s.personal[a.owner].badges,key=[c.id,a.privateId,a.version].join('/')
+  if(!badges.some(x=>x.key===key))badges.push({key,id:a.id,title:a.title,at,kind:'正式入库'});break}
  case 'usePost':{
   const a=assignedPost();ok(a.status==='stored','尚未入库')
   const use=one(p.use,a.uses);if(use==='display'){live();r.showItem=a.id}else if(use==='study'){a.live=true}
-  const spot=r?.id||k.id
+  if(use==='prep'){a.inPrep=true;break}
+  const spot=use==='study'?k.id:r.id
   if(!a.history.some(h=>h.use===use&&h.spot===spot))a.history.push({at,spot,use,lesson:v?.body.lesson||k.name})
   break}
  case 'clearDisplay':teacher();live();r.showItem='';break
@@ -131,4 +133,3 @@ M.extend(ctx=>{
  return true
 })
 })(globalThis.MixModel)
-

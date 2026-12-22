@@ -43,14 +43,14 @@ test('请求提示卡住时保护原文，L0 始终禁止',()=>{
  assert.throws(()=>lesson({helper:0}).li('hint'))
 })
 test('教师明确切换导航与活动，临时集合不清空现场',()=>{
- const {t,li,see}=lesson()
+ const {t,li,see,ctx}=lesson()
  t('control',{kind:'mode',value:'free'})
  assert.throws(()=>li('groupCreate',{name:'光影组'}))
  t('control',{kind:'activity',value:true});li('groupCreate',{name:'光影组'})
  li('groupWrite',{text:'镜头二已完成',revision:1});t('control',{kind:'broadcast',value:'先暂停'});t('control',{kind:'broadcast',value:''})
  assert.equal(see('li').room.groups[0].text,'镜头二已完成')
  t('control',{kind:'handoff',value:'Pad'});assert.equal(see('teacher').room.control,'电脑')
- t('control',{kind:'accept',value:'Pad'});assert.equal(see('teacher').room.control,'Pad')
+ assert.throws(()=>t('control',{kind:'accept',value:'Pad'}));ctx.device='Pad';t('control',{kind:'accept',value:'Pad'});assert.equal(see('teacher').room.control,'Pad')
 })
 test('全员确认绑定版本，成员加入和改稿使之前的确认失效',()=>{
  const {t,li,lin,see}=lesson({team:'all'});t('control',{kind:'activity',value:true})
@@ -107,4 +107,35 @@ test('发布时检查引用权限，撤销立即停止学生访问',()=>{
  t('start',{id:see('teacher').releases[1].id})
  assert.equal(see('li').version.files.length,1);t('revokeResource',{id:a.id});assert.equal(see('li').version.files.length,0)
 })
-
+test('失效标识不回落到其他课堂，随后入班不改写旧课',()=>{
+ const {t,ctx,state,see,apply}=lesson()
+ t('draft',{name:'尚未公开课程名'})
+ assert.doesNotMatch(JSON.stringify(see('li')),/尚未公开课程名/)
+ for(const key of ['course','classId','roomId']){
+  const x={...ctx,[key]:'wrong'}
+  assert.equal(M.stateFor(state(),'screen',x.course,x.classId,x.roomId).board,null)
+  assert.throws(()=>M.update(state(),'teacher','end',{},x))
+ }
+ t('end');t('admit',{id:'guest'})
+ assert.equal(see('admin').stats[0].total,2)
+ assert.throws(()=>apply('guest','submit',{text:'旧课'}))
+ t('publish');assert.equal(see('li').latest.n,2);assert.equal(see('li').version.n,1)
+})
+test('过时写入与已移交主控拦截，未提交提示草稿不进入教师端',()=>{
+ const {t,ctx,li,see,state}=lesson({helper:5})
+ li('hint',{text:'隐藏思考'});assert.doesNotMatch(JSON.stringify(see('teacher')),/隐藏思考/)
+ assert.throws(()=>M.update(state(),'teacher','publish',{},{...ctx,revision:0}))
+ t('control',{kind:'answers',value:true});li('hint');li('hint');li('hint')
+ t('control',{kind:'answers',value:false});assert.equal(see('li').hint.length,3)
+ t('control',{kind:'handoff',value:'手机'});ctx.device='手机';t('control',{kind:'accept',value:'手机'})
+ ctx.device='电脑';assert.throws(()=>t('control',{kind:'broadcast',value:'错误设备'}))
+})
+test('口述锁定，练习按课堂分开，授权按北京时间截止',()=>{
+ const {t,li,see}=lesson()
+ li('oral',{oral:'重新定位'});li('verify',{choice:'A',text:'回到同侧'})
+ assert.throws(()=>li('oral',{oral:'改写'}))
+ li('progress',{progress:28,mode:'文字',text:'私密进度'});assert.equal(see('li').personal.progress,28)
+ t('end');t('start',{id:see('teacher').releases[0].id});assert.equal(see('li').personal.progress,0)
+ assert(!M.active({expiry:'2026-12-22'},'2026-12-22T16:00:00Z'))
+ assert.throws(()=>M.expiry('2027-02-30','2026-12-22T16:00:00Z'))
+})
