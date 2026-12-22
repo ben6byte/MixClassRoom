@@ -167,3 +167,74 @@ test('公开目录在发布后改名，课前进度可在上课时继续',()=>{
  assert.equal(v.catalog[0].name,'影视构图');assert.equal(v.catalog[0].major,'视频创作')
  assert.equal(v.personal.progress,28)
 })
+test('切换草稿独立保留课次任务，但标准和目标跟随本体课',()=>{
+ const {t,see}=lesson()
+ const original=see('teacher').draft
+ t('newLesson',{title:'自由调度',copy:true})
+ assert.equal(see('teacher').draft.memo,'')
+ t('draft',{goal:'统一目标',task:'新的作品任务',markers:'动作\n声音',scenario:'custom'})
+ const other=see('teacher').planId
+ t('switchLesson',{id:see('teacher').plans[0].id})
+ assert.equal(see('teacher').draft.task,original.task)
+ assert.equal(see('teacher').draft.goal,'统一目标')
+ assert.equal(see('teacher').draft.standard.find(q=>q.objective).body,'统一目标')
+ t('switchLesson',{id:other})
+ assert.deepEqual(see('teacher').draft.markers,['动作','声音'])
+ assert.equal(see('teacher').draft.task,'新的作品任务')
+ assert.equal(see('teacher').version.body.task,original.task)
+ t('draft',{task:'替换稿'})
+ const at=see('teacher').changes.at(-1).at
+ t('restoreDraft',{at,offset:0})
+ assert.equal(see('teacher').draft.task,'新的作品任务')
+})
+test('多班发布中任何班级无效都不写入，发布版本和学情按班隔离',()=>{
+ const {t,see,state}=lesson()
+ const {classId}=t('class',{name:'2402',term:'秋季',hours:32})
+ assert.throws(()=>t('publish',{targets:['k1','missing']}))
+ assert.equal(see('teacher').releases.length,1)
+ const due='2099-03-01'
+ assert.equal(t('publish',{targets:['k1',classId],due}).versions.length,2)
+ const versions=see('teacher').releases
+ assert.notEqual(versions[1].id,versions[2].id)
+ assert.equal(see('li').latest.due,due)
+ assert.equal(M.stateFor(state(),'li','c1',classId).member,false)
+ assert.equal(M.stateFor(state(),'screen','c1',classId).board,null)
+})
+test('自定义课程的揭示点、题目和过期资源检查',()=>{
+ const {t,see}=lesson()
+ t('end');t('draft',{markers:'色彩、光线',scenario:'custom'})
+ const a=t('resource',{title:'调色片段',content:'只用于近期',source:'教师原创'})
+ t('archive',{id:a.id,study:true,expiry:'2098-04-01'});t('link',{id:a.id})
+ assert.throws(()=>t('publish',{due:'2099-01-01'}))
+ t('publish')
+ t('start',{id:see('teacher').releases.at(-1).id})
+ assert.throws(()=>t('control',{kind:'reveal',value:2}))
+ t('control',{kind:'reveal',value:1});assert.equal(see('screen').board.revealed[0].label,'光线')
+ assert.equal(see('screen').board.scenario,'custom')
+})
+test('自学任务按各自版本恢复进度，教师和其他人看不到个人练习',()=>{
+ const {li,see}=lesson()
+ li('self',{title:'三人对话怎么拍',steps:'观察\n拍摄'})
+ const id=see('li').personal.self[0].id
+ li('selfProgress',{id,index:1,version:1,position:78,practice:'个人作业X',reflection:'反思X',method:'观看',rating:'需要再练'})
+ li('progress',{progress:18,mode:'文字',text:'课堂草稿X'})
+ const q=see('li').personal
+ assert.equal(q.self[0].entries[1].position,78);assert.equal(q.progress,18)
+ assert.equal(see('li').work.assessment,null)
+ for(const user of ['teacher','admin','lin','screen'])assert.doesNotMatch(JSON.stringify(see(user)),/个人作业X|反思X|课堂草稿X/)
+ li('self',{id,version:1,title:'轴线',steps:'第一步'})
+ assert.throws(()=>li('selfProgress',{id,index:0,version:1,position:3}))
+ li('selfRestore',{id,version:1})
+ const restored=see('li').personal.self[0]
+ assert.equal(restored.version,3);assert.equal(restored.entries[1].position,78)
+})
+test('跨课成长只按本人实际修读记录汇集，单独保留每次教师确认',()=>{
+ const {t,li,see}=lesson()
+ li('oral',{oral:'观点'});li('verify',{choice:'A',text:'个人判断'})
+ t('assess',{id:'li',status:'已掌握',note:'已有依据'})
+ t('end');t('start',{id:see('teacher').releases[0].id})
+ li('observe',{text:'新课堂'})
+ const rows=see('li').personal.portfolio
+ assert.equal(rows.length,2);assert.equal(rows[0].assessment.status,'已掌握')
+ assert.equal(rows[1].assessment,null);assert.equal(see('lin').personal.portfolio.length,0)
+})

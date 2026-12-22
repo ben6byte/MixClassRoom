@@ -98,9 +98,30 @@ M.extend(ctx=>{
  case 'self':{
   const q=me();const title=need(p.title,100),steps=need(p.steps,900).split('\n').filter(x=>x.trim())
   const row=p.id?get(q.self,p.id):{id:uid('l'),version:0}
-  row.title=title;row.steps=steps;row.version++;row.done=[];if(!p.id)q.self.push(row);break}
+  if(p.id){
+   ok(row.version===+p.version,'计划已更新，请重新核对')
+   row.archive??=[]
+   row.archive.push({at,title:row.title,version:row.version,steps:row.steps,done:row.done,entries:row.entries||{}})
+   row.archive=row.archive.slice(-12)
+  }
+  row.title=title;row.steps=steps;row.version++;row.done=[];row.entries={};row.last=0
+  if(!p.id)q.self.push(row)
+  q.lastSelf=row.id
+  break}
+ case 'selfProgress':{
+  const profile=me(),row=get(profile.self,p.id)
+  ok(row.version===+p.version,'自学计划已变化，请核对当前版本')
+  const step=one(+p.index,row.steps.map((_,j)=>j))
+  row.entries??={};row.entries[step]={at,position:number(p.position,0,86400),practice:clean(p.practice,1500),reflection:clean(p.reflection,900),material:clean(p.material,200),method:one(p.method,['观看','听讲','阅读','实践']),rating:one(p.rating,['未评估','已掌握','需要再练'])}
+  row.last=step;profile.lastSelf=row.id;break}
+ case 'selfRestore':{
+  const row=get(me().self,p.id),old=row.archive?.find(a=>a.version===+p.version)
+  ok(old,'无法找到旧版计划')
+  row.archive.push({at,title:row.title,version:row.version,steps:row.steps,done:row.done,entries:row.entries||{}})
+  Object.assign(row,copy({title:old.title,version:row.version+1,steps:old.steps,done:old.done,entries:old.entries,last:0}))
+  row.archive=row.archive.slice(-12);break}
  case 'completeStep':{
-  const lesson=get(me().self,p.id);const i=one(+p.index,lesson.steps.map((_,j)=>j))
+  const lesson=get(me().self,p.id);me().lastSelf=lesson.id;const i=one(+p.index,lesson.steps.map((_,j)=>j))
   lesson.done=lesson.done.includes(i)?lesson.done.filter(j=>j!==i):[...lesson.done,i];break}
  case 'contribute':{
   enrolled();const n=get(me().notes,p.id)

@@ -156,7 +156,7 @@ async function send(action,p={},next='',msg='已保存'){
   dirty=false;modal.close()
   if(next)page=next
   await refresh(!!next)
-  note(result.version?'本班已发布 V'+result.version:msg)
+  note(result.versions?.length>1?'已发布到 '+result.versions.length+' 个教学班':result.version?'本班已发布 V'+result.version:msg)
   after[action]?.(result,p)
   return result
  }catch(e){if(e.message.includes('刷新'))stale();fail(e.message)}finally{saving=false}

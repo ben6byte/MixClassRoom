@@ -55,10 +55,11 @@ pages.share=v=>h('共建审核','仅当前班级的有效投稿。审核、入�
 K.admin=v=>h('教学运行','教务示例只接收班级与课堂汇总。')+duo(card('本课程教学班',v.classes.map(c=>row(c.name,c.term+' · '+c.hours+' 学时 · '+c.requests+' 个入班申请',tag(c.people+' 人'))).join('')||sub('尚未建班。'))+
  card('所选班级的课堂',v.stats.map((r,i)=>row('课堂 '+(i+1),'已回应 '+r.submitted+' / '+r.total+' 人 · 已交 '+r.done+' / '+r.groups+' 组',tag(r.active?'进行中':'已结束'))).join('')||sub('暂无课堂。')),
  card('教学运行偏好',form('settings',input('team','教学团队名称',v.settings.team)+select('focus','专注模式',['提醒','自由'],v.settings.focus)+input('budget','AI 演示额度（0 至 10000）',v.settings.budget,'number')+sub('仅保存演示设置，不接管个人设备，不产生费用。'),'确认更新',{confirmText:'确认更改本地示例的运行偏好与额度？'})))
+handlers.portfolio=async({course,classId,roomId})=>{if(discard()){Object.assign(ctx,{course,classId,roomId});await jump('profile',true)}}
 pages.profile=v=>h('我的',who(v.user)+' · '+(K.shared?'本机服务':'浏览器本地保存'),btn('切换身份','switch',{},'primary','person'))+
  duo(card('常用入口',student()?row('个人自学','查看个人计划',go('打开','learn'))+row('私人笔记','管理自己的资料和授权',go('打开','library')):teacher()?row('备课工作台','编辑课次草稿',go('进入','prep'))+row('课后复盘','查看课堂与批改',go('查看','grade')):go('教学运行','home'))+
  card('使用帮助',go('使用说明','guide')+link('原教师工作台','../../prototype/')),
- student()?card('本次学习档案',v.work?row('首次尝试',v.work.first||'暂无记录')+row('辅导后回应',v.work.observation||'暂无回应',tag(v.work.hints+' 次提示'))+row('独立作答',v.work.verification?.text||'待验证')+row('教师确认',v.work.assessment?.note||'等待教师确认',tag(v.work.assessment?.status||'待评价'))+go('作业成绩','work')+go('个人计划','learn'):sub('选择已参加的课堂查看。')):card('使用范围',sub('虚构班级与样例身份，仅限本机试用。请勿录入真实学生信息、内部教材和个人凭证。')))
+ student()?card('本次学习档案',v.work?row('首次尝试',v.work.first||'暂无记录')+row('辅导后回应',v.work.observation||'暂无回应',tag(v.work.hints+' 次提示'))+row('独立作答',v.work.verification?.text||'待验证')+row('教师确认',v.work.assessment?.note||'等待教师确认',tag(v.work.assessment?.status||'待评价'))+go('作业成绩','work')+go('个人计划','learn'):sub('选择已参加的课堂查看。'))+card('跨课成长记录',v.personal.portfolio.slice().reverse().map(a=>row(a.courseName+' · '+a.lesson,a.className+' · '+a.attempts+' 次回应 · '+a.versions.length+' 版作品 · '+(a.assessment?.status||'未评价'),btn('查看该次','portfolio',{course:a.course,classId:a.classId,roomId:a.roomId},'soft'))).join('')||sub('个人练习不会写入正式课程成绩。')):card('使用范围',sub('虚构班级与样例身份，仅限本机试用。请勿录入真实学生信息、内部教材和个人凭证。')))
 pages.guide=()=>h('使用说明','AI微短剧创作 · 微专业')+duo(card('完成一节示例课',
  row('01　以王老师进入','选择《微电影编导》和 2401 班。备课页可编辑课次和小组提交方式，先保存草稿。')+
  row('02　看预览再发布','在预览中查看学生端和公共大屏，确认发布后点击开始授课。')+
