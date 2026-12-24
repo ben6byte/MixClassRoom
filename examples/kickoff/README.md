@@ -4,6 +4,14 @@
 
 当前任务采用单人开发、分阶段验证。此分支只新增 `examples/kickoff/`。原教师工作台、学生页及课堂演示继续可用。所有示例仅使用虚构数据。
 
+## 仓库成员先从这里试
+
+[教师和学生分窗口测试说明](members/README.md) · [第一轮对照步骤](members/README.md#教师与学生对照测试)
+
+在仓库根目录用 Node.js 24 运行 `node examples/kickoff/members/start.mjs`，保留终端，在同一台电脑打开[王老师建课](http://127.0.0.1:8870/#course)和[李晨收课](http://127.0.0.1:8871/#course)。两个窗口共用同一套虚构数据，无需填写账号密码。先试课程目标和标准第 4 章同步，再预览发布。
+
+当前仅从私库分发。各地分别启动是各自的课堂。异地共享站点尚未上线。新三栏外观在单独评审中，现有教师页面保留。
+
 ## 打开弥帧上课
 
 [下载当前分支 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/codex/8-kickoff.zip)，完整解压，在 `examples/kickoff/` 双击 [index.html](index.html) 可体验本机界面。不要单独复制 HTML。推荐用下方的本机服务体验多窗口联动。
