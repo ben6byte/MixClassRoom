@@ -45,7 +45,9 @@ export async function start(first=8870) {
   for(const file of ['app.js','resources.js'])
     assets[base+file]=assets[base+file].replaceAll('私密联测','本机演练')
   const worker=createMemberWorker(model,assets)
-  const env={DB:database(),MIX_MEMBERS:JSON.stringify(roster())}
+  // These four loopback identities are valid only while this local process runs.
+  // Never pass a production roster to the synthetic adapter.
+  const env={DB:database(),get MIX_MEMBERS(){return JSON.stringify(roster())}}
   const opened=[],links=[]
   let closed=false
   const stop=async()=>{
@@ -68,8 +70,8 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])) {
   try{
     const run=await start(Number(process.argv[2]??8870))
     console.log('\n弥帧上课 · 本机分角色演练（仅限虚构数据）\n')
-    for(const x of run.links)console.log(x.label+'  '+x.url+(x.who==='teacher'?'#home':'#course'))
-    console.log('\n只在这台电脑打开。不同电脑分别启动会生成独立课堂。请勿公开或转发端口。\n本轮有效一小时，按 Ctrl+C 停止并清空演练记录。浏览器本地采集项目另存。')
+    for(const x of run.links)console.log(x.label+'  '+x.url+'#course')
+    console.log('\n只在这台电脑打开。不同电脑分别启动会生成独立课堂。请勿公开或转发端口。\n保持终端开启。按 Ctrl+C 停止并清空演练记录。浏览器本地采集项目另存。')
     const finish=()=>run.stop().catch(()=>{process.exitCode=1})
     process.once('SIGINT',finish);process.once('SIGTERM',finish)
   }catch(e){

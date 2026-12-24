@@ -39,3 +39,22 @@ test('本机演练仅在回环地址开放，四个端口共享一节课并固�
 test('演练启动时校验端口，不能向班级地址或外部域名绑定',async()=>{
  for(const port of [65533,-1,'0.0.0.0',3.2])await assert.rejects(start(port),/端口/)
 })
+
+test('本机进程持续运行超过一小时后，师生仍在同一轮虚构课堂',async t=>{
+ const {links,stop}=await start(0)
+ t.after(stop)
+ const view=async seat=>{
+  const r=await fetch(seat.url+'local/view',{method:'POST',
+   headers:{'content-type':'application/json',origin:new URL(seat.url).origin},
+   body:JSON.stringify({user:seat.who,context:{course:'c1',classId:'k1'}})})
+  assert.equal(r.status,200)
+  return r.json()
+ }
+ const first=await view(links[0]),later=Date.now()+2*3600000
+ t.mock.method(Date,'now',()=>later)
+ for(const s of links.slice(0,2)){
+  const result=await view(s)
+  assert.equal(result.user,s.who)
+  assert.equal(result.runId,first.runId)
+ }
+})

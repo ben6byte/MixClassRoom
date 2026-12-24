@@ -12,7 +12,7 @@ K.policies=v=>!v.klass?'':form('joinPolicy',select('join','新申请的处理方
 handlers.invitation=()=>{
  const {course,classId}=ctx
  const url=new URL(routeURL('guest','course'),location.href)
- url.searchParams.set('course',course);url.searchParams.set('classId',classId)
+ if(!K.portable){url.searchParams.set('course',course);url.searchParams.set('classId',classId)}
  show('本机入班入口',sub('仅用于虚构学生陈佳在本机演练。对方从其他设备打开本机地址无法访问。')+link('打开学生申请页',url.href)+row('本机选课码',course+'-'+classId))
 }
 handlers.reason=({id})=>show('说明拒绝原因',form('reject',input('reason','会向申请者本人显示','','text',220),'确认拒绝',{id}))

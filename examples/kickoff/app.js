@@ -24,20 +24,44 @@ const duo=(a,b)=>'<div class="duo"><div>'+a+'</div><div>'+b+'</div></div>'
 const link=(title,url,icon='arrow')=>'<a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">'+ic(icon)+esc(title)+'</a>'
 const icons={home:['首页','home'],course:['课程','library'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
 const pages={},handlers={},after={},enhance={},K=globalThis.Kickoff={M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance}
-const key='mixclass.v1.local',params=new URLSearchParams(location.search),shared=params.get('shared')==='1'
+const portable=location.protocol==='file:'||!!document.querySelector('meta[name="mix-offline"]')
+const [pageHash,hashQuery='']=location.hash.slice(1).split('?')
+const params=new URLSearchParams(portable&&hashQuery?hashQuery:location.search)
+const key='mixclass.v1.local',shared=params.get('shared')==='1'&&!portable
+K.portable=portable
 let user=Object.hasOwn(M.actors,params.get('as'))?params.get('as'):'teacher'
-const ctx={runId:shared?params.get('run')||'':'',course:params.get('course')||'',classId:params.get('classId')||'',roomId:params.get('roomId')||'',device:innerWidth<700?'手机':innerWidth<1050?'Pad':'电脑'}
-let page=location.hash.slice(1)||'home',view,dirty=false,changed=false,saving=false,painted=0,errors=0,noticeId
+const ctx={runId:shared?params.get('run')||'':'',course:params.get('course')||'',classId:params.get('classId')||'',roomId:params.get('roomId')||'',device:innerWidth<700?'手机':innerWidth<1050&&matchMedia('(pointer:coarse)').matches?'Pad':'电脑'}
+let page=pageHash||(portable&&user==='teacher'?'course':'home'),view,dirty=false,changed=false,saving=false,painted=0,errors=0,noticeId
 const teacher=()=>user==='teacher',student=()=>M.students.includes(user)
 const who=id=>M.actors[id]||'未知身份'
-const routeURL=(as,p='home',fixed=false)=>'?'+new URLSearchParams({as,course:ctx.course,classId:ctx.classId,...(fixed?{roomId:ctx.roomId}:{}),...(shared?{shared:1,run:ctx.runId}:{})})+'#'+p
+const routeURL=(as,p='home',fixed=false)=>{
+ const q=new URLSearchParams({as,course:ctx.course,classId:ctx.classId,...(fixed?{roomId:ctx.roomId}:{}),...(shared?{shared:1,run:ctx.runId}:{})})
+ return portable?'#'+p+'?'+q:'?'+q+'#'+p
+}
 function note(msg){clearTimeout(noticeId);$('#notice').textContent=msg;noticeId=setTimeout(()=>$('#notice').textContent='',3900)}
 function show(title,body){
  modal.innerHTML='<header><h2>'+esc(title)+'</h2>'+btn('关闭','close',{},'square','cross')+'</header>'+body
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
-function load(){const raw=localStorage.getItem(key);return raw?JSON.parse(raw):M.init()}
+let tempState=null
+function inMemory(state){
+ tempState=state
+ const banner=$('#connectionAlert')
+ banner.hidden=false;banner.textContent='浏览器限制本地存储，本次修改仅保留在当前窗口。请在窗口内切换试用身份。'
+ return state
+}
+function load(){
+ if(tempState)return tempState
+ let raw
+ try {raw=localStorage.getItem(key)}
+ catch {
+  if(!portable)throw Error('请允许浏览器保存本机数据。')
+  return inMemory(M.init())
+ }
+ if(!raw)return M.init()
+ try{return JSON.parse(raw)}catch{throw Error('本机记录无法读取，原记录已保留。请换用其他浏览器试用。')}
+}
 let serviceState='ready',polling=false
 K.scoped=body=>body?'<div class="needsLive">'+body+'</div>':''
 function connection(state){
@@ -95,6 +119,7 @@ function shell(content){
  const classes=course.classes.length?'<select data-switch="classId" aria-label="选择教学班">'+opts(course.classes.map(k=>[k.id,k.name+' · '+k.term]),view.classId)+'</select>':''
  const history=view.history||[]
  const rooms=history.length>1?'<select data-switch="roomId" aria-label="选择课堂">'+opts(history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),view.roomId)+'</select>':''
+ if(K.desktop?.enabled(user))return K.desktop.shell({page,content,view,courses,classes,rooms,shared,icons})
  return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
  '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+classes+rooms+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
  btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><div id="editAlert"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
@@ -103,15 +128,16 @@ function redraw(top=false){
  dirty=changed=false
  K.dispose?.();K.dispose=null
  document.body.className=(user==='screen'?'projector ':'')+'page-'+page
+ K.desktop?.prepare(user,page)
  if(user==='screen')root.innerHTML='<main>'+pages.screen(view)+'</main>'
  else{
   if(!navigation().includes(page)||!Object.hasOwn(pages,page))page='home'
   root.innerHTML=shell(pages[page](view))
  }
- history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))
+ try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile();K.desktop?.mount(view,page)}
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
 function stale(){
@@ -196,9 +222,17 @@ async function send(action,p={},next='',msg='已保存'){
     }
    }
    const {state,result}=M.update(load(),user,action,p,context)
-   localStorage.setItem(key,JSON.stringify(state));return result
+   if(tempState)tempState=state
+   else {
+    try{localStorage.setItem(key,JSON.stringify(state))}
+    catch(e){
+     if(!portable||e.name!=='SecurityError')throw e
+     inMemory(state)
+    }
+   }
+   return result
   }
-  const result=(!shared&&navigator.locks)?await navigator.locks.request(key,transact):await transact()
+  const result=(!shared&&!tempState&&navigator.locks)?await navigator.locks.request(key,transact):await transact()
   K.edits.done(action==='settings'?'inspectSettings':action,p)
   for(const key of ['course','classId','roomId'])if(key in result)ctx[key]=result[key]
   dirty=false;modal.close()
@@ -218,7 +252,7 @@ function fail(msg){
 Object.assign(K,{setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
 Object.assign(handlers,{
  reconnect:()=>refresh(false,true),
- newRun:()=>{if(discard()){K.edits.clear();location.replace('?as='+user+'&shared=1')}},
+ newRun:()=>{if(discard()){K.edits.clear();location.replace('?as='+user+'&shared=1'+(page==='course'?'#course':''))}},
  syncEdits:()=>refresh(),rebaseModal:async()=>{
   const next=await readView()
   if(shared)connection('ready')
@@ -266,17 +300,19 @@ document.addEventListener('change',async e=>{
  ctx[field]=e.target.value
  if(field==='course')ctx.classId=''
  if(['course','classId'].includes(field))ctx.roomId=''
- await jump(field==='device'?page:'home',true)
+ const keepCourse=page==='course'&&K.desktop?.enabled(user)&&['course','classId'].includes(field)
+ await jump(field==='device'||keepCourse?page:'home',true)
 })
 window.addEventListener('storage',e=>{if(!shared&&e.key===key)refresh(false,true)})
 window.addEventListener('beforeunload',e=>{if(dirty||K.busy){e.preventDefault();e.returnValue=''}})
 document.addEventListener('DOMContentLoaded',()=>{
+ K.desktop?.watch(()=>{if(view&&!K.busy&&!saving&&user!=='screen'&&serviceState==='ready')redraw()})
  const poll=async()=>{
   if(polling||saving||serviceState==='newRun'||(document.hidden&&user!=='screen'))return
   polling=true
   try{await refresh(false,true)}finally{polling=false}
  }
- refresh();setInterval(poll,shared?1500:10000)
+ refresh();setInterval(poll,shared||portable?1500:10000)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})
  window.addEventListener('online',poll)
 })

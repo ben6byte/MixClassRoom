@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 const read=path=>readFile(new URL(path,import.meta.url),'utf8')
 const runtime=[
-  'index.html','ui.css','model.js','workflow.js','app.js','editing.js','workbench.js',
+  'index.html','ui.css','model.js','workflow.js','app.js','editing.js','desktop.js','workbench.js',
   'prelesson.js','teacher.js','standard-files.js','standards.js','classroom.js','devices.js',
   'blocking.js','review.js','student.js','operations.js','resources.js','critique.js','capture.js'
 ]
@@ -32,7 +32,7 @@ export async function files() {
   // Keep changes to the hosted copy isolated. Never silently fall back to the
   // local role picker or localStorage on a private URL.
   let app=out[entry+'app.js']
-  app=replaceOnce(app,"shared=params.get('shared')==='1'","shared=true")
+  app=replaceOnce(app,"shared=params.get('shared')==='1'&&!portable","shared=true")
   app=replaceOnce(app,"const result=await response.json()",[
    "if(response.status===403||response.status===401||response.redirected){",
    "  K.dispose?.();if(modal.open)modal.close();modal.replaceChildren()",

@@ -87,14 +87,14 @@ K.admin=v=>h('教学运行','教务示例只接收班级与课堂汇总。')+duo
 handlers.portfolio=async({course,classId,roomId})=>{if(discard()){Object.assign(ctx,{course,classId,roomId});await jump('profile',true)}}
 pages.profile=v=>h('我的',who(v.user)+' · '+(K.shared?'本机服务':'浏览器本地保存'),btn('切换身份','switch',{},'primary','person'))+
  duo(card('常用入口',student()?row('个人自学','查看个人计划',go('打开','learn'))+row('私人笔记','管理自己的资料和授权',go('打开','library')):teacher()?row('备课工作台','编辑课次草稿',go('进入','prep'))+row('课后复盘','查看课堂与批改',go('查看','grade')):go('教学运行','home'))+
- card('使用帮助',go('使用说明','guide')+link('原教师工作台','../../prototype/')),
+ card('使用帮助',go('使用说明','guide')+(K.portable?'':link('原教师工作台','../../prototype/'))),
  student()?card('本次学习档案',v.work?row('首次尝试',v.work.first||'暂无记录')+row('辅导后回应',v.work.observation||'暂无回应',tag(v.work.hints+' 次提示'))+row('独立作答',v.work.verification?.text||'待验证')+row('教师确认',v.work.assessment?.note||'等待教师确认',tag(v.work.assessment?.status||'待评价'))+go('作业成绩','work')+go('个人计划','learn'):sub('选择已参加的课堂查看。'))+card('跨课成长记录',v.personal.portfolio.slice().reverse().map(a=>row(a.courseName+' · '+a.lesson,a.className+' · '+a.attempts+' 次回应 · '+a.versions.length+' 版作品 · '+(a.assessment?.status||'未评价'),btn('查看该次','portfolio',{course:a.course,classId:a.classId,roomId:a.roomId},'soft'))).join('')||sub('个人练习不会写入正式课程成绩。')):card('使用范围',sub('虚构班级与样例身份，仅限本机试用。请勿录入真实学生信息、内部教材和个人凭证。')))
 pages.guide=()=>h('使用说明','AI微短剧创作 · 微专业')+duo(card('完成一节示例课',
  row('01　以王老师进入','选择《微电影编导》和 2401 班。备课页可编辑课次和小组提交方式，先保存草稿。')+
  row('02　看预览再发布','在预览中查看学生端和公共大屏，确认发布后点击开始授课。')+
- row('03　打开其他身份','在右上角打开李晨、林夏和课堂大屏的新窗口。任一窗口都可以从顶部选择班级。')+
+ row('03　打开其他身份','点姓名选择李晨、林夏和课堂大屏。各窗口需选择同一门课和教学班。')+
  row('04　练习与验证','教师开放实践任务。学生加入小组，保存作品并按规则提交。个人先做独立总结，再完成验证。')+
  row('05　批改与复盘','教师在评价与复盘中确认能力、批注与返修。学生在作业页查看反馈。')),
- card('已有样例',link('原教师三栏工作台','../../prototype/')+link('学生练习','../student/')+link('课堂分镜演示','../../docs/ui/lesson-043/#demo')+link('多端原型图册','../../docs/ui/lesson-043/review-043.pdf'))+
+ (K.portable?card('单文件试用',sub('通过姓名按钮切换身份。若浏览器限制本地文件共享，请在同一窗口内切换。')+btn('选择身份','switch')):card('已有样例',link('原教师三栏工作台','../../prototype/')+link('学生练习','../student/')+link('课堂分镜演示','../../docs/ui/lesson-043/#demo')+link('多端原型图册','../../docs/ui/lesson-043/review-043.pdf')))+
  card('使用边界',para('本机模式仅在同一浏览器、同一地址下共享数据。请使用示例内容。浏览器清理站点数据会删除本地记录。')+sub('课堂助手使用规则和模板。身份切换、主控设备和正式权限均为演示。不同示例入口的记录各自独立。')))
 })(globalThis.Kickoff)

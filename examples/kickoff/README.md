@@ -4,28 +4,39 @@
 
 当前任务采用单人开发、分阶段验证。此分支只新增 `examples/kickoff/`。原教师工作台、学生页及课堂演示继续可用。所有示例仅使用虚构数据。
 
-## 仓库成员先从这里试
+## 教师先测建课与课程结构
+
+1. 用仓库成员账号登录 GitHub，[下载试用分支 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/codex/8-kickoff.zip)。完整解压，双击 `examples/kickoff/index.html`。请保留整个解压目录，GitHub 的源码页面无法直接运行课程。
+2. 看到《微电影编导》后，点右上角「新建课程」。默认空白课程有 11 章，专业为 AI微短剧创作，类型为微专业。用虚构名称创建，编辑目标，点「保存课程」，打开右侧第 4 章核对。修改目标章后点「保存标准」，再看课程目标是否同步。
+3. 试「添加模块」与「新增班」。在尚未保存的输入框中留一段文字，点调色盘切换蓝白与红黑，拖动两侧分隔线，收起左栏或进入专注模式。输入应保留。「布局」可以还原默认宽度。
+4. 浏览器限制本地文件时，在仓库根目录用 Node.js 24 运行以下命令，终端保持开启，再访问[本机教师端](http://127.0.0.1:19089/)。提示端口占用时命令末尾加空格和 `0`，使用实际打印的地址。关闭服务后原地址需重新启动。浏览器、地址和端口不同会分开保存。
+
+```sh
+node examples/kickoff/portable.cjs --serve
+```
+
+需要独立 HTML 时，用 `node examples/kickoff/portable.cjs MixClassRoom.html` 在本机生成新文件。它内嵌代码、样式与示例插图，可单独双击，无需安装依赖。请保留在获准的成员范围内。浏览器如限制保存，页面会提示仅当前窗口可用。课程记录不会随文件复制。
+
+## 师生在同一台电脑分开试用
 
 [教师和学生分窗口测试说明](members/README.md) · [第一轮对照步骤](members/README.md#教师与学生对照测试)
 
 在仓库根目录用 Node.js 24 运行 `node examples/kickoff/members/start.mjs`，保留终端，在同一台电脑打开[王老师建课](http://127.0.0.1:8870/#course)和[李晨收课](http://127.0.0.1:8871/#course)。两个窗口共用同一套虚构数据，无需填写账号密码。先试课程目标和标准第 4 章同步，再预览发布。
 
-当前仅从私库分发。各地分别启动是各自的课堂。异地共享站点尚未上线。新三栏外观在单独评审中，现有教师页面保留。
+当前仅从私库分发。各地分别启动是各自的课堂。异地共享站点尚未上线。教师端默认蓝白，红黑可切换。系统按浏览器和地址记忆选择。
 
-## 打开弥帧上课
-
-[下载当前分支 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/codex/8-kickoff.zip)，完整解压，在 `examples/kickoff/` 双击 [index.html](index.html) 可体验本机界面。不要单独复制 HTML。推荐用下方的本机服务体验多窗口联动。
+## 其他演示入口
 
 GitHub 只展示源码和说明。启动预览后从 [一体化工作台](http://127.0.0.1:8765/examples/kickoff/) 进入，或分别打开 [王老师](http://127.0.0.1:8765/examples/kickoff/?as=teacher)、[李晨](http://127.0.0.1:8765/examples/kickoff/?as=li)、[林夏](http://127.0.0.1:8765/examples/kickoff/?as=lin)、[教务](http://127.0.0.1:8765/examples/kickoff/?as=admin) 和 [公共画面](http://127.0.0.1:8765/examples/kickoff/?as=screen)。使用同一浏览器和站点，数据保存在本机。
 
 ## 从仓库启动
 
-在电脑终端运行，需要 Git、Python 3.9+ 和 Node.js 22+。使用有权访问本仓库的个人账号。
+在电脑终端运行，使用 Git、Python 3.9+ 和 Node.js 24。使用有权访问本仓库的个人账号。
 
 ```sh
 git clone --branch codex/8-kickoff --single-branch https://github.com/ben6byte/MixClassRoom.git MixClassRoom-v1
 cd MixClassRoom-v1
-node --test examples/kickoff/model.test.cjs examples/kickoff/server.test.cjs examples/kickoff/capture.test.cjs examples/kickoff/standards.test.cjs
+node --test examples/kickoff/*.test.cjs examples/kickoff/members/*.test.mjs
 python3 tools/preview.py
 ```
 
