@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Validate the lesson bundle and the reference inventory with the standard library."""
+import json
 import re
 from pathlib import Path
 import struct
 import subprocess
 import sys
+import tempfile
 from urllib.parse import unquote, urlsplit
 
 root=Path(__file__).resolve().parents[1]
@@ -15,6 +17,38 @@ failures=[]
 def check(ok,error):
     if not ok:
         failures.append(error)
+
+def check_demo(folder):
+    """Cross-check the offline story, classroom timing and printable review."""
+    body=(folder/'index.html').read_text(encoding='utf-8')
+    doc=(folder/'README.md').read_text(encoding='utf-8')
+    with (folder/'弥帧上课-功能界面演示.pdf').open('rb') as fp:
+        check(fp.read(5)==b'%PDF-','方案 02 缺少评审册')
+    def payload(name):
+        marker='const '+name+'='
+        return json.JSONDecoder().raw_decode(body.split(marker,1)[1].lstrip())[0]
+    def stamp(text):
+        m,s=map(int,text.split(':'))
+        check(0<=s<60,'演示秒数无效 '+text)
+        return 60*m+s
+    story=payload('data')
+    lesson_times=payload('timing')
+    check(len(story)==10 and len(lesson_times)==9,'方案 02 章节或课堂环节数量变化')
+    check(len(payload('rules'))==4,'方案 02 共建条款缺失')
+    for rows,unit,convert,goal in [(story,1,stamp,14*60),(lesson_times,0,int,90)]:
+        at=0
+        for row in rows:
+            start,end=map(convert,row[unit].split('–'))
+            check(start==at and start<end,'时间段不连续 '+row[unit])
+            check(row[unit] in doc and row[2] in doc,'流程文档与演示不一致 '+row[unit])
+            at=end
+        check(at==goal,f'总时长异常 {at}/{goal}')
+    for i in range(1,9):
+        label=f'N{i:02}'
+        check(label in body and label in doc,'演示界面缺失 '+label)
+    check('@@' not in body,'方案 02 未展开的占位符')
+    check(not re.search(r'<(?:img|script|iframe|link)\b[^>]+(?:src|href)\s*=',body,re.I),
+          '方案 02 应可单文件离线阅读')
 
 def main():
     all_images=[]
@@ -34,7 +68,11 @@ def main():
     plan=unquote((lesson/'演示策划与分镜.md').read_text(encoding='utf-8'))
     check(len(re.findall('^画面顺序',plan,re.M))==30,'分镜组数变化')
     check(all(f.name in plan for f in (lesson/'ui').glob('*.png')),'分镜未引用所有关键界面')
-    for f in [lesson/'index.html',root/'prototype/index.html',*(root/f'examples/{name}/index.html' for name in ['student','lesson','graphs','graphs-legacy'])]:
+    demo=root/'docs/product/demo-v2'
+    check_demo(demo)
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([sys.executable,'-I',str(demo/'pack_review.py'),str(Path(folder)/'review.zip')],check=True)
+    for f in [lesson/'index.html',demo/'index.html',demo/'gallery.html',root/'prototype/index.html',*(root/f'examples/{name}/index.html' for name in ['student','lesson','graphs','graphs-legacy'])]:
         check(f.exists() and '<title>' in f.read_text(encoding='utf-8'),f'缺少入口 {f.name}')
     with (lesson/'review-043.pdf').open('rb') as fp:check(fp.read(5)==b'%PDF-','缺少评审册')
     for doc in [root/'README.md',root/'CONTRIBUTING.md',root/'AGENTS.md',root/'prototype/README.md',root/'examples/graphs/README.md',*sorted((root/'docs').rglob('*.md'))]:
@@ -50,7 +88,7 @@ def main():
     if failures:
         print(*failures,sep='\n',file=sys.stderr)
         return 1
-    print(f'通过 · {len(all_images)} 张图 · 30 组分镜 · 6 个页面入口 · {total} 个本地引用')
+    print(f'通过 · {len(all_images)} 张原有界面图 + 8 张新增手机图 · 30 组分镜 · 8 个页面入口 · 方案 02 时间与 78 张图册原图 · {total} 个本地引用')
     return 0
 
 if __name__=='__main__':

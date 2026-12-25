@@ -3,7 +3,13 @@
 
 ## 弥帧上课 · 团队入口
 
+**[打开师生联测站](https://mixclassroom-pilot-8v26.activeball131072.chatgpt.site)**　·　[问卷与入班说明](examples/kickoff/members/pilot/)　·　[本机试用与开发入口](examples/kickoff/)
+
+教师、学生用各自的专属邀请码登录。手机与电脑共用网址，无需 GitHub 或 ChatGPT 账号。请只使用虚构资料，勿将邀请码写入仓库或反馈。
+
 以《微电影编导》的双人对话为例，在同一个任务里对照教师备课、学生跟课、实践、反馈和自主学习。仓库收录可运行的本地演示、界面评审稿与开发协作规则。
+
+**弥帧上课-功能界面演示 · 待评审**　[14 分钟路线与拟解说](docs/product/demo-v2/) · [78 张界面图册](docs/product/demo-v2/gallery.html) · [弥帧上课-功能界面演示（PDF）](docs/product/demo-v2/弥帧上课-功能界面演示.pdf) · [离线交互页](docs/product/demo-v2/index.html)。从老师导入一段自摄片，到学生把一份修正过的错例贡献给下一班。
 
 **先看界面**　[70 张多端设计图](docs/ui/lesson-043/ui/图号索引.md) · [29 页评审册](docs/ui/lesson-043/review-043.pdf) · [82 张已有原型截图与功能清单](docs/ui/system-040/screens.md)
 
@@ -23,6 +29,7 @@ python3 tools/preview.py
 
 | 想体验什么 | 本机入口 | 代码或材料 |
 | --- | --- | --- |
+| 从建课、选课和课前任务到完全自学、个人建库与投稿 | [按角色演示](http://127.0.0.1:8765/docs/product/demo-v2/) | [方案、界面与共建规则建议](docs/product/demo-v2/) |
 | 手机控屏，切到学情时大屏保持原样 | [三端对照](http://127.0.0.1:8765/docs/ui/lesson-043/#demo) | [多端设计、分镜和源稿](docs/ui/lesson-043/) |
 | 建课、三栏备课、发布检查、授课、课堂求助 | [教师工作台](http://127.0.0.1:8765/prototype/) | [教师原型](prototype/) |
 | 编排教学环节、公开预览与自学朗读 | [课堂演示](http://127.0.0.1:8765/examples/lesson/) | [早期交互小样](examples/lesson/index.html) |

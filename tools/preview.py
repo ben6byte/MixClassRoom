@@ -7,7 +7,16 @@ import argparse
 import posixpath
 
 ROOT=Path(__file__).resolve().parents[1]
-FILES={'/':'docs/ui/start.html','/docs/ui/lesson-043/':'docs/ui/lesson-043/index.html'}
+FILES={
+    '/':'docs/ui/start.html',
+    '/docs/ui/lesson-043/':'docs/ui/lesson-043/index.html',
+    '/docs/product/demo-v2/':'docs/product/demo-v2/index.html',
+    '/docs/product/demo-v2/gallery.html':'docs/product/demo-v2/gallery.html',
+    '/docs/product/demo-v2/弥帧上课-功能界面演示.pdf':'docs/product/demo-v2/弥帧上课-功能界面演示.pdf',
+}
+for shot in (ROOT/'docs/product/demo-v2/mobile').glob('N[0-9][0-9]-*.png'):
+    rel=shot.relative_to(ROOT).as_posix()
+    FILES['/'+rel]=rel
 ALLOWED=('prototype/','examples/','docs/ui/lesson-043/','docs/ui/system-040/screenshots/')
 TYPES={'.html','.css','.js','.png','.pdf','.svg','.woff2'}
 class Preview(SimpleHTTPRequestHandler):
