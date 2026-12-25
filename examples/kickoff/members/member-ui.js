@@ -12,7 +12,7 @@
  handlers.switch=()=>show(local?'本机演练 · 当前窗口':solo?'个人演练 · 打开其他窗口':'仓库成员 · 当前权限',
    sub(local?'每个端口对应一个演练身份。请从终端给出的地址另开窗口。':solo?'每个窗口使用不同的虚构身份。请在两个窗口选择相同课程和班级。':'角色由组织者分配。其他成员登录后会进入各自的身份。')+
    roles.map(id=>row(M.actors[id],roleName(id),id===K.user?tag('当前身份','green'):
-      link('打开新窗口',routeURL(id,id==='screen'?'screen':id==='teacher'?'home':'course',id==='screen')))).join('')+
+      link('打开新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')+
    sub('数据仅用于本轮联测。请勿输入真实师生信息、个人凭证或内部教材。'))
  handlers.as=handlers.switch
  handlers.invitation=()=>{

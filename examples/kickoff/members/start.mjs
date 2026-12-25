@@ -70,7 +70,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])) {
   try{
     const run=await start(Number(process.argv[2]??8870))
     console.log('\n弥帧上课 · 本机分角色演练（仅限虚构数据）\n')
-    for(const x of run.links)console.log(x.label+'  '+x.url+'#course')
+    for(const x of run.links)console.log(x.label+'  '+x.url+'#home')
     console.log('\n只在这台电脑打开。不同电脑分别启动会生成独立课堂。请勿公开或转发端口。\n保持终端开启。按 Ctrl+C 停止并清空演练记录。浏览器本地采集项目另存。')
     const finish=()=>run.stop().catch(()=>{process.exitCode=1})
     process.once('SIGINT',finish);process.once('SIGTERM',finish)

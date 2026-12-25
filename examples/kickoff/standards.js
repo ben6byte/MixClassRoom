@@ -1,5 +1,6 @@
 'use strict'
 ;(function(M,K){
+const moduleInfo=m=>[m.job,m.task,m.mode,m.hours?m.hours+' 学时':'',m.evidence].filter(Boolean).join(' · ')
 const kinds=['学校正式标准','参考课程标准','能力图谱','人才培养方案','课程知识库','对话描述','手动编写']
 function partsOf(source,rows){
  const exact=rows.findIndex(q=>q.label===source.target)
@@ -8,7 +9,7 @@ function partsOf(source,rows){
  let ix=-1,lines=[]
  function push(){const text=lines.join('\n').trim();if(ix>=0&&text)chunks.push([ix,text]);lines=[]}
  for(const line of source.text.split(/\r?\n/)){
-  const heading=line.trim().replace(/^#{1,6}\s*/,'').replace(/^(?:第[零一二三四五六七八九十百\d]+章\s*|[零一二三四五六七八九十百\d]+[.．、)）\s]+)\s*/,'')
+  const heading=line.trim().replace(/^#{1,6}\s*/,'').replace(/^(?:第\s*[零一二三四五六七八九十百\d]+\s*[章节]\s*(?:[·、:：]\s*)?|[零一二三四五六七八九十百\d]+[.．、)）\s]+)\s*/,'')
   const i=rows.findIndex(q=>heading===q.label||heading.startsWith(q.label+'：')||heading.startsWith(q.label+':'))
   if(i<0){if(ix>=0)lines.push(line);continue}
   push();ix=i
@@ -36,13 +37,21 @@ function useTemplate(rows,pattern){
  const out=pattern.map(q=>{
   const old=rows.find(p=>q.objective?p.objective:!p.objective&&p.label===q.label)
   if(old)taken.add(old)
-  return {...q,body:old?.body||''}
+  return {...q,body:old?.body||'',...(old?.analysis?{analysis:true}:{})}
  })
  for(const row of rows)if(!taken.has(row)&&row.body){
   let label=row.label
   let n=2
   while(out.some(q=>q.label===label))label=row.label.slice(0,42)+'（保留 '+n+++'）'
   out.push({...row,label,objective:false})
+ }
+ const jobs=out.find(r=>r.analysis&&!r.objective&&r.body)||out.find(r=>r.analysis&&!r.objective)
+ for(const r of out)if(r!==jobs)delete r.analysis
+ const owner=rows.find(q=>q.modules)
+ const host=out.find(q=>q.modules)||out.find(q=>q.label===owner?.label)||out.find(q=>q.label==='课程内容与要求')||out.find(q=>!q.objective)||out[0]
+ if(host&&owner){
+  for(const q of out)delete q.modules
+  host.modules=structuredClone(owner.modules)
  }
  return out
 }
@@ -51,8 +60,8 @@ function differences(before,after){
  const keys=[...new Set([...before,...after].map(q=>q.label))]
  return keys.map(label=>{
   const a=before.findIndex(q=>q.label===label),b=after.findIndex(q=>q.label===label)
-  if(a===b&&a>=0&&before[a].body===after[b].body&&before[a].objective===after[b].objective)return null
-  const text=(rows,i)=>i<0?'无此章':(i+1)+' · '+(rows[i].objective?'目标章 · ':'')+(rows[i].body||'未填写')
+  if(a===b&&a>=0&&before[a].body===after[b].body&&before[a].objective===after[b].objective&&!!before[a].analysis===!!after[b].analysis&&JSON.stringify(before[a].modules)===JSON.stringify(after[b].modules))return null
+  const text=(rows,i)=>i<0?'无此节':(i+1)+' · '+(rows[i].objective?'目标节 · ':rows[i].analysis?'岗位分析 · ':'')+(rows[i].body||'未填写')+(rows[i].modules?' · 模块 '+rows[i].modules.map(m=>m.title+'（'+moduleInfo(m)+'）').join('、'):'')
   return {label,from:text(before,a),to:text(after,b),before:a,after:b}
  }).filter(Boolean)
 }
@@ -66,35 +75,38 @@ K.editionLabel=(v,k)=>!k?'尚未开班':(k.standardEdition?'固定执行':'跟�
 K.editionGoal=(v,k)=>selectedEdition(v,k).rows.find(q=>q.objective)?.body||''
 K.standardCheck=v=>{
  const rows=v.draft.standard,pending=blank(rows)
- return sub('教师修订 V'+v.standards.at(-1).n+' · '+v.bases.length+' 份编制依据 · '+(rows.length-pending.length)+' / '+rows.length+' 章有正文')+
-  (pending.length?'<details><summary>查看待补章节</summary>'+sub(pending.map(q=>q.label).join('、'))+sub('可先备好一节课，其他章节后续再补。')+'</details>':'')
+ return sub('教师修订 V'+v.standards.at(-1).n+' · '+v.bases.length+' 份编制依据 · '+(rows.length-pending.length)+' / '+rows.length+' 节有正文')+
+  (pending.length?'<details><summary>查看待补小节</summary>'+sub(pending.map(q=>q.label).join('、'))+sub('可先备好一节课，其他小节后续再补。')+'</details>':'')
 }
 K.courseSeed=()=>'<details><summary>基本信息与建课描述（选填）</summary>'+
  grid(input('major','专业','','text',90,false),input('type','类别','','text',90,false))+
  input('hours','标准总学时','','number',4,false)+area('goal','课程目标','',1600,false,3)+
- area('intro','建课描述或课程简介','',1600,false,3)+sub('留空时采用起点课程的默认信息。可在建课后导入多份依据，逐章编制。')+'</details>'
+ area('intro','建课描述或课程简介','',1600,false,3)+sub('留空时采用起点课程的默认信息。可在建课后导入多份依据，逐节编制。')+'</details>'
 function chapterHtml(rows){
- return rows.map((q,i)=>'<article class="chapterView"><h3>'+esc((i+1)+' · '+q.label)+'</h3>'+(q.objective?tag('与课程目标共用','green'):'')+para(q.body||'待补充')+'</article>').join('')
+ return rows.map((q,i)=>'<article class="chapterView"><h3>'+esc((i+1)+' · '+q.label)+'</h3>'+(q.objective?tag('与课程目标共用','green'):'')+para(q.body||'待补充')+(q.modules||[]).map((m,n)=>row((n+1)+'. '+m.title,moduleInfo(m))).join('')+'</article>').join('')
 }
 function nav(){
  return '<div class="actions">'+btn('新增依据','basisInput',{},'soft','plus')+btn('个人模板','templates')+btn('版本对比','standardVersions')+'</div>'
 }
 function guard(){
+ if(document.querySelector('#cpStandard')&&K.edits.before('publish',{})){
+  K.note('请先保存正在编辑的课程标准，再使用其他编制方式。');return false
+ }
  if(document.querySelector('#editAlert .conflict, main form .conflict'))return fail('请先核对并保存当前修改。')
  return discard()
 }
 handlers.standardLab=()=>{
  if(!guard())return
  const v=K.view
- const opts=v.bases.map(a=>'<article>'+check('use_'+a.id,a.title)+'<div class="basisRow">'+tag(a.kind)+sub(a.target||'自动匹配章节')+btn('查看原文','basisRead',{id:a.id},'text')+'</div></article>').join('')
+ const opts=v.bases.map(a=>'<article>'+check('use_'+a.id,a.title)+'<div class="basisRow">'+tag(a.kind)+sub(a.target||'自动匹配小节')+btn('查看原文','basisRead',{id:a.id},'text')+'</div></article>').join('')
  const entries=opts||sub('尚无编制依据。可添加正式标准、参考材料、能力图谱、培养方案、课程知识或教师描述。')
  const ready=v.resources.filter(r=>r.status==='ready'&&M.active(r,new Date().toISOString())).length
- show('融合编制课程标准',flag+sub('本机按标题和指定章节归集。只读取所选依据，逐章确认后才写入修订版。')+nav()+
+ show('融合编制课程标准',flag+sub('本机按标题和指定小节归集。只读取所选依据，逐节确认后才写入修订版。')+nav()+
   form('prepareStandard',entries+check('outline','结合本体课、总学时与课程简介')+
    check('modules','结合当前教学模块与组织方式')+
    (ready?check('shelf','参考课程知识库的 '+ready+' 份有效资源数量')+sub('仅用于规划教学条件，不复制受限资料或个人笔记。'):'')+
    area('describe','想调整什么（选填）','',1000,false,2)+
-   select('focus','描述对应章节',v.draft.standard.map(q=>q.label),v.draft.standard.find(q=>q.objective).label),'生成分章建议')+
+   select('focus','描述对应小节',v.draft.standard.map(q=>q.label),v.draft.standard.find(q=>q.objective).label),'生成分节建议')+
    btn('直接编辑标准','standardEditor',{},'text'))
 }
 handlers.basisRead=({id})=>{
@@ -130,7 +142,7 @@ handlers.prepareStandard=p=>{
  const bases=v.bases.filter(a=>p['use_'+a.id])
  const suggest=(title,target,text)=>{if(text)bases.push({id:'',title,target,kind:'手动编写',text})}
  if(p.outline)suggest('课程基本信息',d.standard[0].label,[d.name,d.major,d.type,d.hours+' 学时',d.info?.intro].filter(Boolean).join(' · '))
- if(p.modules)suggest('教学模块',d.standard.find(q=>q.label.includes('内容'))?.label||d.standard[0].label,d.modules.map(q=>q.title+' · '+q.mode).join('\n'))
+ if(p.modules)suggest('教学模块',d.standard[M.moduleIndex(d.standard)].label,M.modulesOf(d).map(q=>q.title+' · '+moduleInfo(q)).join('\n'))
  if(p.shelf){
   const count=v.resources.filter(r=>r.status==='ready'&&M.active(r,new Date().toISOString())).length
   if(count)suggest('课程知识库',d.standard.find(q=>q.label.includes('资源'))?.label||d.standard.at(-1).label,'从课程知识库的 '+count+' 份有效资料中按授权选择教学示例，发布前核对可见范围。')
@@ -140,12 +152,12 @@ handlers.prepareStandard=p=>{
  const choices=proposals(d.standard,bases)
  if(!choices.length)return fail('所选内容已存在或没有新增文字。请检查来源。')
  proposalsOpen={course:v.course,n:v.standards.at(-1).n,choices}
- show('逐章核对修订建议',flag+sub('原文保持不变。仅把已勾选的章节写入教师修订版，课程目标将与目标章同步。')+
+ show('逐节核对修订建议',flag+sub('原文保持不变。仅把已勾选的小节写入教师修订版，课程目标将与目标节同步。')+
   form('approveChapters',choices.map(q=>'<article class="proposed">'+
-   check('accept_'+q.i,'采用第 '+(q.i+1)+' 章 · '+q.label)+sub('依据 · '+q.sources.map(e=>e.title).join('、'))+
+   check('accept_'+q.i,'采用第 '+(q.i+1)+' 节 · '+q.label)+sub('依据 · '+q.sources.map(e=>e.title).join('、'))+
    '<details><summary>当前正文</summary>'+para(q.before||'待补充')+'</details>'+
    area('body_'+q.i,'建议正文，可修改',q.body,24000,false,5)+
-   (q.body.length>1600?para('超过单章 1600 字，请缩减后再采用。','warn'):'')+'</article>').join('')+
+   (q.body.length>1600?para('超过单节 1600 字，请缩减后再采用。','warn'):'')+'</article>').join('')+
    sub('涉及 '+v.classes.length+' 个教学班。固定执行版、已发布快照和进行中课堂保持原样。按需从「版本与执行班」更新。')+
    sub(audience(v)),'保存所选修订')+btn('暂不处理','close',{},'text'))
 }
@@ -158,15 +170,15 @@ handlers.approveChapters=p=>{
   count++;rows[q.i].body=p['body_'+q.i]
   for(const e of q.sources)if(e.id)ids.add(e.id)
  }
- if(!count)return fail('请选择需要采用的章节，或暂不处理。')
+ if(!count)return fail('请选择需要采用的小节，或暂不处理。')
  return send('standard',{rows,basisIds:[...ids]},'','已保存教师修订，既有课堂不变')
 }
 handlers.templates=()=>{
  const v=K.view
- show('个人章节模板',flag+sub('个人模板只保留章节名、顺序和目标章标记。切换时按章名匹配，并保留已有正文。')+
+ show('个人分节模板',flag+sub('个人模板保留小节标题、顺序、目标节和模块所在节。套用时沿用本课程已有的正文和模块。')+
   form('nameStructure',input('title','把当前结构另存为模板','','text',70),'保存个人模板')+
-  row('默认 11 章','恢复默认章节结构',btn('预览套用','templateView',{id:''},'soft'))+
-  v.standardTemplates.map(q=>row(q.title,q.rows.length+' 章 · '+date(q.at),btn('预览套用','templateView',{id:q.id},'soft'))).join(''))
+  row('默认 11 节','恢复默认分节结构',btn('预览套用','templateView',{id:''},'soft'))+
+  v.standardTemplates.map(q=>row(q.title,q.rows.length+' 节 · '+date(q.at),btn('预览套用','templateView',{id:q.id},'soft'))).join(''))
 }
 handlers.nameStructure=async data=>{if(await send('saveStructure',data))handlers.templates()}
 function templateRows(id){
@@ -177,7 +189,7 @@ function templateRows(id){
 }
 handlers.templateView=({id})=>{
  const rows=templateRows(id)
- show('核对套用结果',flag+sub('同名章节保留正文，目标章连同正文迁移。无法匹配且已有正文的章节附在最后。')+
+ show('核对套用结果',flag+sub('同名小节保留正文，目标节连同正文迁移。无法匹配且已有正文的小节附在最后。')+
   chapterHtml(rows)+btn('确认套用','applyStructure',{id},'primary')+btn('暂不处理','close',{},'text'))
 }
 handlers.applyStructure=({id})=>send('standard',{rows:templateRows(id)})
@@ -185,10 +197,10 @@ handlers.standardVersions=()=>{
  if(!guard())return
  const v=K.view
  show('修订历史与执行班',flag+sub('各班默认在下次发布时使用最新标准。固定执行版后只使用指定版本，直到教师手动变更。')+
-  card('各班下次发布',v.classes.map(k=>row(k.name+' · '+k.term,K.editionGoal(v,k)||'课程目标待填写',tag(K.editionLabel(v,k)))).join('')||sub('请先新增教学班。'),
+  card('各班下次发布',v.classes.map(k=>row(k.name+' · '+k.term,K.editionGoal(v,k)||'课程目标待填写',tag(K.editionLabel(v,k)))).join('')||sub('尚未开班，发布时可直接使用空的默认教学班。'),
    v.classes.length?btn('选择执行班','standardScope',{},'soft'):'')+
   card('教师修订历史',sub('保留最近 24 版。恢复会新建修订，其他课程字段与课次草稿不变。')+
-   [...v.standards].reverse().map((a,i)=>row('V'+a.n+' · '+date(a.at),a.rows.length+' 章 · '+(a.sources.length?a.sources.map(q=>q.title).join('、'):'课程编辑'),
+   [...v.standards].reverse().map((a,i)=>row('V'+a.n+' · '+date(a.at),a.rows.length+' 节 · '+(a.sources.length?a.sources.map(q=>q.title).join('、'):'课程编辑'),
     btn('查看','readVersion',{n:a.n},'text')+(i?btn('比对修订','compareStandard',{n:a.n},'soft'):tag('当前','green')))).join(''))+
   btn('预览与导出','exportStandard',{},'soft'))
 }
@@ -218,10 +230,10 @@ handlers.compareStandard=({n})=>{
  const v=K.view,old=v.standards.find(a=>a.n===n)
  if(!old)return fail('历史版本已更新，请重新选择。')
  const items=differences(old.rows,v.draft.standard)
- show('比对 V'+n+' 与当前修订',flag+sub('局部恢复只替换仍同名的章节正文。恢复完整标准会连同顺序和目标章一起还原。')+
+ show('比对 V'+n+' 与当前修订',flag+sub('局部恢复只替换仍同名小节的正文。恢复完整标准会连同顺序和目标节一起还原。')+
   (items.length?form('recoverChapters',items.map(q=>card(q.label,row('V'+n,q.from)+row('当前',q.to)+
-   (q.before>=0&&q.after>=0?check('pick_'+q.before,'恢复此章正文'):sub('章节结构已变化，可选择恢复完整标准。')))).join(''),'恢复所选正文',{n})+
-   btn('恢复完整标准','recoverChapters',{n,all:true,confirmText:'确认用该版本的标准替换现有标准并新建修订？'},'soft'):sub('这两版的章节内容与顺序相同。'))+
+   (q.before>=0&&q.after>=0?check('pick_'+q.before,'恢复此节正文'):sub('分节结构已变化，可选择恢复完整标准。')))).join(''),'恢复所选正文',{n})+
+   btn('恢复完整标准','recoverChapters',{n,all:true,confirmText:'确认用该版本的标准替换现有标准并新建修订？'},'soft'):sub('这两版的小节内容与顺序相同。'))+
   btn('暂不处理','close',{},'text'))
 }
 handlers.recoverChapters=p=>{
@@ -232,9 +244,13 @@ handlers.recoverChapters=p=>{
   let count=0
   old.rows.forEach((a,i)=>{
    const dest=rows.find(b=>b.label===a.label)
-   if(p['pick_'+i]&&dest){dest.body=a.body;count++}
+   if(p['pick_'+i]&&dest){
+    dest.body=a.body
+    if(a.modules){for(const r of rows)delete r.modules;dest.modules=M.copy(a.modules)}
+    count++
+   }
   })
-  if(!count)return fail('请勾选需要恢复的章节。')
+  if(!count)return fail('请勾选需要恢复的小节。')
  }
  return send('standard',{rows},'','已按历史版本新建修订')
 }
@@ -251,21 +267,21 @@ function exportsFor(v){
 handlers.exportStandard=()=>{
  if(!guard())return
  const v=K.view
- show('预览与导出课程标准',flag+sub('只包含课程名称、所选版本和章节正文。默认不附编制依据、原始材料、教师备注、成员或成绩。')+
+ show('预览与导出课程标准',flag+sub('导出课程名称、所选版本和各节正文，教学模块随所在小节一并导出。默认不附编制依据、原始材料、教师备注、成员或成绩。')+
   form('exportPreview',select('edition','选择版本',exportsFor(v).map(a=>[a.id,a.name]))+
-   select('format','文件格式',[['docx','Word 文档'],['pdf','PDF · 浏览器打印'],['xlsx','Excel 章节表'],['md','Markdown'],['html','HTML 阅读页'],['json','JSON 结构化数据']])+
-   select('layout','章节范围',[['all','完整正文'],['written','仅有内容的章节'],['goal','只选课程目标']])+
+   select('format','文件格式',[['docx','Word 文档'],['pdf','PDF · 浏览器打印'],['xlsx','Excel 分节表'],['md','Markdown'],['html','HTML 阅读页'],['json','JSON 结构化数据']])+
+   select('layout','小节范围',[['all','完整正文'],['written','仅有内容的小节'],['goal','只选课程目标']])+
    sub('学校原文导出为当时留存的文本，不含原文件版式。试用版提供通用样式。'),'核对输出内容'))
 }
 handlers.exportPreview=({edition,format,layout})=>{
  const v=K.view,item=exportsFor(v).find(a=>a.id===edition)
  if(!item)return fail('未找到所选版本。')
- const rows=item.rows.filter(q=>layout==='all'||(layout==='goal'?q.objective:!!q.body))
- if(!rows.length)return fail('所选范围没有可导出的章节。')
+ const rows=item.rows.filter(q=>layout==='all'||(layout==='goal'?q.objective:!!q.body||q.modules?.length))
+ if(!rows.length)return fail('所选范围没有可导出的小节。')
  const spec={course:item.courseName||v.draft.name,version:item.name,rows}
  const name=spec.course+' · '+spec.version
  const file=globalThis.StandardFiles
- show('导出前核对',flag+tag(format.toUpperCase())+sub('共 '+rows.length+' 章 · 请核对课程名称、版本与允许传播的范围。')+
+ show('导出前核对',flag+tag(format.toUpperCase())+sub('共 '+rows.length+' 节 · 请核对课程名称、版本与允许传播的范围。')+
   '<div class="standardPrint"><h1>'+esc(spec.course)+'</h1>'+sub(spec.version)+chapterHtml(rows)+'</div>'+
   '<div class="actions sticky"><button id="makeStandard" class="primary">'+(format==='pdf'?'打印或另存 PDF':'确认下载')+'</button>'+btn('返回选择','exportStandard',{},'soft')+'</div>')
  const box=$('#makeStandard')

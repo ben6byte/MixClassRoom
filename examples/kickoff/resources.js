@@ -15,13 +15,14 @@ handlers.organize=({id})=>{
  const v=K.view,k=v.klass,owner=v.classes.find(a=>a.id===q.classId)
  const suggested=['机位','调度','构图','镜头','声音','轴线','剪辑','分镜','剧本','人物','色彩'].filter(t=>q.content.includes(t)||q.title.includes(t))
  show('整理与确认入库',row(q.title,q.source)+para(q.content)+form('archive',
- select('shelf','知识库',v.shelves,q.shelf)+input('tags','标签 · 顿号分隔',(q.tags?.length?q.tags:suggested).join('、'),'text',260,false)+sub('标签由本地关键词匹配，可编辑。')+
+ select('shelf','知识库',v.shelves,q.shelf)+input('tags','标签 · 顿号分隔',(q.tags?.length?q.tags:suggested).join('、'),'text',260,false)+sub('标签由本地关键词匹配，可编辑。')+K.kb.fields(q)+
  (owner&&owner.id!==v.classId?para('原授权属于 '+owner.name+'。未勾选重新授权时，保留原班级、学生范围与期限，仅调整知识库和标签。','warn')+check('rebind','明确改用以下范围重新授权'):'')+
  select('scope','学生可见范围',Object.entries(scopes),q.scope||(q.study?'course':'private'))+
  (k?'<details '+(q.scope==='people'?'open':'')+'><summary>指定学生 · '+esc(k.name)+'</summary>'+k.members.map(id=>check('user_'+id,who(id),q.people?.includes(id))).join('')+'</details>':'')+
  input('expiry','授权到期日（北京时间）',q.expiry,'date',10,false)+sub('按班或个人授权将绑定当前班。旧发布版本受原范围及最新范围共同限制。'),'确认入库',{id})+
  (q.audit?.length?'<details><summary>授权变更</summary>'+q.audit.map(change=>row(day(change.at),scopes[change.scope]+' · '+(change.expiry||'未设置到期日'))).join('')+'</details>':''))
 }
+handlers.archive=p=>send('archive',K.kb.parse(p),'','入库与授权设置已保存')
 handlers.newShelfDialog=()=>show('自定义知识库',form('newShelf',input('name','知识库名称','','text',50),'创建'))
 handlers.sourceDialog=()=>show('持续关注的来源',form('followSource',input('name','来源名称','','text',100)+input('address','来源说明或网址','','text',290)+sub('保存关注清单，可从列表手动收集。不会自动抓取或向站外发送资料。'),'加入关注'))
 handlers.batchDialog=()=>show('批量整理',form('batchArchive',K.view.resources.filter(q=>q.status==='inbox').map(a=>check('pick_'+a.id,a.title)).join('')+
@@ -42,7 +43,7 @@ handlers.findResources=(p)=>{
 }
 pages.resource=v=>{
  const inbox=v.resources.filter(q=>q.status==='inbox')
- return h('资源中心','先收集，再整理和确认。授权撤回后停止学生访问。',btn('收集资源','collect',{},'primary','plus'))+
+ return h('资源中心','先收集，再整理和确认。授权撤回后停止学生访问。',go('课程知识库','knowledge','soft','library')+btn('收集资源','collect',{},'primary','plus'))+
  duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',btn('收集资料','collect')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
  card('来源关注',v.sources.map(s=>row(s.name,s.address,btn(s.tracking?'暂停关注':'恢复关注','toggleSource',{id:s.id},'text')+(s.tracking?btn('收集','collect',{source:s.address},'soft'):''))).join('')||sub('手动维护关注的来源。'),btn('添加来源','sourceDialog',{},'soft','plus'))+
  card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),

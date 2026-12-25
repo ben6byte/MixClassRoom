@@ -23,6 +23,7 @@ K.learnerHome=v=>{
  const a=tile('course','课程学习',ver?.name||v.catalog.find(c=>c.id===v.course).name,(ver?.lesson||'还没有发布内容')+' · '+steps+' / 4 项',steps,4,v.room?.active?'live':'course',v.room?.active?'进入课堂':'查看课程','library')
  const b=tile('personal','个人自学',last?.title||'我的学习计划',all?done+' / '+all+' 个步骤已完成'+(entry?' · 停在 '+clock(entry.position):''):'按自己的节奏设计学习内容',done,all,'learn',all?'继续学习':'新建计划','play')
  return h('我的学习','你好，'+who(v.user)+'。两种学习进度分别保存。',go('查看档案','profile','soft','stats'))+
+ (v.member?'<div class="actions learn-links">'+go('学情调研'+(v.surveys?.some(q=>!q.closed&&!q.own)?' · 待填写':''),'inquiry','soft','kbSurvey')+go('资源网站图谱','webmap','soft','kbGlobe')+'</div>':'')+
  due+(f?row(f.revise?'老师建议修改作品':'已收到教师反馈',f.note,go('查看作品','work'),'note'):'')+
  (q.pin==='course'?grid(a,b):grid(b,a))+
  card('今天的学习',row('小组协作',v.room?.groups.find(g=>g.members?.includes(v.user))?.name||'参与分工与共同提交',go('进入','group'),'group')+
@@ -34,8 +35,8 @@ K.learnerCourse=v=>{
  const ver=v.latest,active=v.history?.find(q=>q.active)
  return h('课程学习','课程和教学班可以在顶部切换。',K.hall())+
  (!v.classId?blank('暂时没有教学班','等待教师建班。'):!v.member?card('加入教学班',row('任课教师 · 王老师',v.catalog.find(c=>c.id===v.course).name+' · 课程要求与学习安排由教师发布。')+(v.refusal?para('上次未通过 · '+v.refusal,'warn'):'')+sub(v.pending?'申请已发送，等待教师审核。':'使用同一个示例身份申请加入，无需重复建档。')+(v.pending?btn('撤回申请','withdraw'):btn('申请入班','apply',{},'primary'))):
- duo(card('最新发布',ver?row(ver.lesson,ver.goal,tag('V'+ver.n))+para(ver.prompt)+K.scoped(ver.files.map(f=>row(f.title,f.content,tag(f.source))).join(''))+(active?btn('进入正在授课的课堂','attendActive',{id:active.id},'primary'):go('跟课与练习','live','primary')):sub('已加入。教师尚未发布课次。'))+
- K.preStudent(v)+card('已发布课次',(v.assigned||[]).slice().reverse().map(a=>'<details><summary>V'+a.n+' · '+esc(a.lesson)+(a.submitted?tag('已交','green'):a.due?tag('截止 '+a.due,'amber'):'')+'</summary>'+para(a.goal)+para(a.prompt)+K.preHistory(a.myPrep)+K.scoped(a.files.map(f=>row(f.title,f.content,tag(f.source))).join(''))+'</details>').join('')||sub('等待教师发布。'))+
+ duo(card('最新发布',ver?row(ver.lesson,ver.goal,tag('V'+ver.n))+para(ver.prompt)+K.scoped(ver.files.map(f=>row(f.title,f.content,CourseLibrary.safeURL(f.source)?K.kb.external('打开来源',f.source):tag(f.source))).join(''))+(active?btn('进入正在授课的课堂','attendActive',{id:active.id},'primary'):go('跟课与练习','live','primary')):sub('已加入。教师尚未发布课次。'))+
+ K.preStudent(v)+card('已发布课次',(v.assigned||[]).slice().reverse().map(a=>'<details><summary>V'+a.n+' · '+esc(a.lesson)+(a.submitted?tag('已交','green'):a.due?tag('截止 '+a.due,'amber'):'')+'</summary>'+para(a.goal)+para(a.prompt)+K.preHistory(a.myPrep)+K.scoped(a.files.map(f=>row(f.title,f.content,CourseLibrary.safeURL(f.source)?K.kb.external('打开来源',f.source):tag(f.source))).join(''))+'</details>').join('')||sub('等待教师发布。'))+
  card('本班自学案例',K.scoped(v.materials.map(a=>row(a.title,a.text,tag(a.credit))).join(''))||sub('还没有教师开放的材料。')),
  card('当前课堂记录',v.room?row(v.version.lesson,'当前选中 V'+v.version.n+' · '+(v.room.active?'正在授课':'已结束'))+
  go('课堂内容','live')+go('独立验证','verify')+go('提交作业','work')+go('请教老师','help'):sub('等待教师开课。'))+

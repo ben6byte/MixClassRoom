@@ -87,6 +87,20 @@ function reconcile(){
  return visible().length>0
 }
 let changes=[],previousQuestion=null
+function readable(el,raw){
+ if(el.name==='graph'&&el.form?.dataset.action==='atlas'){
+  try{return JSON.parse(raw).nodes.map(n=>[CourseAtlas.by[n.kind].label+' · '+n.title,...Object.values(n.fields).filter(Boolean),n.source,'关联 '+n.links.join('、'),n.use?'本课选用':'备用'].join('\n')).join('\n\n')}catch{return '无法显示图谱内容'}
+ }
+ if(el.name==='rows'&&el.form?.dataset.action==='standard'){
+  try{return JSON.parse(raw).map((q,i)=>[
+   (i+1)+' · '+q.label+(q.objective?'（目标）':''),
+   q.body||'正文待填写',
+   ...(q.modules||[]).map(m=>'模块 · '+m.title+' / '+m.mode)
+  ].join('\n')).join('\n\n')}catch{return '无法显示小节内容'}
+ }
+ if(el.tagName==='SELECT')return [...el.options].find(q=>q.value===raw)?.textContent||'当前选项已变化'
+ return String(raw)||'（空）'
+}
 handlers.compareEdits=()=>{
  changes=[]
  for(const f of visible())for(const [name,entry] of drafts.get(idFor(f))){
@@ -94,17 +108,21 @@ handlers.compareEdits=()=>{
   if(el)changes.push({entry,el})
  }
  show('核对本窗口输入',sub('按字段选择。确认后只回填表单，仍需手动保存或提交。')+
- form('selectEdits',changes.map(({entry,el},i)=>card(entry.title,
- row('已保存的内容',String(el.baseValue)||'（空）')+row('本窗口输入',String(entry.mine)||'（空）')+
+ form('selectEdits',changes.map(({entry,el},i)=>card(el.name==='rows'?'课程标准及教学模块':el.name==='graph'?'课程图谱':entry.title,
+ row('已保存的内容',readable(el,el.baseValue))+row('本窗口输入',readable(el,entry.mine))+
  select('v'+i,'采用',[['mine','本窗口输入'],['current','已保存的内容']]),tag(entry.conflict?'需核对':'未提交',entry.conflict?'amber':'green'))).join(''),'确认选择'))
 }
 handlers.selectEdits=p=>{
  changes.forEach(({entry,el},i)=>{
   entry.base=el.baseValue;entry.conflict=false
+  if(el.name==='graph'&&entry.mine&&p['v'+i]==='mine'){
+   const g=JSON.parse(entry.mine);g.version=JSON.parse(el.baseValue).version
+   entry.mine=JSON.stringify(g)
+  }
   assign(el,p['v'+i]==='current'?entry.base:entry.mine)
   update(el);el.classList.remove('conflict')
  })
- $('#modal').close();changes=[];banner();K.setDirty(visible().length>0)
+ $('#modal').close();changes=[];banner();K.setDirty(visible().length>0);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()
 }
 handlers.previousQuestion=()=>{if(previousQuestion&&previousQuestion.user===K.user&&previousQuestion.course===ctx.course&&previousQuestion.classId===ctx.classId&&previousQuestion.roomId===ctx.roomId)show('上一题的私人草稿',row(previousQuestion.question,previousQuestion.text)+sub('没有提交给教师，也不会自动填入下一题。'))}
 K.edits={
@@ -125,7 +143,7 @@ K.edits={
    return ['id','user','kind'].every(k=>metadata[k]==null||metadata[k]===p[k])
   })
   if(f&&[...drafts.get(idFor(f)).values()].some(q=>q.conflict))return '请先对比并选择冲突内容'
-  if(action==='publish'&&list.some(f=>f.dataset.action==='draft'))return '请先保存备课内容'
+  if(action==='publish'&&list.some(f=>['draft','standard','create','atlas'].includes(f.dataset.action)))return '请先保存正在编辑的内容'
   return ''
  },
  done(action,p){

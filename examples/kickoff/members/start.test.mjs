@@ -28,6 +28,8 @@ test('本机演练仅在回环地址开放，四个端口共享一节课并固�
  assert.equal((await api(teacher,'view',{},'null')).status,403)
  assert.equal((await api(li,'view',{user:'teacher'})).status,403)
  const a=await view(teacher)
+ assert.ok(a.resources.some(r=>r.sample&&r.nodeIds.includes('knowledge1')))
+ assert.equal((await view(li)).resources,undefined)
  assert.equal((await view(li)).latest,null)
  const post=await api(teacher,'change',{requestId:'first',action:'publish',data:{},context:{runId:a.runId,course:a.course,classId:a.classId,revision:a.revision}})
  assert.equal(post.status,200)

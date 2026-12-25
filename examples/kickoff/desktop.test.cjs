@@ -73,3 +73,32 @@ test('单文件预览只提供当前页面，拒绝访问源码、上级路径�
  const status=await new Promise((resolve,reject)=>http.get(url,{headers:{Host:'outside.invalid'}},r=>{r.resume();resolve(r.statusCode)}).on('error',reject))
  assert.equal(status,403)
 })
+
+test('启动 | 文件、内嵌单页与普通网页默认按身份进首页，明确的功能链接优先',async()=>{
+ const source=readFileSync(join(__dirname,'app.js'),'utf8')
+ async function visit(href,single=false){
+  const root={},location=new URL(href)
+  const store={getItem(){return null}}
+  const document={body:{},documentElement:{classList:{remove(){}}},addEventListener(){},
+   querySelector:key=>key==='#root'?root:key==='meta[name="mix-offline"]'?single:null}
+  const context={MixModel:require('./model'),URLSearchParams,location,history:{replaceState(){}},
+   innerWidth:1280,matchMedia:()=>({matches:false}),localStorage:store,sessionStorage:store,
+   document,window:{addEventListener(){}},brand:'',ic:()=>'',console}
+  vm.runInNewContext(source,context)
+  const app=context.Kickoff
+  app.edits={reconcile:()=>false}
+  for(const name of ['home','graph','structure','knowledge','inquiry','webmap'])app.pages[name]=v=>'<b>'+v.user+' / '+name+'</b>'
+  await app.refresh()
+  assert.ok(root.innerHTML.includes('<b>'+app.user+' / '+app.page+'</b>'))
+  return [app.user,app.page]
+ }
+ const base='http://127.0.0.1/'
+ assert.deepEqual(await visit('file:///tmp/course/index.html'),['teacher','home'])
+ assert.deepEqual(await visit(base,true),['teacher','home'])
+ assert.deepEqual(await visit(base),['teacher','home'])
+ assert.deepEqual(await visit(base+'?as=li'),['li','home'])
+ assert.deepEqual(await visit(base+'#home?as=lin',true),['lin','home'])
+ for(const page of ['knowledge','structure','graph','inquiry'])assert.deepEqual(await visit(base+'#'+page,true),['teacher',page])
+ assert.deepEqual(await visit(base+'#inquiry?as=li&course=c1&classId=k1',true),['li','inquiry'])
+ assert.deepEqual(await visit(base+'?as=li#knowledge'),['li','home'])
+})

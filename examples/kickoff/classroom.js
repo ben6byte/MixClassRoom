@@ -16,7 +16,7 @@ function scene(b){
 K.scene=scene
 pages.screen=v=>'<header>'+brand+tag('公共画面')+'</header>'+scene(v.board)
 function versions(v){
- return card('课次版本',v.releases.filter(q=>q.classId===v.classId).reverse().map(q=>row('V'+q.n+' · '+q.body.lesson,day(q.time)+' · '+q.className,btn('核对','snapshot',{id:q.id},'text')+btn('开始授课','start',{id:q.id,notice:'课堂已开启'},'primary','play'))).join('')||blank('还没有已发布的课次','先核对已保存的备课，再发布给当前教学班。',go('备课','prep')+btn('预览发布','preview',{},'primary')),tag('按课次发布'))
+ return card('课次版本',v.releases.filter(q=>q.classId===v.classId).reverse().map(q=>row('V'+q.n+' · '+q.body.lesson,day(q.time)+' · '+q.className,btn('核对','snapshot',{id:q.id},'text')+btn('追加教学班','releaseExtra',{releaseId:q.id},'text')+btn('开始授课','start',{id:q.id,notice:'课堂已开启'},'primary','play'))).join('')||blank('还没有已发布的课次','先核对已保存的备课，再选择接收班级。',go('备课','prep')+btn('预览发布','preview',{},'primary')),tag('按课次发布'))
 }
 handlers.snapshot=({id})=>{
  const q=K.view.releases.find(r=>r.id===id),d=q.body

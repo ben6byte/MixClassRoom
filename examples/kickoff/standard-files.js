@@ -99,11 +99,12 @@ async function read(file){
   if(suffix==='json'){
    let q
    try{q=JSON.parse(text)}catch{throw Error('请使用从本工具导出的标准 JSON。')}
-   assert(Array.isArray(q?.rows)&&q.rows.every(r=>typeof r?.label==='string'&&typeof r.body==='string'),'没有找到有效的章节。')
-   text=q.rows.map((r,i)=>(i+1)+'. '+r.label+'\n'+r.body).join('\n')
+   assert(Array.isArray(q?.rows)&&q.rows.every(r=>typeof r?.label==='string'&&typeof r.body==='string'),'没有找到有效的小节。')
+   assert(q.rows.every(r=>!('modules' in r)||(Array.isArray(r.modules)&&r.modules.every(m=>typeof m?.title==='string'&&typeof m.mode==='string'))),'请检查教学模块格式。')
+   text=q.rows.map((r,i)=>(i+1)+'. '+r.label+'\n'+printable(r)).join('\n')
   }
  }
- assert(text.trim()&&text.length<=24000,'请使用 1 至 24000 字的有效文字，过长时分章导入。')
+ assert(text.trim()&&text.length<=24000,'请使用 1 至 24000 字的有效文字，过长时分节导入。')
  return text
 }
 function markup(q){
@@ -124,7 +125,7 @@ function wordDocument(q){
  return pack({...baseFiles(path,{[path]:'wordprocessingml.document.main'}),[path]:xml+'<w:document xmlns:w="'+word+'"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1230" w:right="1220" w:bottom="1230" w:left="1220" w:header="710" w:footer="710" w:gutter="0"/></w:sectPr></w:body></w:document>'})
 }
 function excelDocument(q){
- const table=[['课程',q.course,'版本',q.version],['序号','章节','目标章','正文'],...q.rows.map((r,i)=>[String(i+1),r.label,r.objective?'是':'',r.body])]
+ const table=[['课程',q.course,'版本',q.version],['序号','小节','目标节','正文'],...q.rows.map((r,i)=>[String(i+1),r.label,r.objective?'是':'',r.body])]
  // Inline text cells keep leading punctuation and numbers as written.
  const rows=table.map((cells,i)=>'<row r="'+(i+1)+'">'+cells.map((t,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t xml:space="preserve">'+escape(t)+'</t></is></c>').join('')+'</row>').join('')
  const path='xl/workbook.xml',first='xl/worksheets/sheet1.xml'
@@ -133,8 +134,12 @@ function excelDocument(q){
   'xl/_rels/workbook.xml.rels':xml+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+office+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
   [first]:xml+'<worksheet xmlns="'+sheet+'"><cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="10" customWidth="1"/><col min="4" max="4" width="94" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>'})
 }
+const publicModule=m=>Object.fromEntries(['title','mode','job','task','evidence','hours'].filter(k=>m[k]!==undefined).map(k=>[k,m[k]]))
+function printable(row){
+ return row.body+(row.modules?.length?'\n教学模块\n'+row.modules.map((q,i)=>(i+1)+'. '+q.title+' · '+[q.job,q.task,q.mode,q.hours?q.hours+' 学时':'',q.evidence].filter(Boolean).join(' · ')).join('\n'):'')
+}
 function make(source,format){
- const q={course:source.course,version:source.version,rows:source.rows.map(r=>({label:r.label,body:r.body,objective:!!r.objective}))}
+ const q={course:source.course,version:source.version,rows:source.rows.map(r=>({label:r.label,body:format==='json'?r.body:printable(r),objective:!!r.objective,...(format==='json'&&r.analysis?{analysis:true}:{}),...(format==='json'&&r.modules?{modules:r.modules.map(publicModule)}:{})}))}
  const types={md:'text/markdown;charset=utf-8',html:'text/html;charset=utf-8',json:'application/json;charset=utf-8',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
  assert(Object.hasOwn(types,format),'请检查导出格式。')
  const md=v=>String(v).replace(/([\\#*_\[\]`!|])/g,'\\$1').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -142,7 +147,7 @@ function make(source,format){
   '# '+md(q.course)+'\n\n'+md(q.version)+'\n\n'+q.rows.map((r,i)=>'## '+(i+1)+'. '+md(r.label)+'\n\n'+md(r.body)).join('\n\n')+'\n'
  return new Blob([content],{type:types[format]})
 }
-const api={read,make,html:markup}
+const api={read,make,html:q=>markup({...q,rows:q.rows.map(r=>({...r,body:printable(r)}))})}
 if(typeof module==='object'&&module.exports)module.exports=api
 else global.StandardFiles=api
 })(globalThis)

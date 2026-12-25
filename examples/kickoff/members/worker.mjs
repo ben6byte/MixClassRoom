@@ -64,7 +64,7 @@ async function readTrial(db,seat,model) {
     // Serialize first visits. A freshly reused email cannot silently inherit
     // another signed-in subject's seat, even on a concurrent first request.
     await db.batch([
-      db.prepare('INSERT OR IGNORE INTO trials(id,run_id,revision,snapshot,receipts) VALUES(?,?,0,?,?)').bind(trial,crypto.randomUUID(),JSON.stringify(model.init()),'[]'),
+      db.prepare('INSERT OR IGNORE INTO trials(id,run_id,revision,snapshot,receipts) VALUES(?,?,0,?,?)').bind(trial,crypto.randomUUID(),JSON.stringify(model.init({vocational:true,explore:true})),'[]'),
       db.prepare('INSERT OR IGNORE INTO trial_seats(trial,actor,subject) VALUES(?,?,?)').bind(trial,actor,subject)
     ])
     saved=await find()

@@ -142,7 +142,7 @@ test('拒绝跨站请求、错误类型和过大数据；异常时仅返回简�
  assert.doesNotMatch(await r.text(),/trials|TypeError|prepare|example\.invalid/)
 })
 
-test('课程目标和标准第 4 章同步，学生仅在发布后看到目标，之后改稿不改变已发内容',async t=>{
+test('课程目标和标准第 4 节同步，学生仅在发布后看到目标，之后改稿不改变已发内容',async t=>{
  const {begin,change,view}=make(t)
  await begin()
  const before=await view('teacher')

@@ -19,7 +19,7 @@ K.toolsHome=(v,metrics,steps,tools)=>{
  const reviews=Object.values(r?.work||{}).filter(w=>w.verification&&!w.assessment).length
  const work=Object.values(r?.work||{}).filter(w=>w.versions.length&&!w.versions.at(-1).feedback).length
  const rows=[
-  [pending,'入班申请','course'],[issues,'学生求助','live'],[reviews,'待确认能力','grade'],[work,'待批个人作品','grade'],[posted,'共建投稿待审','share']
+  [pending,'入班申请','classes'],[issues,'学生求助','live'],[reviews,'待确认能力','grade'],[work,'待批个人作品','grade'],[posted,'共建投稿待审','share']
  ].filter(x=>x[0])
  const tasks=card('待处理事项',rows.map(([n,title,p])=>row(title,n+' 项',go('查看',p,'text','arrow'))).join('')||sub('当前没有待处理的申请或作业。'))
  const recent=card('最近的课次',v.releases.filter(q=>q.classId===v.classId).slice(-4).reverse().map(q=>row(q.body.lesson,day(q.time)+' · V'+q.n,btn('查看版本','snapshot',{id:q.id},'text'))).join('')||sub('本班尚未发布课次。'))
@@ -55,9 +55,9 @@ handlers.fusion=()=>{
  const v=K.view,d=v.draft,assets=v.resources.filter(a=>a.status==='ready'&&M.active(a,new Date().toISOString()))
  if(!discard())return
  show('融合备课',tag('本机规则 · 不外发资料')+form('planFusion',
- check('goal','课程目标',true)+check('standard','课程标准章节',true)+check('modules','教学模块',true)+check('lesson','当前课次任务',true)+
+ check('goal','课程目标',true)+check('standard','课程标准各节',true)+check('modules','教学模块',true)+check('lesson','当前课次任务',true)+
  check('flow','保留当前教学流程')+check('reviews','最近一条课后复盘')+
- select('mode','教学组织方式',Object.keys(lessonTemplates),d.modules[0]?.mode)+
+ select('mode','教学组织方式',Object.keys(lessonTemplates),M.moduleOf(d)?.mode||M.modulesOf(d)[0]?.mode)+
  input('need','本次重点（可选）','','text',120,false)+
  '<details><summary>已入库资料 · '+assets.length+' 份</summary>'+assets.map(q=>check('r_'+q.id,q.title,d.resourceIds.includes(q.id))).join('')+'</details>'+
  sub('按已选来源生成结构化建议。资料正文、复盘和私密信息不会直接写入学生任务。可只查看，不采纳。'),'生成备课建议'))
@@ -66,7 +66,7 @@ handlers.planFusion=p=>{
  const v=K.view,d=v.draft
  const materials=v.resources.filter(q=>p['r_'+q.id]&&M.active(q,new Date().toISOString()))
  const names=materials.map(q=>q.title),goal=p.goal&&d.goal?d.goal:'本次课的目标'
- const module=p.modules&&d.modules.length?d.modules.map(q=>q.title).join('、'):''
+ const module=p.modules?(M.moduleOf(d)?.title||M.modulesOf(d).map(q=>q.title).join('、')):''
  const review=p.reviews?v.reviews.at(-1)?.note:''
  const base=p.lesson?d.task:''
  const suggestions={

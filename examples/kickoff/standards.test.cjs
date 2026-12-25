@@ -15,7 +15,7 @@ function exercise(){
  const see=(actor='teacher')=>M.stateFor(state,actor,ctx.course,ctx.classId,ctx.roomId)
  return {ctx,call,see,state:()=>state}
 }
-test('按章节合并多份依据，重复句不加两次，不直接改本体课',()=>{
+test('按小节合并多份依据，重复句不加两次，不直接改本体课',()=>{
  const {see}=exercise(),rows=see().draft.standard
  const before=structuredClone(rows)
  const q=proposals(rows,[
@@ -120,7 +120,7 @@ test('发布目标不能由其他班的非空草稿替代，班级标准单独�
  call('publish');assert.equal(see().releases[0].body.goal,'新目标')
 })
 test('导出只使用选中正文，文本、结构化数据和可编辑文档不带私密字段',async()=>{
- const spec={course:'试用课',version:'V3',memo:'教师备注',rows:[{label:'章节一',body:'图文 & <标题>\n=演示',objective:true,detail:'隐藏资料'}]}
+ const spec={course:'试用课',version:'V3',memo:'教师备注',rows:[{label:'小节一',body:'图文 & <标题>\n=演示',objective:true,detail:'隐藏资料'}]}
  for(const ext of ['html','md','json','xlsx','docx']){
   const blob=files.make(spec,ext)
   assert.doesNotMatch(await blob.text(),/教师备注|隐藏资料/)
@@ -136,6 +136,6 @@ test('导出只使用选中正文，文本、结构化数据和可编辑文档�
 test('不支持的文件和过长文字在导入前拦截，可保留已有输入',async()=>{
  await assert.rejects(files.read(new File(['x'],'x.exe')),/支持普通/)
  await assert.rejects(files.read(new File(['x'.repeat(24001)],'x.txt')),/24000/)
- await assert.rejects(files.read(new File(['{}'],'x.json')),/章节/)
+ await assert.rejects(files.read(new File(['{}'],'x.json')),/小节/)
  await assert.rejects(files.read(new File(['虚构'],'x.docx')),/无法识别/)
 })

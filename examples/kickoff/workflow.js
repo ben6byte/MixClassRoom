@@ -42,7 +42,7 @@ M.extend(ctx=>{
   const title=need(p.title,70)
   ok(!s.standardTemplates.some(q=>q.title===title),'个人模板名称已使用')
   ok(s.standardTemplates.length<30,'本机示例最多保存 30 套模板')
-  s.standardTemplates.push({id:uid('tpl'),title,at,rows:d.standard.map(q=>({label:q.label,objective:q.objective,body:''}))})
+  s.standardTemplates.push({id:uid('tpl'),title,at,rows:d.standard.map(q=>({label:q.label,objective:q.objective,body:'',...(q.analysis?{analysis:true}:{}),...(q.modules?{modules:[]}:{})}))})
   break}
  case 'bindStandard':{
   teacher()
@@ -58,21 +58,48 @@ M.extend(ctx=>{
   break}
  case 'standard':{
   teacher()
-  const rows=p.rows;ok(Array.isArray(rows)&&rows.length&&rows.length<=40,'请保留 1 至 40 章')
-  const seen=new Set()
-  d.standard=rows.map(e=>{const label=need(e.label,52);ok(!seen.has(label),'章节名称不能重复');seen.add(label);return {label,body:clean(e.body,1600),objective:!!e.objective}})
-  ok(d.standard.filter(row=>row.objective).length===1,'保留一章作为课程目标')
+  const rows=p.rows;ok(Array.isArray(rows)&&rows.length&&rows.length<=40,'请保留 1 至 40 节')
+  const seen=new Set(),previous=M.modulesOf(d)
+  ok(rows.filter(q=>q.modules!==undefined).length<=1,'教学模块只能归属一个小节')
+  d.standard=rows.map(e=>{
+   const label=need(e.label,52);ok(!seen.has(label),'小节标题不能重复');seen.add(label)
+   const item={label,body:clean(e.body,1600),objective:!!e.objective}
+   if(e.analysis===true)item.analysis=true
+   if(e.mapRole&&['position','teaching','resources','assessment','ethics','review'].includes(e.mapRole))item.mapRole=e.mapRole
+   if(e.modules!==undefined){
+    ok(Array.isArray(e.modules),'教学模块格式无效')
+    const ids=new Set(),known=new Set([...previous,...(c.standards||[]).flatMap(s=>M.modulesOf({standard:s.rows}))].map(m=>m.id).filter(Boolean))
+    item.modules=e.modules.map(q=>{
+     const id=known.has(q.id)?q.id:uid('mod')
+     ok(!ids.has(id),'模块标识重复，请核对教学模块')
+     ids.add(id)
+     const unit={id,title:need(q.title,80),mode:need(q.mode,18)}
+     for(const key of ['job','task','evidence'])if(q[key]!=null)unit[key]=M.clean(q[key],key==='job'?80:180)
+     if(q.hours!=null&&q.hours!==''){
+      ok(Number.isInteger(Number(q.hours))&&Number(q.hours)>0&&Number(q.hours)<=2000,'模块学时请输入 1 至 2000 的整数，或留空待核定')
+      unit.hours=Number(q.hours)
+     }
+     return unit
+    })
+   }
+   return item
+  })
+  ok(d.standard.filter(r=>r.analysis).length<=1,'请仅指定一个岗位分析小节')
+  if(!d.standard.some(q=>q.modules))d.standard[M.moduleIndex(d.standard)].modules=previous
+  ok(d.standard.filter(row=>row.objective).length===1,'保留一节作为课程目标')
   d.goal=d.standard.find(row=>row.objective).body;break}
- case 'module':teacher();d.modules.push({title:need(p.title,80),mode:need(p.mode,18)});break
+ case 'module':teacher();M.modulesOf(d).push({id:uid('mod'),title:need(p.title,80),mode:need(p.mode,18)});break
  case 'moduleMove':{
-  teacher();const i=+p.index;ok(Number.isInteger(i)&&d.modules[i],'模块位置已变化')
-  if(p.to==='remove'){d.modules.splice(i,1);break}
-  const j=i+one(+p.to,[-1,1]);ok(d.modules[j],'已到边界');[d.modules[i],d.modules[j]]=[d.modules[j],d.modules[i]];break}
+  teacher();const i=+p.index,items=M.modulesOf(d);ok(Number.isInteger(i)&&items[i],'模块位置已变化')
+  if(p.to==='remove'){items.splice(i,1);break}
+  const j=i+one(+p.to,[-1,1]);ok(items[j],'已到边界');[items[i],items[j]]=[items[j],items[i]];break}
  case 'resource':{
   teacher();const item={id:uid('f'),title:need(p.title,90),source:need(p.source,290),content:need(p.content,3500),status:'inbox',shelf:'个人知识库',tags:[],study:false,expiry:'',added:at}
   c.resources.push(item);result.id=item.id;break}
  case 'archive':{
-  teacher();grant(get(c.resources,p.id),p,c,k,at);break}
+  teacher();const item=get(c.resources,p.id)
+  if(p.nodeIds!==undefined)M.classify(c,item,p)
+  grant(item,p,c,k,at);break}
  case 'batchArchive':{
   teacher()
   const items=c.resources.filter(a=>a.status==='inbox'&&p['pick_'+a.id]===true)

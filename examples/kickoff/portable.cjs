@@ -6,6 +6,8 @@ const read=name=>readFileSync(join(__dirname,name),'utf8')
 function bundle(){
  const html=read('index.html')
   .replace('<link rel="stylesheet" href="./ui.css">',()=>'<meta name="mix-offline" content="1">\n<style>\n'+read('ui.css')+'\n</style>')
+  .replace('<link rel="stylesheet" href="./atlas.css">',()=>'<style>\n'+read('atlas.css')+'\n</style>')
+  .replace('<link rel="stylesheet" href="./library.css">',()=>'<style>\n'+read('library.css')+'\n</style>')
   .replace(/<script src="([^"]+)"><\/script>/g,(_,src)=>{
    if(!/^\.\/[a-z-]+\.js$/.test(src)&&src!=='../../docs/ui/lesson-043/src/art.js')throw Error('无法嵌入 '+src)
    return '<script>\n'+read(src).replace(/<\/script/gi,'<\\/script')+'\n</script>'

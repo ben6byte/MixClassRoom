@@ -1,6 +1,9 @@
 /* Shared domain, used by the local browser and the Node service. No DOM or network. */
 'use strict'
 ;(function (global) {
+const V=typeof module==='object'&&module.exports?require('./vocational.js'):global.Vocational
+const A=typeof module==='object'&&module.exports?require('./atlas.js'):global.CourseAtlas
+const L=typeof module==='object'&&module.exports?require('./library-core.js'):global.CourseLibrary
 const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
 const students=['li','lin','guest']
 const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
@@ -16,9 +19,8 @@ const copy=x=>structuredClone(x)
 function seedDraft(name='微电影编导',demo=false) {
  const goal=demo?'能为双人对话选择机位，说明人物移动后如何保持画面连续。':''
  return {scenario:demo?'book':'custom',markers:demo?[...points]:['目标','观察','证据','实践','评价'],name,major:'AI微短剧创作',type:'微专业',hours:64,goal,
-  standard:chapters.map((label,i)=>({label,body:i===3?goal:'',objective:i===3})),
-  modules:demo?[{title:'双人对话与视线',mode:'项目任务式'},{title:'多人调度',mode:'能力导向'}]:[],
-  lesson:demo?'第 3 次课 · 轴线与机位':'第 1 次课',
+  standard:chapters.map((label,i)=>({label,body:i===3?goal:'',objective:i===3,...(i===4?{modules:demo?[{id:'base-1',title:'双人对话与视线',mode:'项目任务式'},{id:'base-2',title:'多人调度',mode:'能力导向'}]:[]}:{})})),
+  lessonModule:'',lesson:demo?'第 3 次课 · 轴线与机位':'第 1 次课',
   prompt:demo?'观察两个镜头，用自己的话描述你看到的变化。':'',
   task:demo?'为书店对话安排三个机位，提交分镜与拍摄理由。':'',
   memo:'',answer:demo?hints[3]:'',helper:1,team:'lead',verify:'flex',resourceIds:[],clips:[],
@@ -29,8 +31,15 @@ function makeCourse(id,name,demo=false){
   sources:[],shelves:['个人知识库'],plans:[],planId:id+'-base',releases:[],rooms:[],history:[],resources:[],reviews:[],gradeLog:[]}
 }
 function person(){return {study:{},notes:[],self:[],pin:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
-function init(){
+function init({vocational=false,explore=false}={}){
  const c=makeCourse('c1','微电影编导',true)
+ // Only the fictional starter course has these sample school fields. Never
+ // assign a code, credit or school requirement to a teacher's new course.
+ if(vocational)c.draft=V.create({...c.draft,goal:'',info:{
+  nature:'专业核心课（示例）',category:'理实一体',code:'示例 · MD-01',credits:'4',lecture:'16',practice:'48',
+  previous:'视听语言基础',next:'微短剧综合实训'
+ }})
+ if(explore)L.seed(c)
  const s={schema:1,revision:0,seq:1,courses:[c],personal:Object.fromEntries(students.map(id=>[id,person()])),contributions:[],settings:{team:'任课教师',focus:'提醒',budget:0},log:[]}
  return s
 }
@@ -45,6 +54,36 @@ function permits(r,k,who){
  if(r.scope==='class')return true
  return r.scope==='people'&&(who?r.people.includes(who):r.people.some(id=>k.members.includes(id)))
 }
+// A module belongs to one standard chapter. Identify the chapter by its
+// structured list, so renaming it or dragging it does not move the modules.
+const defaultTarget='@empty-class'
+function moduleIndex(rows){
+ const i=rows.findIndex(q=>Array.isArray(q.modules))
+ if(i>=0)return i
+ const label=rows.findIndex(q=>q.label===chapters[4])
+ if(label>=0)return label
+ return Math.max(0,rows.findIndex(q=>!q.objective))
+}
+const modulesOf=d=>d.standard.find(q=>Array.isArray(q.modules))?.modules||d.modules||[]
+const moduleOf=d=>d.lessonModule?modulesOf(d).find(m=>m.id===d.lessonModule):undefined
+const legacyDraft=d=>!d.standard.some(q=>Array.isArray(q.modules))||modulesOf(d).some(m=>!m.id)
+function normalizeDraft(d){
+ if(!d)return d
+ if(!d.standard.some(q=>Array.isArray(q.modules)))d.standard[moduleIndex(d.standard)].modules=copy(d.modules||[])
+ modulesOf(d).forEach((m,i)=>{m.id??='base-'+(i+1)})
+ delete d.modules
+ return d
+}
+// Migrate the editable standard alone. Never rewrite old classroom snapshots.
+function normalizeCourse(c){
+ if(!c||!legacyDraft(c.draft))return
+ normalizeDraft(c.draft)
+ if(c.standards?.length){
+  const latest=c.standards.at(-1)
+  c.standards.push({n:latest.n+1,at:'',action:'moduleMigration',rows:copy(c.draft.standard),sources:copy(latest.sources||[])})
+  if(c.standards.length>24)c.standards=c.standards.slice(-24)
+ }
+}
 function standardVersions(c){
  return c?.standards?.length?c.standards:[{n:1,at:'',action:'initial',rows:c.draft.standard,sources:[]}]
 }
@@ -53,7 +92,7 @@ function editionOf(c,k){
 }
 function currentBody(c,k){
  const edition=editionOf(c,k),goal=edition.rows.find(row=>row.objective)?.body||''
- return {...c.draft,standard:edition.rows,goal}
+ return normalizeDraft({...c.draft,standard:copy(edition.rows),goal})
 }
 function courseDetails(d,data){
  const info=d.info??={}
@@ -82,6 +121,7 @@ function saveEdition(c,before,at,action,sourceIds=[]){
 function publish(s,c,k,at,options={}){
  const d=currentBody(c,k)
  ok(k,'请先创建教学班')
+ ok(!d.lessonModule||moduleOf(d),'本课次引用的教学模块不在该班执行的课程标准中，请重新选择模块或核对执行版')
  ok(d.goal&&d.lesson&&d.prompt&&d.task,'请补齐课程目标、课次、观察问题和实践任务')
  const clips=d.clips||[]
  const source=[...new Set([...d.resourceIds,...clips.map(q=>q.sourceId)])].map(id=>c.resources.find(v=>v.id===id))
@@ -90,6 +130,17 @@ function publish(s,c,k,at,options={}){
  if(due)ok(source.every(r=>!r.expiry||r.expiry>=due),'资源授权早于任务截止日，请调整期限或替换资源')
  const snap={standardNo:editionOf(c,k).n,planId:c.planId||c.id+'-base',due,id:'v'+(++s.seq),n:c.releases.length+1,classId:k.id,courseId:c.id,className:k.name,time:at,body:copy(d),resources:copy(source)}
  c.publicName=d.name;c.publicMajor=d.major;c.releases.push(snap);return snap
+}
+function extendRelease(s,c,k,source,batch,at){
+ ok(!c.releases.some(r=>(r.batch||r.id)===batch&&r.classId===k.id),'该班已收到这次发布')
+ ok(!k.standardEdition||(source.standardNo===k.standardEdition.n&&JSON.stringify(k.standardEdition.rows)===JSON.stringify(source.body.standard)),'本班固定的课程标准不同，请先核对执行版')
+ for(const saved of source.resources){
+  const now=c.resources.find(q=>q.id===saved.id)
+  ok(now?.status==='ready'&&[saved,now].every(item=>permits(item,k)&&active(item,at)&&(!source.due||!item.expiry||item.expiry>=source.due)),'原发布中的资料未授权给该班或授权已到期')
+ }
+ const snap={...copy(source),id:'v'+(++s.seq),n:c.releases.length+1,className:k.name,classId:k.id,time:at,batch,linkedFrom:source.id}
+ c.releases.push(snap)
+ return snap
 }
 const today=t=>new Date(Date.parse(t)+8*3600000).toISOString().slice(0,10)
 function expiry(value,at){
@@ -117,7 +168,9 @@ function audience(s,c,v,r,at,who){
 function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  one(user,Object.keys(actors))
  const teacher=user==='teacher',student=students.includes(user),admin=user==='admin'
- const c=course?s.courses.find(v=>v.id===course):s.courses[0],k=classId?c?.classes.find(v=>v.id===classId):c?.classes[0]
+ let c=course?s.courses.find(v=>v.id===course):s.courses[0]
+ if(teacher&&c&&legacyDraft(c.draft)){c={...c,draft:copy(c.draft),standards:copy(c.standards)};normalizeCourse(c)}
+ const k=classId?c?.classes.find(v=>v.id===classId):c?.classes[0]
  const noScreen={revision:s.revision,user,board:null}
  if(!c||(classId&&!k)){if(user==='screen')return noScreen;throw Error('课程或教学班已变更，请重新选择')}
  const member=!!k?.members.includes(user)
@@ -131,7 +184,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  const meta={revision:s.revision,user,course:c.id,classId:k?.id||'',roomId:r?.id||'',catalog:list}
  const board=r?.active?{id:r.id,mode:r.mode,step:r.step,stage:v.body.flow[r.step],title:v.body.lesson,course:v.body.name,version:v.n,scenario:v.body.scenario||'book',questionId:r.questionId,question:r.question||v.body.prompt,broadcast:r.broadcast,
   task:r.activity?v.body.task:'',revealed:r.revealed.map(j=>({n:j+1,label:(v.body.markers||points)[j]})),count:r.publicCount?{done:Object.values(r.work).filter(w=>w.observation).length,total:k.members.length}:null}:null
- 
+
  if(admin)return {...meta,settings:s.settings,adminLog:(s.adminLog||[]).filter(q=>!q.classId||q.classId===k?.id),classes:c.classes.map(q=>({id:q.id,name:q.name,term:q.term,people:q.members.length,requests:q.requests.length,hours:q.hours})),stats:rr.map(z=>{const v=c.releases.find(q=>q.id===z.release);const work=Object.values(z.work);return {id:z.id,active:z.active,lesson:v.body.lesson,version:v.n,started:z.started,total:(z.roster||k.members).length,submitted:work.filter(x=>x.observation).length,groups:z.groups.length,done:z.groups.filter(x=>x.submitted).length,handedIn:work.filter(x=>x.versions.length).length,assessed:work.filter(x=>x.assessment&&x.assessment.status!=='待评价').length}})}
  const post=s.contributions.filter(p=>p.course===c.id&&p.classId===k?.id&&!p.withdrawn&&active(p,time))
  const allow=post.filter(p=>p.status==='stored'&&p.live&&p.uses.includes('study')).map(p=>({id:p.id,title:p.title,text:p.text,credit:p.credit,attachment:p.attachment}))
@@ -143,7 +196,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,...L.faculty(c,k),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
@@ -159,20 +212,20 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  }
  const basic={...meta,personal,member,refusal:k?.refusals?.[user]||'',pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
  if(!member)return {...basic,roomId:''}
- const own=r?.work[user]||work(),min={...basic,board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
+ const own=r?.work[user]||work(),min={...basic,...L.learner(c,k,user,time),board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
  if(!r)return min
  const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
  return {...min,work:own,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
    questions:r.questions.filter(q=>q.owner===user),joined:r.attendance.includes(user)},hint:own.hints?(v.body.scenario==='custom'?customHints:hints).slice(0,Math.min(own.hints,r.answers?4:3,v.body.helper)):[]}
 }
-const lessonFields=['lesson','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
-function lessonCopy(d){return Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}
+const lessonFields=['lesson','lessonModule','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
+function lessonCopy(d){return {lessonModule:'',...Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}}
 function archiveDraft(c,at,action){
  c.history.push({at,action,body:copy(c.draft)})
  if(c.history.length>24)c.history=c.history.slice(-24)
 }
 const extensions=[]
-const api={standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
+const api={defaultTarget,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
 function update(original,user,action,data={},context={},at=new Date().toISOString()){
  if(context.revision!=null)ok(context.revision===original.revision,'数据已更新，请刷新后重新核对')
  const s=copy(original)
@@ -194,24 +247,30 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   else ok(device===r.control,'请在当前主控设备操作')
  }
  ok(c||action==='create','课程已切换，请刷新后重试')
+ if(user==='teacher')normalizeCourse(c)
  const d=c?.draft
  const beforeStandard=user==='teacher'&&d?copy(d.standard):null
  const restored=action==='restoreDraft'?c.history.at(-1-Number(data.offset)):null
- if(c&&user==='teacher'&&['draft','module','moduleMove','standard','link','restoreDraft','adopt','newLesson','switchLesson','importLesson','clip','unlinkClip'].includes(action))archiveDraft(c,at,action)
+ if(c&&user==='teacher'&&['draft','module','moduleMove','standard','link','citeWebsite','restoreDraft','adopt','newLesson','switchLesson','importLesson','clip','unlinkClip'].includes(action))archiveDraft(c,at,action)
  switch(action) {
+ case 'atlas':{
+  teacher();A.save(c,data.graph,at);result.atlasVersion=c.atlas.version
+  break}
  case 'create':{
   teacher();const next=makeCourse(uid('c'),need(data.name,90))
-  if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=copy(src.draft);next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''}
+  if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=normalizeDraft(copy(src.draft));next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''}
   for(const key of ['major','type'])if(data[key])next.draft[key]=need(data[key],90)
   if(data.hours)next.draft.hours=number(data.hours,1,2000)
   if(data.goal){next.draft.goal=need(data.goal,1600);next.draft.standard.find(q=>q.objective).body=next.draft.goal}
   courseDetails(next.draft,data)
+  if(!data.copyFrom&&data.vocational===true)next.draft=V.create(next.draft)
   s.courses.push(next);Object.assign(result,{course:next.id,classId:'',roomId:''});break}
  case 'draft':{
   teacher()
   for(const f of ['name','major','type','goal','lesson','prompt','task','answer','memo'])if(f in data)d[f]=f==='name'?need(data[f],90):clean(data[f],['major','type','lesson'].includes(f)?90:1600)
   courseDetails(d,data)
   for(const f of ['hours','minutes'])if(f in data)d[f]=number(data[f],1,2000)
+  if('lessonModule' in data)d.lessonModule=one(data.lessonModule,['',...modulesOf(d).map(m=>m.id)])
   if('helper' in data)d.helper=one(+data.helper,[0,1,2,3,4,5])
   if('team' in data)d.team=one(data.team,['lead','all'])
   if('verify' in data)d.verify=one(data.verify,['now','later','flex'])
@@ -240,13 +299,13 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
    c.plans=c.plans.filter(x=>x.id!==data.id)
   }
   c.plans.push(old);c.planId=next.id
-  Object.assign(d,next.body)
+  Object.assign(d,{lessonModule:''},next.body)
   break}
  case 'restoreDraft':{
   teacher()
   const row=restored
   ok(+data.offset>=0&&Number.isInteger(+data.offset)&&row?.body&&row.at===data.at,'历史已变化，请重新核对')
-  c.draft=copy(row.body)
+  c.draft=normalizeDraft(copy(row.body))
   break}
  case 'class':{
   teacher();const name=need(data.name,45),term=need(data.term,45)
@@ -273,13 +332,37 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   if(action==='reject'){ok(k.requests.includes(id),'申请状态已变化');k.refusals[id]=need(data.reason,220)}
   if(action==='admit'&&!k.members.includes(id)){k.members.push(id);delete k.refusals[id]}
   k.requests=k.requests.filter(x=>x!==id);break}
- case 'publish':{
+ case 'publish':case 'extendPublish':{
   teacher()
-  ok(!data.planId||data.planId===(c.planId||c.id+'-base'),'课次已切换，请重新预览')
-  const list=data.targets||[k?.id]
-  ok(Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&list.includes(k?.id),'请核对发布的教学班')
-  result.versions=list.map(id=>publish(s,c,c.classes.find(x=>x.id===id),at,data).n)
-  result.version=result.versions[0];break}
+  const extra=action==='extendPublish'
+  const original=extra?c.releases.find(v=>v.id===data.releaseId):null
+  if(extra)ok(original,'找不到本次发布，请重新核对')
+  else ok(!data.planId||data.planId===(c.planId||c.id+'-base'),'课次已切换，请重新预览')
+  // Old clients can still publish to a known class. The new picker always
+  // supplies the exact targets; a selected workspace never adds a recipient.
+  const list=!extra&&data.targets===undefined?[k?.id]:data.targets
+  ok(Array.isArray(list)&&list.length>0&&new Set(list).size===list.length,'请核对发布的教学班')
+  const targets=list.map(id=>{
+   if(id===defaultTarget&&!extra){
+    ok(!c.classes.some(q=>q.isDefault),'默认教学班已存在，请刷新后核对')
+    const name='默认教学班',term='待定'
+    ok(!c.classes.some(q=>q.name===name&&q.term===term),'已有同名班级，请直接选择')
+    const item={id:uid('k'),name,term,hours:d.hours,isDefault:true,members:[],requests:[]}
+    c.classes.push(item);return item
+   }
+   const group=c.classes.find(q=>q.id===id)
+   ok(group,'请核对发布的教学班')
+   return group
+  })
+  let batch=original&&(original.batch||original.id)
+  const snapshots=targets.map(group=>{
+   const snap=extra?extendRelease(s,c,group,original,batch,at):publish(s,c,group,at,data)
+   batch??=snap.id;snap.batch=batch;return snap
+  })
+  result.versions=snapshots.map(q=>q.n);result.version=result.versions[0]
+  result.releaseId=snapshots[0].id
+  if(!extra&&data.targets&&targets[0].id!==k?.id)Object.assign(result,{classId:targets[0].id,roomId:''})
+  break}
  case 'start':{
   teacher();const ver=c.releases.find(q=>q.id===data.id&&q.classId===k?.id)
   ok(ver,'请选择本班发布版本');ok(!c.rooms.some(z=>z.active&&z.classId===k.id),'本班仍有未结束的课堂')
@@ -323,10 +406,34 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   ok(extensions.some(fn=>fn(ctx)),'暂不支持此操作')
  }}
  saveEdition(c,beforeStandard,at,action,data.basisIds)
+ if(action==='standard'&&data.graphRef){
+  const ref=data.graphRef
+  ok(c.atlas&&c.atlas.version===ref.version,'图谱已更新，请重新核对课程标准。')
+  ok(Array.isArray(ref.sections)&&ref.sections.length>0&&ref.sections.length<=d.standard.length,'请检查引用的图谱小节。')
+  const labels=ref.sections.map(i=>{
+   ok(Number.isInteger(i)&&d.standard[i],'图谱对应的小节已变化。')
+   return d.standard[i].label
+  })
+  const edition=standardVersions(c).at(-1)
+  // Keep newly created module identities even when the name is later edited.
+  const units=[]
+  if(ref.sections.some(i=>d.standard[i].modules)){
+   for(const n of A.active(c.atlas,'course')){
+    const matches=modulesOf(d).filter(m=>m.title===n.fields.module)
+    if(matches.length===1)units.push({id:n.id,unit:matches[0].id})
+   }
+  }
+  const protectedGoals=ref.sections.some(i=>d.standard[i].objective)&&Array.isArray(ref.protectedGoals)?
+   [0,1,2,3,4].filter(i=>ref.protectedGoals.includes(i)):[]
+  c.atlasUse={version:ref.version,standard:edition.n,labels:[...new Set(labels)],at,units,protectedGoals}
+  // Attribution belongs to the teacher revision, never the lesson or release body.
+  if(c.standards?.length&&JSON.stringify(beforeStandard)!==JSON.stringify(d.standard))edition.graphRef=copy(c.atlasUse)
+ }
  s.revision++;s.log.push({at,action,user,cid:result.course||c?.id,room:result.roomId||r?.id})
  if(s.log.length>1500)s.log=s.log.slice(-1000)
  return {state:s,result}
 }
+L.install(api)
 api.update=update
 global.MixModel=api
 if(typeof module==='object')module.exports=api

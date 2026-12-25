@@ -14,7 +14,13 @@ function layout(width,prefs={},hasPanel=true,focus=false){
  const right=open?clamp(Number(prefs.right)||(narrow?252:316),rightMin,rightMax):0
  return {left,right,folded,open,leftMax:Math.min(388,width-center-right),rightMax}
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={layout};return}
+// Embedded tabs may start at phone width before their first desktop layout.
+function authorDevice(width,touch,manual){
+ if(['手机','Pad','电脑'].includes(manual))return manual
+ if(!touch||width<=0)return '电脑'
+ return width<700?'手机':width<1050?'Pad':'电脑'
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={layout,authorDevice};return}
 const {$,esc,day,input,select,opts,btn,go,form,tag,para,sub,row,show,handlers,who,ctx}=K
 Object.assign(paths,{
  lpanel:'M3 4h18v16H3z M9 4v16',rpanel:'M3 4h18v16H3z M15 4v16',nav:'M4 6h16M4 12h16M4 18h16',
@@ -37,7 +43,7 @@ Object.assign(paths,{
 })
 const logo='<svg width="34" height="31" fill="none" viewBox="0 0 36 30"><path d="M2 26V4h5l8 15 8-15h5v22h-5V13L17 26h-4L7 13v13Z" fill="var(--logo)"/><path d="M20 26 31 4h5L25 26Z" fill="var(--accent)"/></svg>'
 const key='mix.classroom.desktop.1',wide=matchMedia('(min-width:781px)')
-let prefs={},focus=false,last='',selected=0,central=0,dragChapter=null
+let prefs={},focus=false,last='',selected=0,central=0
 try{const p=JSON.parse(localStorage.getItem(key));if(p&&typeof p==='object'&&!Array.isArray(p))prefs=p}catch{}
 function remember(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{/* in-window settings only */}}
 const enabled=user=>user==='teacher'&&wide.matches
@@ -60,7 +66,7 @@ function prepare(user,page){
  if(last!==page){selected=central=0;last=page;focus=false}
  skin()
 }
-const names={home:'教学工作台',course:'课程与结构',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
+const names={home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
 const panels=(labels)=>'<div class="dc-tabs">'+labels.map((l,i)=>named(l,'dcPanel',{i})).join('')+tool('关闭右栏','dcSide','cross')+'</div>'
 const tab=(title,i)=>named(title,'dcSection',{i},'dc-tab')
 const tabbar=labels=>'<div class="dc-tabs dc-sections">'+labels.map(tab).join('')+'<span class="dc-state"></span></div>'
@@ -70,75 +76,44 @@ const head=(title,small,actions)=>'<div class="dc-heading"><div><h1>'+esc(title)
 const subhead=(title,hint,actions)=>'<div class="dc-between"><h2>'+esc(title)+'</h2><small>'+esc(hint)+'</small>'+actions+'</div>'
 const grip=(side,label)=>'<div class="dc-grip '+side+'" role="separator" aria-orientation="vertical" aria-label="'+label+'宽度" title="拖动调整'+label+'宽度，双击恢复默认" tabindex="0"><i></i></div>'
 function command(prep){
- const hint=prep?'描述课次要求，生成备课建议…':'描述教学要求，生成课程目标建议…'
+ const hint=prep?'描述课次要求，生成备课建议…':'想让学生学会什么？生成课程目标建议…'
  return '<div class="dc-assist">'+form(prep?'suggest':'dcSuggest',
   '<label>'+ic('ai')+'<input name="question" aria-label="'+hint+'" placeholder="'+hint+'" maxlength="180" required></label>'+
   '<div class="dc-commands">'+(prep?named('融合备课','fusion',{},'','layers')+named('引用资料','dcPanel',{i:1},'dc-plain','clip'):
-  named('添加依据','basisInput',{},'','plus')+named('编辑标准','standardEditor',{},'dc-plain','link'))+
+  '<span>课程目标建议</span>')+
   '<small>本机规则</small><button class="primary dc-icon" type="submit" title="生成建议" aria-label="生成建议">'+ic('sendUp')+'</button></div>')+'</div>'
 }
 function rail(v,page,icons){
  const d=v.draft
- const menu=Object.keys(names).map(id=>named(names[id],'go',{page:id},'dc-nav'+(page===id?' dc-hot':''),id==='live'?'screen':icons[id][1])).join('')
- const branches=page==='course'?['课程基本信息','课程标准','教学模块','教学班'].map((label,i)=>named(label,'dcSection',{i},'dc-tab',i===3?'group':'note')).join('')+go('备课与发布','prep','','edit'):
- page==='prep'?['课次草稿','教学流程','任务设置'].map((label,i)=>named(label,'dcSection',{i},'dc-tab','note')).join('')+btn('课次管理','plans',{},'','layers'):go('课程与结构','course','','note')+go('备课与发布','prep','','edit')
+ const section=['course','newCourse','classes','structure'].includes(page)
+ const menu=Object.keys(names).map(id=>named(names[id],'go',{page:id==='course'?'structure':id},'dc-nav'+((id==='course'?section:page===id)?' dc-hot':''),id==='live'?'screen':id==='course'?'book':icons[id][1])).join('')
+ const branches=K.courseUI.links(page)
  return '<nav class="dc-rail" aria-label="教师工作区">'+
  '<button class="dc-pick" title="我的课程" aria-label="我的课程" data-a="dcCourse" data-p="{}">'+ic('library')+'<span>'+esc(d.major)+'<small>'+esc(d.type)+'</small></span>'+ic('down')+'</button>'+
- '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+tool('新建课程','newCourse','plus'))+
+ '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+(['structure','prep','graph','knowledge','inquiry'].includes(page)?'':tool('新建课程','newCourse','plus')))+
  named(d.name,'dcCourse',{},'dc-open','file')+'<div class="dc-branch">'+branches+'</div></div></div>'+
  '<div class="dc-bottom">'+named('外观 · '+appearance(),'dcTheme',{},'dc-nav','color')+
  named(who(K.user),'switch',{},'dc-nav dc-user','person')+'</div></nav>'
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
- const prep=page==='prep',course=page==='course'
- const called=names[page]||icons[page][0]
+ const prep=page==='prep',course=['newCourse','course','classes','structure','prep','graph','knowledge','inquiry'].includes(page)
+ const called=page==='course'?'课程基本信息':names[page]||icons[page][0]
  const title='<div class="dc-brand">'+logo+'<b>弥帧上课<small>MIX CLASSROOM</small></b></div>'
- const actions=(panel?
- named(course?'学生预览':'预览发布','preview',{},'dc-plain dc-sm','eye')+
- named(course?'保存课程':'保存草稿','dcSave',{},'dc-save','save2')+
- (course?named('新建课程','newCourse',{},'primary','plus'):named('课次草稿','plans',{},'primary','layers')):
- named('快捷操作','quick',{},'primary','plus'))
+ const actions=content.tools??(prep?
+  named('保存草稿','dcSave',{},'dc-save','save2')+named('发布课次','preview',{},'primary','send'):
+  named('快捷操作','quick',{},'primary','plus'))
  const top='<div class="dc-top">'+tool('收起左栏','dcFold','lpanel')+title+
- '<div class="dc-location">'+courses+'<b>'+esc(called)+'</b></div><div class="dc-tools">'+
+ '<div class="dc-location">'+(page==='newCourse'?'<strong>新建课程</strong>':courses)+'<b>'+esc(called)+'</b></div><div class="dc-tools">'+
  named('外观 · '+appearance(),'dcTheme',{},'dc-plain dc-sm','color')+
  named('布局','dcLayout',{},'dc-plain dc-sm','panel')+named('专注模式','dcFocus',{},'dc-plain dc-sm','zoom')+
  actions+(panel?tool('收起右栏','dcSide','rpanel'):'')+'</div></div>'
- const controls=classes+rooms+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
+ const controls=(['inquiry','knowledge'].includes(page)?classes:course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
  const status=K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
- const bar='<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料')+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
+ const bar='<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(content.status|| (panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料'))+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
  return top+'<div class="dc-body">'+rail(v,page,icons)+grip('dc-left','左栏')+
  '<div class="dc-center'+(panel?' dc-editor':'')+'">'+(tabs||'')+'<div id="fresh"></div><div id="editAlert"></div><main id="main" tabindex="-1">'+center+'</main>'+(assist||'')+bar+'</div>'+
- (panel?'<section class="dc-panel" aria-label="'+(prep?'教学流程与素材':'课程标准与版本')+'">'+panel+'</section>'+grip('dc-right','右栏'):'')+'</div>'
-}
-function course(v,details,classes,modes){
- const d=v.draft,index=d.standard.findIndex(q=>q.objective)
- const main=form('draft',
-  '<div class="grid">'+input('name','课程名称',d.name)+input('major','所属专业',d.major)+'</div>'+
-  '<div class="dc-three">'+input('type','专业类型',d.type)+input('hours','课程学时',d.hours,'number')+
-  input('credits','学分',d.info?.credits||'','number',7,false).replace('type="number"','type="number" step="any" min="0" placeholder="选填"')+'</div>'+
-  '<label><span class="dc-label">课程目标 <small>'+ic('link')+' 与标准第 '+(index+1)+' 章同步</small></span>'+
-  '<textarea name="goal" rows="3" maxlength="1600">'+esc(d.goal)+'</textarea></label>'+details+
-  '<button class="primary dc-submit" type="submit">保存课程</button>','',{},'dc-form')
- const list=d.modules.map((m,i)=>'<div class="dc-module"><small>'+number(i)+'</small><strong>'+esc(m.title)+'</strong><span>'+esc(m.mode)+'</span>'+
-  tool('管理模块 · '+m.title,'dcModule','dot',{index:i})+'</div>').join('')
- const modules='<section id="dcModules">'+subhead('教学模块',d.modules.length+' 个模块',named('添加模块','dcAdd',{},'','plus'))+
-  (list?'<div class="dc-table"><div class="dc-module"><span></span><span>模块名称</span><span>教学组织方式</span></div>'+list+'</div>':sub('可按不同教学组织方式添加模块。'))+
-  '<details class="dc-add"><summary>新增教学模块</summary>'+form('module',input('title','模块名称','','text',80)+select('mode','教学组织方式',modes),'确认添加')+'</details></section>'
- const chapters=d.standard.map((q,i)=>
-  '<button type="button" class="dc-chapter'+(q.objective?' dc-hot':'')+'" draggable="true" data-chapter="'+i+'" data-a="standardEditor" data-p=\'{"index":'+i+'}\'>'+
-  '<span>'+number(i)+'</span><b>'+esc(q.label)+'</b>'+ic(q.objective?'link':'next')+'</button>').join('')
- const revisions=[...v.standards].reverse().map(a=>row('教师修订 V'+a.n,a.rows.length+' 章 · '+(day(a.at)||'初始版本'),btn('查看','readVersion',{n:a.n},'text'))).join('')
- const panel=panels(['课程标准','版本记录','检查'])+
-  side(subhead('章节目录',d.standard.length+' 章',tool('新增章节','standardEditor','plus',{append:true},'dc-bordered'))+
-   sub('拖动调整顺序，点击章名编辑正文。')+'<div class="dc-list">'+chapters+'</div>'+
-   '<div class="dc-links">'+btn('添加章节','standardEditor',{append:true},'','plus')+btn('调整顺序','standardEditor',{},'','tune')+'</div>')+
-  side('<h2>版本记录</h2>'+sub(K.editionLabel(v,v.klass))+btn('版本与执行班','standardVersions',{},'soft')+revisions)+
-  side('<h2>编制检查</h2>'+K.standardCheck(v)+row('教学模块',d.modules.length+' 个')+row('当前教学班',v.klass?.name||'尚未创建')+btn('编辑标准','standardEditor',{},'soft','edit'))+
-  footer(btn('融合编制','standardLab',{},'','ai')+btn('预览与导出','exportStandard',{},'','save'))
- return {tabs:tabbar(['基本信息','课程标准','教学模块','教学班']),panel,assist:command(false),
-  center:head(d.name,d.major+'　/　'+d.type,named('从已有课程复制','newCourse',{copyFrom:v.course},'dc-copy','layers'))+
-  main+modules+'<div id="dcClasses">'+classes+'</div>'+go('打开备课工作台','prep','primary','edit')}
+ (panel?'<section class="dc-panel" aria-label="'+(content.panelTitle||(prep?'教学流程与素材':'课程标准与版本'))+'">'+panel+'</section>'+grip('dc-right','右栏'):'')+'</div>'
 }
 function prep(v,draft,sources){
  const d=v.draft,story=d.scenario!=='custom'
@@ -151,9 +126,9 @@ function prep(v,draft,sources){
   side('<h2>素材与目标</h2>'+sources)+
   side('<h2>课次草稿与记录</h2>'+row('当前课次',d.lesson,btn('管理','plans'))+
    v.releases.filter(r=>r.classId===v.classId).reverse().map(r=>row('已发布 V'+r.n,day(r.time))).join('')+K.standardCheck(v))+
-  footer(btn('融合备课','fusion',{},'','ai')+btn('预览发布','preview',{},'primary','send'))
- return {tabs:tabbar(['课次草稿','教学流程','任务设置']),panel,assist:command(true),
-  center:head(d.lesson,d.name+'　/　'+d.minutes+' 分钟',named('引用资料','dcPanel',{i:1},'','clip'))+shots+draft}
+  footer(btn('课次草稿','plans',{},'','layers')+btn('发布记录','releaseHistory',{},'','time'))
+ return {tabs:K.courseUI.tabs('prep'),panel,assist:command(true),
+  center:head(d.lesson,d.name+'　/　'+d.minutes+' 分钟',named('引用资料','dcPanel',{i:1},'','clip'))+tabbar(['课次草稿','教学流程','任务设置'])+shots+draft}
 }
 function fold(value){prefs[innerWidth<1010?'narrowFold':'fold']=value}
 function setTitle(el,text){
@@ -231,21 +206,7 @@ function mount(){
  for(const g of document.querySelectorAll('.dc-grip'))gripEvents(g)
  const draft=$('main form[data-action=draft]')
  if(draft)draft.oninput=()=>queueMicrotask(progress)
- const add=$('.dc-add')
- if(add&&(add.querySelector('input').value||add.querySelector('select').selectedIndex>0))add.open=true
- for(const b of document.querySelectorAll('[data-chapter]')){
-  const i=+b.dataset.chapter
-  b.ondragstart=e=>{dragChapter=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i+1))}
-  b.ondragover=e=>{if(dragChapter!==null){e.preventDefault();b.classList.add('dc-over')}}
-  b.ondragleave=()=>b.classList.remove('dc-over')
-  b.ondragend=()=>{dragChapter=null}
-  b.ondrop=e=>{
-   e.preventDefault();b.classList.remove('dc-over')
-   if(dragChapter!==null&&dragChapter!==i)handlers.standardEditor({from:dragChapter,dest:i})
-   dragChapter=null
-  }
  }
-}
 function watch(redraw){
  wide.addEventListener('change',redraw)
  window.addEventListener('resize',sync)
@@ -279,10 +240,11 @@ Object.assign(handlers,{
  dcCourse(){
   const v=K.view
   show('我的课程',v.catalog.map(c=>row(c.name,c.classes.length+' 个教学班',c.id===v.course?tag('当前课程','green'):btn('打开课程','dcChoose',{id:c.id},'soft'),'file')).join('')+
-   btn('新建课程','newCourse',{},'primary','plus'))
+   (['structure','prep','knowledge','inquiry'].includes(K.page)?'':btn('新建课程','newCourse',{},'primary','plus')))
  },
  dcChoose({id}){
-  const sel=$('.dc-location select');sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))
+  const sel=$('.dc-location select');if(!sel)return handlers.cpOpen({id,page:'structure'})
+  sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))
  },
  dcPanel({i}){reveal(i)},
  dcSection({i}){
@@ -290,7 +252,6 @@ Object.assign(handlers,{
   if(i===0){$('main').scrollTop=0;return}
   if(i===1){reveal(0);$('.dc-subpane').scrollTop=0;return}
   if(K.page==='prep')scrollToEl($('.draft [name=team]'))
-  else (i===2?$('#dcModules'):$('#dcClasses')).scrollIntoView({block:'start'})
  },
  dcStage({i}){
   for(const [n,b] of document.querySelectorAll('.dc-step').entries())b.setAttribute('aria-pressed',n===i)
@@ -299,28 +260,22 @@ Object.assign(handlers,{
   el.setSelectionRange(start,start+(lines[i]?.length||0))
  },
  dcSave(){
-  const f=$('main form[data-action=draft]')
+  const f=$('main form[data-action=draft],main form[data-action=create],main form[data-action=class]')
+  if(!f)return
   const invalid=f.querySelector(':invalid')
   if(invalid)scrollToEl(invalid)
   f.requestSubmit()
  },
- dcAdd(){const add=$('.dc-add');add.open=true;add.scrollIntoView({block:'nearest'});add.querySelector('input').focus({preventScroll:true})},
- dcModule({index}){
-  const all=K.view.draft.modules,m=all[index]
-  show('管理模块',row(m.title,m.mode)+'<div class="actions">'+
-   (index?btn('上移','moduleMove',{index,to:-1}):'')+(index<all.length-1?btn('下移','moduleMove',{index,to:1}):'')+
-   btn('删除','moduleMove',{index,to:'remove',confirmText:'从草稿中移除此模块？'},'danger')+'</div>')
- },
  dcSuggest({question}){
-  const f=$('main form[data-action=draft]'),course=f.elements.name.value
+  const f=$('main form[data-action=draft],main form[data-action=create]'),course=f.elements.name.value||'本课程'
   const text='完成《'+course+'》后，学生能围绕“'+question+'”独立完成一份作品，结合具体片段说明创作选择，并依据同伴反馈提出修改方案。'
-  show('课程目标建议',tag('本机模板 · 未调用外部模型')+para(text)+sub('仅填入输入框，保存课程后同步目标章。')+
+  show('课程目标建议',tag('本机模板 · 未调用外部模型')+para(text)+sub('仅填入输入框，保存课程后同步目标节。')+
    btn('填入课程目标','dcApply',{text},'primary'))
  },
  dcApply({text}){
-  const field=$('main form[data-action=draft] [name=goal]')
+  const field=$('main [name=goal]')
   $('#modal').close();field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));scrollToEl(field)
  }
 })
-K.desktop={enabled,prepare,shell,course,prep,mount,watch}
+K.desktop={authorDevice,enabled,prepare,shell,prep,mount,watch,named,tool,head,panels,side,footer,subhead,command,progress,reveal,sync}
 })(globalThis.Kickoff)
