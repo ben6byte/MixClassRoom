@@ -90,7 +90,7 @@ function replay(log,user,id,fingerprint) {
   if(row)return row.fingerprint===fingerprint?json(row.receipt):fail('操作编号已用于其他内容，请刷新核对。',409)
 }
 function conflict() { return fail('课堂已更新，请刷新并核对当前内容。',409) }
-async function api(req,db,seat,model,view) {
+export async function api(req,db,seat,model,view) {
   const u=new URL(req.url)
   if(req.headers.get('origin')!==u.origin||!['same-origin',null].includes(req.headers.get('sec-fetch-site')))
     return fail('请从试用站本身发起操作。',403)
@@ -101,12 +101,12 @@ async function api(req,db,seat,model,view) {
   if(!record(body)||!record(body.context))return fail('请选择课程和班级。',400)
   const {user,context,action,data,requestId}=body
   if(!seat.roles.includes(user)||(!view&&user==='screen'))return fail('该账号未获此角色权限。',403,'denied')
-  const saved=await readTrial(db,seat,model)
+  let saved=await readTrial(db,seat,model)
   if(!saved)return fail('试用身份已变化，请重新核对。',403,'denied')
   const runId=saved.run_id
   if((!view||context.runId)&&context.runId!==runId)
     return fail('本轮联测已结束，请重新进入。本次输入未提交。',409,'newRun')
-  const state=JSON.parse(saved.snapshot)
+  let state=JSON.parse(saved.snapshot)
   if(view) {
     try {
       return json({...model.stateFor(state,user,context.course,context.classId,context.roomId),runId})
@@ -114,26 +114,35 @@ async function api(req,db,seat,model,view) {
   }
   if(typeof requestId!=='string'||!/^[-A-Za-z0-9_]{1,100}$/.test(requestId)||!record(data)||typeof action!=='string')
     return fail('请检查提交内容。',400)
-  const journal=JSON.parse(saved.receipts)
   const fingerprint=await digest(JSON.stringify([context,action,data]))
-  const previous=replay(journal,user,requestId,fingerprint)
-  if(previous)return previous
-  if(context.revision!==saved.revision)return conflict()
-  let next
-  try {next=model.update(state,user,action,data,context)}
-  catch(e) {return fail(e?.constructor===Error?e.message:'请检查输入和操作权限。',400)}
-  const snapshot=JSON.stringify(next.state)
-  const receipt={revision:next.state.revision,result:next.result}
-  journal.push({user,id:requestId,fingerprint,receipt})
-  const receipts=JSON.stringify(journal.slice(-100))
-  if(enc.encode(snapshot).byteLength+enc.encode(receipts).byteLength>1500000)
-    return fail('本轮演练容量已满，请保留输入并联系组织者。',413)
-  const applied=await db.prepare('UPDATE trials SET revision=?, snapshot=?, receipts=? WHERE id=? AND run_id=? AND revision=? RETURNING revision')
-    .bind(receipt.revision,snapshot,receipts,seat.trial,runId,saved.revision).first()
-  if(applied)return json(receipt)
-  const current=await readTrial(db,seat,model)
-  if(!current||current.run_id!==runId)return fail('联测已更换，请重新进入。',409,'newRun')
-  return replay(JSON.parse(current.receipts),user,requestId,fingerprint)||conflict()
+  const individual=model.answerMerge?.(action,context,saved.revision)
+  // Retry a lost compare-and-swap only for independent student answers.
+  // Preserve request identity and always reauthorize against the winning state.
+  for(let attempt=0;attempt<6;attempt++){
+    const journal=JSON.parse(saved.receipts)
+    const previous=replay(journal,user,requestId,fingerprint)
+    if(previous)return previous
+    if(context.revision!==saved.revision&&!individual)return conflict()
+    let next
+    try {next=model.update(state,user,action,data,context)}
+    catch(e) {return fail(e?.constructor===Error?e.message:'请检查输入和操作权限。',400)}
+    const snapshot=JSON.stringify(next.state)
+    const receipt={revision:next.state.revision,result:next.result}
+    journal.push({user,id:requestId,fingerprint,receipt})
+    const receipts=JSON.stringify(journal.slice(-100))
+    if(enc.encode(snapshot).byteLength+enc.encode(receipts).byteLength>1500000)
+      return fail('本轮演练容量已满，请保留输入并联系组织者。',413)
+    const applied=await db.prepare('UPDATE trials SET revision=?, snapshot=?, receipts=? WHERE id=? AND run_id=? AND revision=? RETURNING revision')
+      .bind(receipt.revision,snapshot,receipts,seat.trial,runId,saved.revision).first()
+    if(applied)return json(receipt)
+    const current=await readTrial(db,seat,model)
+    if(!current||current.run_id!==runId)return fail('联测已更换，请重新进入。',409,'newRun')
+    const done=replay(JSON.parse(current.receipts),user,requestId,fingerprint)
+    if(done||!individual)return done||conflict()
+    saved=current
+    state=JSON.parse(saved.snapshot)
+  }
+  return conflict()
 }
 export function createMemberWorker(model,assets) {
   return {async fetch(req,env) {

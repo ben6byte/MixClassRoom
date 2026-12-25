@@ -153,7 +153,7 @@ function redraw(top=false){
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
  K.authorChat?.mount(user,page)
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
@@ -172,7 +172,7 @@ const readView=()=>shared?remote('view'):M.stateFor(load(),user,ctx.course,ctx.c
 function audienceChanged(next){
  const old=view
  return old&&student()&&(
-  old.member!==next.member||JSON.stringify(old.webSites)!==JSON.stringify(next.webSites)||old.pre?.canEdit!==next.pre?.canEdit||old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
+  old.member!==next.member||K.surveyStatusChanged?.(old,next)||JSON.stringify(old.webSites)!==JSON.stringify(next.webSites)||old.pre?.canEdit!==next.pre?.canEdit||old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
   old.room?.questionId!==next.room?.questionId||
   old.room?.answers!==next.room?.answers||
   JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files,old.assigned])!==
@@ -187,6 +187,7 @@ async function refresh(top=false,poll=false){
   if(shared&&next.runId)ctx.runId=next.runId
   const recovered=errors||serviceState!=='ready';errors=0
   if(shared)connection('ready')
+  if(poll&&student()&&view?.course===next.course&&view.classId===next.classId)K.surveyNotice?.(view,next)
   if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
   if(poll&&user!=='screen'&&(dirty||modal.open||saving||K.busy)){
    if(!saving&&!K.busy&&audienceChanged(next)&&view.roomId===next.roomId){
@@ -212,7 +213,7 @@ async function refresh(top=false,poll=false){
   console.error(e)
  }
 }
-function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();dirty=false;return true}
+function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();dirty=false;return true}
 async function jump(next,force=false){
  if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
@@ -224,6 +225,17 @@ async function send(action,p={},next='',msg='已保存'){
  if(K.busy){note('请先结束当前采集或导出');return}
  const reason=K.edits.before(action,p);if(reason){fail(reason);return}
  saving=true
+ // A survey action must not expose buttons for the previous revision while
+ // its write has landed and its readback is still in flight.
+ const survey=action.startsWith('form.')
+ const blockCancel=ev=>ev.preventDefault()
+ const submitButton=survey&&modal.open?modal.querySelector('button[type=submit]'):null
+ const priorLabel=submitButton?.textContent
+ if(survey){
+  for(const el of [root,modal]){el.inert=true;el.setAttribute('aria-busy','true')}
+  modal.addEventListener('cancel',blockCancel)
+  if(submitButton)submitButton.textContent='正在同步…'
+ }
  try{
   const transact=async()=>{
    const context={...ctx,revision:view.revision}
@@ -234,7 +246,7 @@ async function send(action,p={},next='',msg='已保存'){
     catch(e){
      // Only retry ordinary data writes with exactly the same request ID.
      // Never replay an unconfirmed public action if the response was lost.
-     if(!e.unreachable||['control','publish','extendPublish','openWebsite','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
+     if(!e.unreachable||['control','publish','extendPublish','openWebsite','form.launch','form.manage','form.answer','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
      return (await remote('change',payload)).result
     }
    }
@@ -252,13 +264,22 @@ async function send(action,p={},next='',msg='已保存'){
   const result=(!shared&&!tempState&&navigator.locks)?await navigator.locks.request(key,transact):await transact()
   K.edits.done(action==='settings'?'inspectSettings':action,p)
   for(const key of ['course','classId','roomId'])if(key in result)ctx[key]=result[key]
-  dirty=false;modal.close()
+  dirty=false
+  if(!survey)modal.close()
   if(next)page=next
   await refresh(!!next)
+  if(survey)modal.close()
   note(result.versions?.length>1?'已发布到 '+result.versions.length+' 个教学班':result.version?'已发布 V'+result.version:msg)
   after[action]?.(result,p)
   return result
-  }catch(e){if(!disconnected(e)&&e.message.includes('刷新'))stale();fail(e.message)}finally{saving=false}
+  }catch(e){if(!disconnected(e)&&e.message.includes('刷新'))stale();fail(e.message)}finally{
+   saving=false
+   if(survey){
+    if(submitButton)submitButton.textContent=priorLabel
+    modal.removeEventListener('cancel',blockCancel)
+    for(const el of [root,modal]){el.inert=false;el.removeAttribute('aria-busy')}
+   }
+  }
 }
 function fail(msg){
  if(!modal.open){note(msg);return}
@@ -266,7 +287,7 @@ function fail(msg){
  if(!error){error=document.createElement('p');error.setAttribute('role','alert');modal.querySelector('header').after(error)}
  error.textContent=msg;error.scrollIntoView({block:'nearest'})
 }
-Object.assign(K,{setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
+Object.assign(K,{repaint:()=>redraw(false),setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
 Object.assign(handlers,{
  reconnect:()=>refresh(false,true),
  newRun:()=>{if(discard()){K.edits.clear();location.replace('?as='+user+'&shared=1'+(page==='course'?'#course':''))}},
@@ -275,6 +296,7 @@ Object.assign(handlers,{
   if(shared)connection('ready')
   if(K.busy)return fail('请先结束当前录制')
   if(teacher()&&next.planId!==view.planId)return fail('当前课次已经切换。请关闭此窗口，载入新版后重新核对。')
+  if(modal.querySelector('[data-action=qbPublish]')&&JSON.stringify([view.formDrafts,view.classes,view.draft.goal])!==JSON.stringify([next.formDrafts,next.classes,next.draft.goal]))return fail('问卷、课标或班级已有变化，请关闭窗口并重新核对发放范围。')
   if(modal.querySelector('[data-kb-review]'))return fail('内容已更新，请先保留文字并重新打开这个窗口核对。')
   const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-release-check],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=archive],[data-a=restoreDraft]')
   if(guarded&&JSON.stringify([view.draft,view.resources,view.changes])!==JSON.stringify([next.draft,next.resources,next.changes]))return fail('草稿或资料已经变更。请关闭此窗口，载入新版后重新核对。')

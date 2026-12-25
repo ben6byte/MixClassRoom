@@ -4,6 +4,7 @@
 const V=typeof module==='object'&&module.exports?require('./vocational.js'):global.Vocational
 const A=typeof module==='object'&&module.exports?require('./atlas.js'):global.CourseAtlas
 const L=typeof module==='object'&&module.exports?require('./library-core.js'):global.CourseLibrary
+const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
 const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
 const students=['li','lin','guest']
 const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
@@ -196,7 +197,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,...L.faculty(c,k),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
@@ -212,7 +213,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  }
  const basic={...meta,personal,member,refusal:k?.refusals?.[user]||'',pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
  if(!member)return {...basic,roomId:''}
- const own=r?.work[user]||work(),min={...basic,...L.learner(c,k,user,time),board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
+ const own=r?.work[user]||work(),min={...basic,...L.learner(c,k,user,time),...Q.learner(c,k,user,time),board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
  if(!r)return min
  const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
  return {...min,work:own,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
@@ -226,8 +227,13 @@ function archiveDraft(c,at,action){
 }
 const extensions=[]
 const api={defaultTarget,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
+// Responses have narrower concurrency guards than whole-class edits. The
+// survey handler checks the live timetable, membership, immutable batch,
+// previous submission and personal draft versions on every attempted write.
+api.answerMerge=(action,context,revision)=>['form.answer','form.partial'].includes(action)&&
+ Number.isSafeInteger(context.revision)&&context.revision>=0&&context.revision<=revision
 function update(original,user,action,data={},context={},at=new Date().toISOString()){
- if(context.revision!=null)ok(context.revision===original.revision,'数据已更新，请刷新后重新核对')
+ if(context.revision!=null)ok(context.revision===original.revision||api.answerMerge(action,context,original.revision),'数据已更新，请刷新后重新核对')
  const s=copy(original)
  one(user,Object.keys(actors))
  const c=s.courses.find(v=>v.id===context.course),k=c?.classes.find(v=>v.id===context.classId),r=c?.rooms.find(v=>v.id===context.roomId&&k&&v.classId===k.id)
@@ -434,6 +440,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  return {state:s,result}
 }
 L.install(api)
+Q.install(api)
 api.update=update
 global.MixModel=api
 if(typeof module==='object')module.exports=api

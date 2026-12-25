@@ -1513,6 +1513,147 @@ dialog .iq-frequency{grid-template-columns:1fr}
  .iq-anchors button{min-height:34px}
 }
 
+</style><style>
+/* Questionnaire studio. Inherit the current workspace and high-contrast themes. */
+.qb-page,.qb-learner,.qb-preview,.qb-settings,.qb-read,.qb-publish,.qb-palette,.qb-tree,.qb-times{font-size:1rem;min-width:0;overflow-wrap:anywhere}
+.qb-page,.qb-learner{max-width:1030px;margin:0 auto;line-height:1.55}
+.qb-page small,.qb-palette small,.qb-tabs small,.qb-learner small,.qb-line small{color:var(--sec);font-size:.9rem;font-weight:450}
+.qb-heading,.qb-actions,.qb-line,.qb-setting,.qb-opt,.qb-index,.qb-moves,.qb-star,.qb-check,.qb-scale,.qb-type,.qb-compact{display:flex;align-items:center;min-width:0;gap:8px}
+.qb-actions,.qb-line,.qb-heading,.qb-scale{flex-wrap:wrap}
+.qb-heading,.qb-line,.qb-setting{justify-content:space-between}
+.qb-heading{margin-bottom:18px;gap:12px}
+.qb-heading h1{margin:0;font-size:1.65rem;letter-spacing:.01em}
+.qb-heading select,.studio .qb-heading select{max-width:min(225px,100%);width:auto;min-width:100px;flex:1;margin:0}
+.qb-heading .qb-actions{max-width:100%}
+:is(.qb-editor,.qb-batch,.qb-publish,.qb-read,.qb-grid,.qb-settings,.qb-answer,.qb-cover,.qb-times) :is(input:not([type=checkbox],[type=radio]),select,textarea){display:block;width:100%;max-width:100%;min-width:0;line-height:1.5;min-height:40px;padding:9px 11px;background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:8px;font-size:1rem;box-sizing:border-box;margin:0}
+.qb-page textarea,.qb-preview textarea,.qb-learner textarea{resize:vertical}
+.qb-page :is(input,select,textarea):focus,.qb-answer :is(input,select,textarea):focus{outline:2px solid var(--on);border-color:var(--signal)}
+.qb-cover,.qb-batch,.qb-answer-unit,.qb-read,.qb-item,.qb-stats{border:1px solid var(--rule);border-radius:13px;background:var(--paper);min-width:0}
+.qb-page :is(.qb-cover,.qb-batch),.qb-answer-unit,.qb-read{padding:18px;margin-bottom:14px}
+.qb-cover label,.qb-grid label,.qb-times label,.qb-publish label,.qb-editor label,.qb-settings label{margin:0;min-width:0}
+.qb-cover label>span,.qb-editor label>span,.qb-grid label>span,.qb-settings label>span{display:block;margin-bottom:6px;font-weight:550;color:var(--sec);font-size:.94rem}
+.qb-cover #qb-title,.studio .qb-cover #qb-title{font-size:1.28rem;font-weight:680;letter-spacing:.01em}
+.qb-cover textarea,.studio .qb-cover textarea{margin:10px 0 12px;min-height:56px}
+label.qb-check,.studio label.qb-check,.qb-publish label.check{display:inline-flex;min-height:36px;align-items:center;gap:8px;cursor:pointer;font-weight:500;line-height:1.5;font-size:.93rem;color:var(--sec)}
+.qb-check input[type=checkbox],.qb-publish [type=checkbox],.qb-answer :is([type=radio],[type=checkbox]){width:17px;height:17px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--accent)}
+.qb-summary{margin:20px 0 12px}
+.qb-list{display:grid;gap:12px}
+.qb-item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:start;gap:10px;padding:13px 11px}
+.qb-item:focus-within,.qb-item:hover,.qb-item.qb-active{border-color:var(--accent)}
+.qb-item.qb-active{box-shadow:0 0 0 2px var(--on)}
+.qb-item.qb-over{border-top:3px solid var(--accent)}
+.qb-index{justify-content:flex-start;cursor:grab;padding:6px 0;color:var(--signal);font-weight:650;font-size:.94rem;font-variant-numeric:tabular-nums;user-select:none;gap:5px}
+.qb-index i{font-style:normal;color:var(--muted);font-size:1.2rem}
+.qb-moves,.qb-actions{gap:5px}
+.qb-moves button,.qb-opt button,.qb-setting button.dc-icon{width:32px;height:34px;min-width:30px;padding:0;justify-content:center;flex:none}
+button.qb-compact,.studio button.qb-compact,.studio .qb-compact:hover{border:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:none;white-space:normal;text-align:left;height:auto;padding:2px 0 4px;width:100%;gap:4px;line-height:1.55;overflow-wrap:anywhere;color:var(--ink)}
+.qb-compact>*{max-width:100%;white-space:normal}
+.qb-compact .qb-label{color:var(--signal);font-weight:570;font-size:.88rem}
+.qb-compact b{font-weight:580;font-size:1.03rem}
+.qb-section{background:var(--section)}
+.qb-section .qb-compact b{font-size:1.14rem;font-weight:680}
+.qb-section .qb-compact .qb-label{display:none}
+.qb-editor,.qb-options,.qb-ability,.qb-grid,.qb-publish,.qb-times,.qb-proof,.qb-settings,.qb-tree,.qb-pool{display:grid;min-width:0;gap:12px}
+.qb-editor>.qb-line select{width:auto;min-width:134px;max-width:100%}
+.qb-editor [data-prop=title]{font-weight:600}
+.qb-opt{gap:6px}
+.qb-opt input{flex:1}.qb-opt small{width:22px;flex:none;text-align:center}
+.qb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.qb-when,.qb-proof{border-top:1px solid var(--rule);padding-top:10px}
+.qb-when summary,.qb-proof summary,.qb-batch summary{cursor:pointer;color:var(--signal);padding:5px 0}
+.qb-when>select{margin:8px 0!important}
+.qb-bottom,.qb-student-end{padding:14px 0;justify-content:flex-end}
+.qb-palette,.qb-tree{padding:17px 15px}
+.qb-pool{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.qb-palette .qb-line{margin:12px 0 8px}
+.qb-palette .qb-line:first-child{margin-top:0}
+.qb-palette .qb-type,.studio .qb-palette .qb-type{width:100%;background:var(--paper);border:1px solid var(--rule);padding:9px;justify-content:flex-start;gap:8px;line-height:1.4;min-height:46px;height:auto;white-space:normal;text-align:left;font-weight:540;font-size:.94rem;color:var(--ink);border-radius:9px;display:flex}
+.qb-palette>.qb-type{margin-bottom:7px}
+.qb-palette button.qb-type:hover,.studio button.qb-type:hover,.studio .qb-tree button[aria-pressed=true]{color:var(--signal);border-color:var(--signal);background:var(--on)}
+.qb-type i{font-style:normal;font-size:.96rem;color:var(--signal);font-weight:670;min-width:22px;text-align:center}
+.qb-tree{gap:5px}
+.qb-tree button,.studio .qb-tree button{white-space:normal;text-align:left;height:auto;line-height:1.5;padding:9px;justify-content:flex-start;color:var(--sec)}
+.qb-stick{position:sticky;bottom:0;background:var(--paper);padding:14px 0 4px;border-top:1px solid var(--rule);justify-content:flex-end}
+.qb-batch h2,.qb-batch h3,.qb-batch p,.qb-read h3,.qb-read p{margin:5px 0 10px}
+.qb-batch .qb-actions{justify-content:flex-start;margin-top:11px;gap:9px}
+.qb-stat{display:grid;grid-template-columns:minmax(0,1fr) minmax(45px,.9fr) 55px;gap:12px;align-items:center;margin:7px 0}
+.qb-stat progress{width:100%;accent-color:var(--accent);height:12px}
+.qb-stat b{font-size:.94rem;text-align:right}
+.qb-batch p,.qb-read p,.qb-answer>p{white-space:pre-wrap}
+.qb-answer,.qb-read,.qb-preview{line-height:1.65;min-width:0;overflow-wrap:anywhere}
+.qb-divider{background:var(--on);color:var(--signal);margin:15px 0;padding:12px 15px;border-radius:9px}
+.qb-answer-unit:focus{outline:2px solid var(--accent)}
+.qb-star{display:inline-block;font-size:.83rem;color:var(--signal);font-style:normal;padding:2px 6px;margin-left:7px;background:var(--on);border-radius:6px}
+.qb-answer h3{font-size:1.06rem;line-height:1.65;margin:0 0 8px}
+label.qb-answer-choice,.studio label.qb-answer-choice{cursor:pointer;display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--rule);border-radius:9px;margin:7px 0;min-height:44px;font-weight:500}
+.qb-answer label.qb-answer-choice span,.studio .qb-answer label.qb-answer-choice span{font-size:1rem;margin:0;color:var(--ink);font-weight:500}
+label.qb-answer-choice:has(:checked),.studio label.qb-answer-choice:has(:checked){border-color:var(--signal);background:var(--on)}
+.qb-scale .qb-tick{flex:1;justify-content:center}
+.qb-matrix label,.qb-ability label{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,1.2fr);align-items:center;gap:10px;margin:7px 0}
+.qb-proof{margin-top:13px}
+.qb-preview.qb-phone{max-width:385px;margin:12px auto;background:var(--section);padding:12px;border:1px solid var(--edge);border-radius:15px}
+dialog:has(.qb-preview){width:min(850px,95vw)}
+.qb-assist .kb-chat>div{gap:6px}.qb-assist small{flex:1;font-size:.9rem;color:var(--sec)}
+.qb-mobile{margin:12px 0;justify-content:flex-end}
+.qb-learner{max-width:760px}
+.qb-learner>label{margin-bottom:12px}
+.qb-learner>label>select,.qb-grid select{width:100%}
+.qb-student-end{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--rule);padding:10px;border-radius:10px;z-index:1}
+@container panel (max-width: 270px){.qb-pool{grid-template-columns:minmax(0,1fr)}}
+@container editor (max-width: 660px){
+ .qb-item{grid-template-columns:44px minmax(0,1fr)}
+ .qb-moves{grid-column:2;justify-content:flex-end}
+ .qb-actions .ic{display:none}
+ .qb-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ .qb-grid{grid-template-columns:minmax(0,1fr)}
+ .qb-item{grid-template-columns:36px minmax(0,1fr);gap:6px;padding:10px}
+ .qb-moves{grid-column:2;justify-content:flex-end}
+ .qb-index i{display:none}
+ .qb-opt{gap:3px}.qb-opt small{width:14px}
+ .qb-opt button,.qb-moves button{min-width:32px;width:32px;height:36px}
+ .qb-matrix label,.qb-ability label{grid-template-columns:1fr;gap:4px}
+ .qb-page .qb-cover,.qb-page .qb-batch,.qb-answer-unit,.qb-read{padding:13px}
+ .qb-heading .qb-actions{width:100%}
+ .qb-actions button{white-space:normal}
+ .qb-answer-unit h3{font-size:1rem}
+ .qb-student-end{bottom:62px;justify-content:stretch}
+ .qb-student-end button{flex:1}
+ .qb-palette{padding:6px 0}
+ .qb-assist .kb-chat>div small{font-size:.84rem}
+ .qb-assist{margin:12px 0}
+}
+
+.studio .qb-page{padding:clamp(16px,2.8cqw,30px);box-sizing:border-box;width:100%}
+.qb-page .qb-cover textarea{margin:11px 0 8px}
+:is(.qb-page,.qb-answer,.qb-settings,.qb-preview,.qb-palette) .dc-icon span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+:is(.qb-page,.qb-answer,.qb-settings,.qb-preview,.qb-palette) .dc-icon .ic{display:inline-block;min-width:18px}
+@media(max-width:780px){
+ .qb-heading .qb-actions select{width:100%;max-width:100%;flex-basis:100%}
+ .qb-heading .qb-actions{justify-content:space-between;gap:9px}
+ .qb-heading{gap:7px;margin-bottom:12px}
+ .qb-heading h1,.qb-heading small{display:inline-block;vertical-align:middle}
+ .qb-heading small{margin-left:10px}
+ .qb-moves .dc-icon,.qb-settings .dc-icon,.qb-opt .dc-icon{width:37px;min-width:32px;min-height:35px;padding:5px;margin:0;border-color:transparent;background:transparent}
+ .qb-moves .dc-icon:last-child{color:#b13440}
+ .qb-actions button{margin:0}
+ .qb-moves{gap:8px}
+ .qb-publish .qb-check{flex-wrap:nowrap}
+}
+
+.page-inquiry :is(#root,#modal)[aria-busy=true]{cursor:progress}
+.page-inquiry #modal[aria-busy=true] button[type=submit]{opacity:.8}
+.qb-page .iq-sums>div{background:var(--section);border:1px solid var(--rule)}
+.qb-stat progress{appearance:none;border:none;border-radius:6px;overflow:hidden;background:var(--rule);height:9px}
+.qb-stat progress::-webkit-progress-bar{background:var(--rule)}
+.qb-stat progress::-webkit-progress-value{background:var(--signal);border-radius:6px}
+.qb-stat progress::-moz-progress-bar{background:var(--signal);border-radius:6px}
+@media(max-width:495px){
+ .qb-page .iq-sums{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qb-page .iq-sums>div{background:var(--paper);display:flex;align-items:center;justify-content:space-between;min-width:0}
+}
+
 </style><link rel="icon" href="data:,">
 </head><body>
 <a class="skip" href="#main" onclick="event.preventDefault();document.querySelector('main')?.focus()">跳到内容</a>
@@ -2287,12 +2428,309 @@ else root.CourseLibrary=api
 
 </script>
 <script>
+/* Survey definitions, publication snapshots and answer validation are shared by
+ * the hosted Worker and the offline application. All timestamps are instants. */
+'use strict'
+;(function(global){
+const L=typeof module==='object'&&module.exports?require('./library-core.js'):global.CourseLibrary
+const types={single:'单选题',multiple:'多选题',dropdown:'下拉选择',yesno:'判断题',short:'填空题',long:'问答题',number:'数字题',date:'日期题',scale:'量表题',rating:'星级评分',matrix:'矩阵单选',rank:'排序题',ability:'AI 能力自评',section:'分节说明'}
+const choices=['single','multiple','dropdown','matrix','rank','ability']
+const triggers=['single','multiple','dropdown','yesno','scale','rating','ability']
+const fieldTypes=Object.keys(types)
+const statuses={pending:'定时发布',open:'回收中',paused:'已暂停',closed:'已结束',cancelled:'已取消'}
+const check=(x,m)=>{if(!x)throw Error(m)}
+const text=(v,max,required=false)=>{const t=v==null?'':v;check(typeof t==='string'&&t.trim().length<=max,'内容格式不正确或超过 '+max+' 字。');check(!required||t.trim(),'请填写完整的题目与设置。');return t.trim()}
+const unique=a=>new Set(a).size===a.length
+const integer=(v,a,b)=>{check(Number.isInteger(v)&&v>=a&&v<=b,'请填写 '+a+' 到 '+b+' 之间的整数。');return v}
+const record=x=>x&&typeof x==='object'&&!Array.isArray(x)
+const isoString=(v,allowBlank=true)=>{
+ if(!v&&allowBlank)return ''
+ check(typeof v==='string'&&Number.isFinite(Date.parse(v))&&/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(v),'请核对日期和时间。')
+ return new Date(v).toISOString()
+}
+function field(type,id,title=''){
+ check(fieldTypes.includes(type),'不支持这种题型。')
+ const f={id,type,title,help:'',required:false}
+ if(choices.includes(type))f.options=['选项一','选项二','选项三']
+ if(type==='matrix')f.rows=['项目一','项目二']
+ if(type==='multiple'){f.min=1;f.max=0}
+ if(type==='number'){f.min=null;f.max=null}
+ if(type==='rating'||type==='scale'){f.max=5;f.low='';f.high=''}
+ if(type==='short'||type==='long')f.limit=type==='short'?100:500
+ if(type==='ability'){
+  f.options=['暂不确定',...L.stages.map(x=>x[0])]
+  f.help='按目前能独立完成的最高水平作答。选择最高档时，请补充学习系统或学习游戏的设计、运行和改进证据。'
+ }
+ return f
+}
+function starter(d,kind='entry'){
+ let i=0
+ const list=[],add=(type,title,extra)=>list.push({...field(type,'q'+(++i),title),...extra})
+ if(kind==='entry'){
+  add('section','课程基础',{help:'结合自己的实际经历回答，暂时不能确定的选答题可以留空。'})
+  add('long','你接触过哪些与本课程相关的任务或工具？')
+  L.questions(d).forEach((t,j)=>add('long',t,{help:L.formTitles[j]+' · '+(d.goal?.split('\n')[j]||'结合实际经历说明。').slice(0,190)}))
+  add('short','学习这门课，你最需要哪些支持？')
+ }
+ if(['entry','ai'].includes(kind)){
+  add('section','AI 应用能力')
+  add('ability','你目前能独立完成哪类 AI 学习任务？',{required:true})
+  add('long','你如何判断 AI 给出的内容是否可靠？请举一例。')
+  add('long','有没有借助 AI 完成过一项学习任务？请说明自己做了哪些工作。')
+ }
+ if(['entry','habit'].includes(kind)){
+  add('section','学习习惯与学习模式')
+  add('matrix','近 14 天，你有多少天做过以下事情？',{options:[...L.frequency],rows:[...L.habits],required:true})
+  add('single','你通常在什么时间学习？',{options:[...L.timeSlots]})
+  add('dropdown','单次学习通常持续多久？',{options:[...L.lengthSlots]})
+  add('single','遇到困难时，你通常先做什么？',{options:[...L.obstacles]})
+  add('multiple','平时最常使用哪些学习方式？',{options:[...L.modes],required:true})
+  add('multiple','希望在本课尝试哪些学习方式？',{options:[...L.modes],required:true})
+  add('long','你还希望教师了解什么？')
+ }
+ if(kind==='feedback'){
+  add('rating','这次课的内容对你有多大帮助？',{low:'帮助很小',high:'帮助很大',required:true})
+  add('rank','请把最希望增加的环节排在前面。',{options:['教师示范','动手实践','小组交流','个别指导']})
+  add('long','还有什么问题希望下次课解决？')
+ }
+ const names={entry:'开课学情调研',habit:'学习习惯与模式',ai:'AI 应用能力调研',feedback:'课后反馈',blank:'未命名问卷'}
+ return {id:'',rev:0,title:kind==='blank'?names.blank:(d.name+' · '+names[kind]).slice(0,80),
+  intro:kind==='entry'?'请按真实学习经历作答，结果仅用于调整教学，不计入成绩。':'',items:list,allowEdit:true}
+}
+function optionsOf(q){
+ if(q.type==='yesno')return ['是','否']
+ if(['scale','rating'].includes(q.type))return Array.from({length:q.max},(_,i)=>String(i+1))
+ return q.options||[]
+}
+function validateField(v,previous=[],standalone=false){
+ check(record(v)&&typeof v.id==='string'&&/^q[a-zA-Z0-9_-]{1,47}$/.test(v.id)&&!previous.some(q=>q.id===v.id),'题目编号异常，请重新打开。')
+ const f=field(v.type,v.id,text(v.title,320,true))
+ f.help=text(v.help,520)
+ f.required=f.type!=='section'&&v.required===true
+ const many=(items,label,min=2,max=30)=>{
+  check(Array.isArray(items)&&items.length>=min&&items.length<=max,label+'数量应为 '+min+' 至 '+max+'。')
+  const data=items.map(s=>text(s,150,true))
+  check(unique(data),label+'不可重复。')
+  return data
+ }
+ if(choices.includes(f.type))f.options=many(v.options,'选项',2,30)
+ if(f.type==='ability'){
+  check(f.options.length===7&&!previous.some(x=>x.type==='ability'),'每份问卷保留一道 AI 能力自评题，含暂不确定、尚未尝试和五档能力。')
+ }
+ if(f.type==='matrix')f.rows=many(v.rows,'矩阵行',1,18)
+ if(f.type==='multiple'){
+  f.min=integer(v.min??1,1,f.options.length);f.max=integer(v.max??0,0,f.options.length)
+  check(!f.max||f.min<=f.max,'最少选择数不能大于最多选择数。')
+ }
+ if(f.type==='number'){
+  for(const k of ['min','max']){check(v[k]==null||Number.isFinite(v[k]),'请输入有效的数值范围。');f[k]=v[k]??null}
+  check(f.min===null||f.max===null||f.min<=f.max,'最低数值超过最高数值。')
+ }
+ if(['scale','rating'].includes(f.type)){
+  f.max=integer(v.max,2,10);f.low=text(v.low,36);f.high=text(v.high,36)
+ }
+ if(['short','long'].includes(f.type))f.limit=integer(v.limit,1,f.type==='short'?300:2000)
+ if(!standalone&&v.when){
+  const src=previous.find(x=>x.id===v.when.id)
+  check(src&&triggers.includes(src.type)&&optionsOf(src).includes(v.when.equals),'「'+f.title.slice(0,22)+'」的显示条件须引用前面的有效选项。请调整顺序或条件。')
+  f.when={id:src.id,equals:v.when.equals}
+ }
+ return f
+}
+function cleanPlan(v){
+ check(record(v)&&Array.isArray(v.items)&&v.items.length<=100,'每份问卷最多 100 项。')
+ const out={title:text(v.title,80,true),intro:text(v.intro,900),items:[],allowEdit:v.allowEdit===true}
+ for(const x of v.items)out.items.push(validateField(x,out.items))
+ check(JSON.stringify(out).length<=58000,'问卷内容过长，请拆成多份。')
+ return out
+}
+const has=(raw,what)=>Array.isArray(raw)?raw.includes(what):record(raw)?raw.level===what:raw===what
+function visible(q,values,shown){
+ return !q.when||shown.has(q.when.id)&&has(values[q.when.id],q.when.equals)
+}
+function validateAnswers(spec,values,partial=false){
+ check(record(values),'作答格式有误。')
+ const out={},shown=new Set()
+ for(const q of spec.items){
+  if(!visible(q,values,shown))continue
+  shown.add(q.id)
+  if(q.type==='section')continue
+  const v=values[q.id],opt=optionsOf(q),title='「'+q.title.slice(0,26)+'」'
+  const missing=v==null||typeof v==='string'&&!v.trim()||Array.isArray(v)&&!v.length||q.type==='ability'&&!v?.level
+  if(missing){check(partial||!q.required,'请完成'+title+'。');continue}
+  if(q.type==='short'||q.type==='long')out[q.id]=text(v,q.limit)
+  else if(q.type==='number'){
+   const x=Number(v)
+   check((typeof v==='number'||typeof v==='string'&&/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v.trim()))&&Number.isFinite(x)&&(q.min==null||q.min<=x)&&(q.max==null||q.max>=x),title+'超出数值范围。')
+   out[q.id]=x
+  }else if(q.type==='date'){
+   check(typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,title+'日期无效。')
+   out[q.id]=v
+  }else if(q.type==='multiple'||q.type==='rank'){
+   check(Array.isArray(v)&&unique(v)&&v.every(x=>opt.includes(x)),title+'含无效或重复选项。')
+   if(q.type==='rank')check(v.length===opt.length,title+'请完成全部排序。')
+   else check((partial||v.length>=q.min)&&(!q.max||v.length<=q.max),title+'请选择 '+q.min+' 至 '+(q.max||opt.length)+' 项。')
+   out[q.id]=[...v]
+  }else if(q.type==='matrix'){
+   check(Array.isArray(v)&&v.length===q.rows.length&&v.every(x=>opt.includes(x)||(!q.required||partial)&&x===''),title+'请核对每一行。')
+   if(v.some(Boolean))out[q.id]=[...v]
+  }else if(q.type==='ability'){
+   check(record(v)&&opt.includes(v.level),title+'请核对自评分档。')
+   const a={level:v.level}
+   for(const key of ['piece','name','purpose','demo','change'])a[key]=text(v[key],key==='name'?100:700)
+   check(!a.piece||L.artKinds.includes(a.piece),'请选择作品类型。')
+   out[q.id]=a
+  }else{check(opt.includes(v),title+'请选择有效选项。');out[q.id]=v}
+ }
+ check(JSON.stringify(out).length<=24000,'作答过长，请精简文字。')
+ return out
+}
+function status(q,at){
+ if(q.cancelled)return 'cancelled'
+ if(q.stopped||q.closes&&at>=q.closes)return 'closed'
+ if(q.paused)return 'paused'
+ if(at<q.opens)return 'pending'
+ return 'open'
+}
+function faculty(c,at){
+ return {formDrafts:c.formDrafts||[],formPrefs:c.formPrefs||{order:fieldTypes,hidden:[],bank:[],rev:0},
+  // Unsubmitted answers are private on the server. Do not include them in
+  // a teacher response, even if a client happens to hide them in the report.
+  campaigns:(c.campaigns||[]).map(q=>({...q,status:status(q,at),
+   groups:Object.fromEntries(q.targets.map(id=>{
+    const {answers,checks,history}=q.groups[id]
+    return [id,{answers,checks,history}]
+   }))}))}
+}
+function learner(c,k,user,at){
+ if(!k?.members.includes(user))return {}
+ const forms=[]
+ for(const f of c.campaigns||[]){
+  if(!f.targets.includes(k.id)||at<f.opens||f.cancelled)continue
+  const group=f.groups[k.id],s=status(f,at),own=group.answers[user]||null
+  forms.push({id:f.id,title:f.title,version:f.version,intro:f.intro,
+   opens:f.opens,closes:f.closes,status:s,allowEdit:f.allowEdit,
+   items:s==='open'||own?f.items:[],own,draft:s==='open'?group.drafts[user]||null:null})
+ }
+ return {forms}
+}
+function install(M){
+ M.extend(({teacher,student,action,c,d,k,uid,user,data:p,at,result})=>{
+  if(!action.startsWith('form.'))return false
+  const command=action.slice(5)
+  if(['answer','partial'].includes(command)){student();check(k?.members.includes(user),'仅本班学生可以作答。')}
+  else teacher()
+  const plans=c.formDrafts??=[],sent=c.campaigns??=[]
+  const lookup=(list,id)=>{const a=list.find(x=>x.id===id);check(a,'没有找到这份问卷，请刷新后重试。');return a}
+  const same=(a,r)=>check(a.rev===r,'问卷已有更新，请刷新后核对，原内容不会被覆盖。')
+  if(command==='prefs'){
+   const f=c.formPrefs||{rev:0};same(f,p.rev)
+   const {order,hidden,bank}=p
+   for(const a of [order,hidden])check(Array.isArray(a)&&unique(a)&&a.every(x=>fieldTypes.includes(x)),'题型设置无效。')
+   check(order.length===fieldTypes.length&&hidden.length<order.length,'至少保留一种常用题型。')
+   check(Array.isArray(bank)&&bank.length<=40,'常用题最多 40 项。')
+   const items=bank.map(x=>({label:text(x.label,42,true),question:validateField(x.question,[],true)}))
+   check(unique(items.map(x=>x.label)),'常用题名称不能重复。')
+   c.formPrefs={rev:f.rev+1,order:[...order],hidden:[...hidden],bank:items}
+   return true
+  }
+  if(command==='save'){
+   const spec=cleanPlan(p.plan)
+   let f
+   if(p.id){f=lookup(plans,p.id);same(f,p.rev)}
+   else{check(plans.length<50,'本课最多保留 50 份草稿。');f={id:uid('form'),rev:0,created:at};plans.push(f)}
+   Object.assign(f,spec,{rev:f.rev+1,modified:at,goal:d.goal||''})
+   result.formId=f.id;result.formRev=f.rev
+   return true
+  }
+  if(command==='remove'){
+   const f=lookup(plans,p.id);same(f,p.rev)
+   check(p.confirm===true,'请确认删除草稿。');plans.splice(plans.indexOf(f),1);return true
+  }
+  if(command==='launch'){
+   const f=lookup(plans,p.id);same(f,p.rev)
+   check(p.confirm===true&&f.items.some(q=>q.type!=='section'),'请添加问题，并确认问卷与发放范围。')
+   check(f.goal===(d.goal||''),'课程目标已变化，请核对题目并重新保存。')
+   const ids=p.targets
+   check(Array.isArray(ids)&&ids.length>=1&&unique(ids)&&ids.every(i=>c.classes.some(t=>t.id===i)),'请选择本课有效的教学班。')
+   const opens=p.opens?isoString(p.opens):at,closes=isoString(p.closes)
+   check(!p.opens||opens>at,'定时发布须晚于当前时间。可改为立即发布。')
+   check(!closes||closes>opens,'截止时间须晚于发布时间。')
+   check(!sent.some(x=>x.formId===f.id&&x.formRev===f.rev&&x.targets.some(i=>ids.includes(i))&&['open','paused','pending'].includes(status(x,at))),'这份草稿的相同版本已在所选班级发放或排期。')
+   const record={...M.copy(f),id:uid('batch'),formId:f.id,formRev:f.rev,rev:1,
+    version:1+sent.filter(q=>q.formId===f.id).length,at,opens,closes,targets:[...ids],
+    groups:Object.fromEntries(ids.map(id=>[id,{answers:{},checks:{},drafts:{},history:[]}]))}
+   sent.push(record);result.campaignId=record.id
+   return true
+  }
+  const q=lookup(sent,p.id)
+  const phase=status(q,at)
+  if(command==='manage'){
+   same(q,p.rev);check(p.confirm===true&&phase!=='cancelled','请核对当前发放状态。')
+   switch(p.op){
+    case 'cancel':check(phase==='pending','仅能取消未到期的排期。');q.cancelled=at;break
+    case 'pause':check(phase==='open','问卷当前不在回收中。');q.paused=at;break
+    case 'resume':check(phase==='paused','问卷当前未暂停。');q.paused='';break
+    case 'close':check(['open','paused'].includes(phase),'当前不能结束回收。');q.stopped=at;break
+    case 'times':case 'reopen':{
+     check((p.op==='reopen')===(phase==='closed'),'请先核对收卷状态。')
+     const start=phase==='pending'?isoString(p.opens,false):q.opens
+     check(phase!=='pending'||start>at,'定时发布须晚于现在。')
+     const end=isoString(p.closes)
+     check(!end||end>at&&end>start,'截止时间须晚于现在和发布时间。')
+     q.opens=start;q.closes=end
+     if(p.op==='reopen'){q.stopped='';q.paused=''}
+     break}
+    default:throw Error('不支持的管理操作。')
+   }
+   q.rev++;q.modified=at
+   return true
+  }
+  if(command==='check'){
+   const g=q.groups[p.classId],item=c.classes.find(i=>i.id===p.classId)
+   check(q.targets.includes(p.classId)&&item?.members.includes(p.user),'请选择本班学生。')
+   const a=g.answers[p.user];check(a&&p.rev===a.rev,'答卷已更新，请重新核对。')
+   const ai=q.items.find(x=>x.type==='ability')
+   const level=ai?M.one(p.level,['待核实','1','2','3','4','5']):'已阅'
+   if(level==='5'){
+    const data=a.values[ai.id]
+    check(data&&['学习系统','学习游戏'].includes(data.piece)&&data.name&&data.purpose&&data.demo&&data.change,'请先补充学习系统或学习游戏的作品名称、设计、演示、测试改进。')
+    check(p.run===true&&p.explain===true&&p.iterate===true,'请核对独立实现、可运行反馈与测试改进。')
+   }
+   if(g.checks[p.user])g.history.push({user:p.user,check:g.checks[p.user]})
+   g.checks[p.user]={at,level,why:text(p.why,520,true),rev:a.rev,run:p.run===true,explain:p.explain===true,iterate:p.iterate===true}
+   return true
+  }
+  check(command==='answer'||command==='partial','问卷操作不可用。')
+  check(q.targets.includes(k.id)&&phase==='open','当前不在本班问卷的作答时间内。')
+  const g=q.groups[k.id],a=g.answers[user],temp=g.drafts[user]
+  check(!a||q.allowEdit,'这份问卷提交后不能修改。')
+  check((a?.rev||0)===p.rev&&(temp?.rev||0)===p.partialRev,'另一窗口已更新答卷，请刷新后再次核对。')
+  const values=validateAnswers(q,p.values,command==='partial')
+  if(command==='partial'){
+   g.drafts[user]={at,values,rev:(temp?.rev||0)+1}
+  }else{
+   if(a)g.history.push({user,prior:a,check:g.checks[user]})
+   delete g.checks[user];delete g.drafts[user]
+   g.answers[user]={at,values,rev:(a?.rev||0)+1}
+  }
+  return true
+ })
+}
+const api={types,choices,triggers,fieldTypes,statuses,field,starter,optionsOf,cleanPlan,validateField,validateAnswers,status,visible,install,faculty,learner}
+if(typeof module==='object'&&module.exports)module.exports=api
+global.MixSurvey=api
+})(globalThis)
+
+</script>
+<script>
 /* Shared domain, used by the local browser and the Node service. No DOM or network. */
 'use strict'
 ;(function (global) {
 const V=typeof module==='object'&&module.exports?require('./vocational.js'):global.Vocational
 const A=typeof module==='object'&&module.exports?require('./atlas.js'):global.CourseAtlas
 const L=typeof module==='object'&&module.exports?require('./library-core.js'):global.CourseLibrary
+const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
 const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
 const students=['li','lin','guest']
 const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
@@ -2485,7 +2923,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,...L.faculty(c,k),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
@@ -2501,7 +2939,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  }
  const basic={...meta,personal,member,refusal:k?.refusals?.[user]||'',pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
  if(!member)return {...basic,roomId:''}
- const own=r?.work[user]||work(),min={...basic,...L.learner(c,k,user,time),board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
+ const own=r?.work[user]||work(),min={...basic,...L.learner(c,k,user,time),...Q.learner(c,k,user,time),board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
  if(!r)return min
  const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
  return {...min,work:own,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
@@ -2515,8 +2953,13 @@ function archiveDraft(c,at,action){
 }
 const extensions=[]
 const api={defaultTarget,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
+// Responses have narrower concurrency guards than whole-class edits. The
+// survey handler checks the live timetable, membership, immutable batch,
+// previous submission and personal draft versions on every attempted write.
+api.answerMerge=(action,context,revision)=>['form.answer','form.partial'].includes(action)&&
+ Number.isSafeInteger(context.revision)&&context.revision>=0&&context.revision<=revision
 function update(original,user,action,data={},context={},at=new Date().toISOString()){
- if(context.revision!=null)ok(context.revision===original.revision,'数据已更新，请刷新后重新核对')
+ if(context.revision!=null)ok(context.revision===original.revision||api.answerMerge(action,context,original.revision),'数据已更新，请刷新后重新核对')
  const s=copy(original)
  one(user,Object.keys(actors))
  const c=s.courses.find(v=>v.id===context.course),k=c?.classes.find(v=>v.id===context.classId),r=c?.rooms.find(v=>v.id===context.roomId&&k&&v.classId===k.id)
@@ -2723,6 +3166,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  return {state:s,result}
 }
 L.install(api)
+Q.install(api)
 api.update=update
 global.MixModel=api
 if(typeof module==='object')module.exports=api
@@ -3215,7 +3659,7 @@ function redraw(top=false){
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
  K.authorChat?.mount(user,page)
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
@@ -3234,7 +3678,7 @@ const readView=()=>shared?remote('view'):M.stateFor(load(),user,ctx.course,ctx.c
 function audienceChanged(next){
  const old=view
  return old&&student()&&(
-  old.member!==next.member||JSON.stringify(old.webSites)!==JSON.stringify(next.webSites)||old.pre?.canEdit!==next.pre?.canEdit||old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
+  old.member!==next.member||K.surveyStatusChanged?.(old,next)||JSON.stringify(old.webSites)!==JSON.stringify(next.webSites)||old.pre?.canEdit!==next.pre?.canEdit||old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
   old.room?.questionId!==next.room?.questionId||
   old.room?.answers!==next.room?.answers||
   JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files,old.assigned])!==
@@ -3249,6 +3693,7 @@ async function refresh(top=false,poll=false){
   if(shared&&next.runId)ctx.runId=next.runId
   const recovered=errors||serviceState!=='ready';errors=0
   if(shared)connection('ready')
+  if(poll&&student()&&view?.course===next.course&&view.classId===next.classId)K.surveyNotice?.(view,next)
   if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
   if(poll&&user!=='screen'&&(dirty||modal.open||saving||K.busy)){
    if(!saving&&!K.busy&&audienceChanged(next)&&view.roomId===next.roomId){
@@ -3274,7 +3719,7 @@ async function refresh(top=false,poll=false){
   console.error(e)
  }
 }
-function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();dirty=false;return true}
+function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();dirty=false;return true}
 async function jump(next,force=false){
  if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
@@ -3286,6 +3731,17 @@ async function send(action,p={},next='',msg='已保存'){
  if(K.busy){note('请先结束当前采集或导出');return}
  const reason=K.edits.before(action,p);if(reason){fail(reason);return}
  saving=true
+ // A survey action must not expose buttons for the previous revision while
+ // its write has landed and its readback is still in flight.
+ const survey=action.startsWith('form.')
+ const blockCancel=ev=>ev.preventDefault()
+ const submitButton=survey&&modal.open?modal.querySelector('button[type=submit]'):null
+ const priorLabel=submitButton?.textContent
+ if(survey){
+  for(const el of [root,modal]){el.inert=true;el.setAttribute('aria-busy','true')}
+  modal.addEventListener('cancel',blockCancel)
+  if(submitButton)submitButton.textContent='正在同步…'
+ }
  try{
   const transact=async()=>{
    const context={...ctx,revision:view.revision}
@@ -3296,7 +3752,7 @@ async function send(action,p={},next='',msg='已保存'){
     catch(e){
      // Only retry ordinary data writes with exactly the same request ID.
      // Never replay an unconfirmed public action if the response was lost.
-     if(!e.unreachable||['control','publish','extendPublish','openWebsite','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
+     if(!e.unreachable||['control','publish','extendPublish','openWebsite','form.launch','form.manage','form.answer','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
      return (await remote('change',payload)).result
     }
    }
@@ -3314,13 +3770,22 @@ async function send(action,p={},next='',msg='已保存'){
   const result=(!shared&&!tempState&&navigator.locks)?await navigator.locks.request(key,transact):await transact()
   K.edits.done(action==='settings'?'inspectSettings':action,p)
   for(const key of ['course','classId','roomId'])if(key in result)ctx[key]=result[key]
-  dirty=false;modal.close()
+  dirty=false
+  if(!survey)modal.close()
   if(next)page=next
   await refresh(!!next)
+  if(survey)modal.close()
   note(result.versions?.length>1?'已发布到 '+result.versions.length+' 个教学班':result.version?'已发布 V'+result.version:msg)
   after[action]?.(result,p)
   return result
-  }catch(e){if(!disconnected(e)&&e.message.includes('刷新'))stale();fail(e.message)}finally{saving=false}
+  }catch(e){if(!disconnected(e)&&e.message.includes('刷新'))stale();fail(e.message)}finally{
+   saving=false
+   if(survey){
+    if(submitButton)submitButton.textContent=priorLabel
+    modal.removeEventListener('cancel',blockCancel)
+    for(const el of [root,modal]){el.inert=false;el.removeAttribute('aria-busy')}
+   }
+  }
 }
 function fail(msg){
  if(!modal.open){note(msg);return}
@@ -3328,7 +3793,7 @@ function fail(msg){
  if(!error){error=document.createElement('p');error.setAttribute('role','alert');modal.querySelector('header').after(error)}
  error.textContent=msg;error.scrollIntoView({block:'nearest'})
 }
-Object.assign(K,{setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
+Object.assign(K,{repaint:()=>redraw(false),setDirty:v=>{dirty=v},note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail})
 Object.assign(handlers,{
  reconnect:()=>refresh(false,true),
  newRun:()=>{if(discard()){K.edits.clear();location.replace('?as='+user+'&shared=1'+(page==='course'?'#course':''))}},
@@ -3337,6 +3802,7 @@ Object.assign(handlers,{
   if(shared)connection('ready')
   if(K.busy)return fail('请先结束当前录制')
   if(teacher()&&next.planId!==view.planId)return fail('当前课次已经切换。请关闭此窗口，载入新版后重新核对。')
+  if(modal.querySelector('[data-action=qbPublish]')&&JSON.stringify([view.formDrafts,view.classes,view.draft.goal])!==JSON.stringify([next.formDrafts,next.classes,next.draft.goal]))return fail('问卷、课标或班级已有变化，请关闭窗口并重新核对发放范围。')
   if(modal.querySelector('[data-kb-review]'))return fail('内容已更新，请先保留文字并重新打开这个窗口核对。')
   const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-release-check],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=archive],[data-a=restoreDraft]')
   if(guarded&&JSON.stringify([view.draft,view.resources,view.changes])!==JSON.stringify([next.draft,next.resources,next.changes]))return fail('草稿或资料已经变更。请关闭此窗口，载入新版后重新核对。')
@@ -3766,7 +4232,7 @@ function launch(v){
  card('教学工具',
  row('课程图谱','编制十张图谱，核对课标依据',go('打开','graph'),'atlasNet')+
  row('课程知识库','按图谱查找资料和资源网站',go('打开','knowledge'),'library')+
- row('学情调研',v.surveys?.some(q=>!q.closed)?'本班问卷正在回收':'核对学习起点与 AI 应用能力',go('打开','inquiry'),'kbSurvey')+
+ row('学情调研',(v.campaigns?.some(q=>q.status==='open'&&q.targets.includes(v.classId))||v.surveys?.some(q=>!q.closed))?'本班问卷正在回收':'设计问卷、安排发放与查看班级学情',go('打开','inquiry'),'kbSurvey')+
  row('收件箱',v.resources.filter(q=>q.status==='inbox').length+' 份资料等你整理',go('打开','resource'),'box')+
  row('录音与拍页','按时间对齐幻灯片与录音',go('采集','capture'),'camera')+
  row('多端演练','切换身份或打开独立窗口',btn('选择','switch',{},'soft'),'screen')+
@@ -4643,7 +5109,7 @@ K.learnerHome=v=>{
  const a=tile('course','课程学习',ver?.name||v.catalog.find(c=>c.id===v.course).name,(ver?.lesson||'还没有发布内容')+' · '+steps+' / 4 项',steps,4,v.room?.active?'live':'course',v.room?.active?'进入课堂':'查看课程','library')
  const b=tile('personal','个人自学',last?.title||'我的学习计划',all?done+' / '+all+' 个步骤已完成'+(entry?' · 停在 '+clock(entry.position):''):'按自己的节奏设计学习内容',done,all,'learn',all?'继续学习':'新建计划','play')
  return h('我的学习','你好，'+who(v.user)+'。两种学习进度分别保存。',go('查看档案','profile','soft','stats'))+
- (v.member?'<div class="actions learn-links">'+go('学情调研'+(v.surveys?.some(q=>!q.closed&&!q.own)?' · 待填写':''),'inquiry','soft','kbSurvey')+go('资源网站图谱','webmap','soft','kbGlobe')+'</div>':'')+
+ (v.member?'<div class="actions learn-links">'+go('学情调研'+((v.forms?.some(q=>q.status==='open'&&!q.own)||v.surveys?.some(q=>!q.closed&&!q.own))?' · 待填写':''),'inquiry','soft','kbSurvey')+go('资源网站图谱','webmap','soft','kbGlobe')+'</div>':'')+
  due+(f?row(f.revise?'老师建议修改作品':'已收到教师反馈',f.note,go('查看作品','work'),'note'):'')+
  (q.pin==='course'?grid(a,b):grid(b,a))+
  card('今天的学习',row('小组协作',v.room?.groups.find(g=>g.members?.includes(v.user))?.name||'参与分工与共同提交',go('进入','group'),'group')+
@@ -9307,6 +9773,653 @@ document.addEventListener('change',e=>{
  if(field.name==='stage'&&field.value==='5'||field.name==='piece'&&field.value!=='暂无作品')el.querySelector('.iq-proof').open=true
 })
 })(globalThis.Kickoff,globalThis.CourseLibrary)
+
+</script>
+<script>
+'use strict'
+;(function(K,Q,L){
+const {esc:e,btn:B,sub,para,tag,row,show,fields,go,opts,check,form,select,input,area,handlers:H,who,$,day}=K
+const {side,panels,footer,tool}=K.desktop
+Object.assign(paths,{qbUp:'M6 15l6-6 6 6',qbDown:'M6 9l6 6 6-6'})
+const original=K.pages.inquiry,legacyMount=K.enhance.inquiry
+const copies=new Map()
+const copy=x=>structuredClone(x)
+const key=v=>JSON.stringify([K.ctx.runId,v.user,v.course,v.classId])
+const fresh=()=>({tab:'design',focus:'',undo:[],redo:[],touched:false,campaign:'',target:'',student:'',pending:null,filter:'all'})
+function state(v=K.view){
+ const id=key(v)
+ if(!copies.has(id))copies.set(id,fresh())
+ const s=copies.get(id)
+ if(v.user==='teacher'){
+  if(!s.plan)s.plan=copy(v.formDrafts?.at(-1)||Q.starter(v.draft))
+  const f=v.formDrafts.find(f=>f.id===s.plan.id)
+  if(!s.touched&&s.plan.id&&f?.rev!==s.plan.rev){s.plan=copy(f||v.formDrafts.at(-1)||Q.starter(v.draft));s.focus='';s.undo=[];s.redo=[]}
+ }
+ return s
+}
+const uid=()=> 'q'+crypto.randomUUID().replaceAll('-','').slice(0,15)
+const selected=()=>state().plan.items.find(q=>q.id===state().focus)
+const pressed=(b,is)=>b.replace('<button ','<button aria-pressed="'+!!is+'" ')
+const disabled=(b,is)=>is?b.replace('<button ','<button disabled '):b
+const list=(name,pairs,value,attrs='')=>'<select aria-label="'+e(name)+'" '+attrs+'>'+opts(pairs,value)+'</select>'
+const dated=t=>t?new Date(Date.parse(t)+28800000).toISOString().slice(0,16).replace('T',' '):'无截止'
+const localTime=t=>t?dated(t).replace(' ','T'):''
+const utc=t=>t?new Date(t+':00+08:00').toISOString():''
+const tint=q=>q.status==='open'?'green':q.status==='pending'||q.status==='paused'?'amber':''
+const count=plan=>plan.items.filter(x=>x.type!=='section').length
+const types=p=>p.order.filter(t=>!p.hidden.includes(t))
+const tags=Object.freeze({single:'◉',multiple:'☑',dropdown:'▾',yesno:'✓',short:'T',long:'≡',number:'#',date:'日',rating:'★',scale:'1–5',matrix:'▦',rank:'↕',ability:'AI',section:'§'})
+const pos=(p,i)=>p.items[i].type==='section'?'§':String(p.items.slice(0,i+1).filter(e=>e.type!=='section').length).padStart(2,'0')
+const stamp=(s)=>s.touched?'有修改未保存':s.plan.id?'草稿已保存 · V'+s.plan.rev:'未保存的草稿'
+const pack=(s)=>({plan:copy(s.plan),focus:s.focus})
+const buffer=(a,x)=>{a.push(x);if(a.length>32)a.shift()}
+function touched(){
+ const s=state()
+ s.touched=true;K.setDirty(true)
+ const t=$('#q-save-state');if(t)t.textContent=stamp(s)
+ const undo=$('button[data-a=qbUndo]');if(undo)undo.disabled=false
+}
+function before(){
+ const s=state()
+ buffer(s.undo,pack(s));s.redo=[];s.input=null;touched()
+}
+function paint(anchor,top=false){
+ const y=$('main')?.scrollTop||0,w=window.scrollY,p=$('.dc-subpane:not([hidden])')?.scrollTop||0
+ K.repaint()
+ const main=$('main')
+ if(main)main.scrollTop=top?0:y
+ const side=$('.dc-subpane:not([hidden])');if(side)side.scrollTop=p
+ window.scrollTo(0,top?0:w)
+ if(anchor)requestAnimationFrame(()=>document.getElementById('item-'+anchor)?.scrollIntoView({block:'nearest'}))
+}
+K.formsDirty=()=>K.page==='inquiry'&&!!K.view&&!!(state().touched||state().pending?.dirty)
+K.dropSurvey=()=>{if(K.page==='inquiry'&&K.view)copies.delete(key(K.view))}
+const later=(id,fn)=>{if(id)document.getElementById(id)?.addEventListener('change',fn)}
+const confirmDrop=()=>!K.formsDirty()||confirm('尚有未保存的内容，确认放弃这些修改？')
+function usePlan(plan,modified=false){
+ const s=state()
+ Object.assign(s,{...fresh(),plan:copy(plan),touched:modified})
+ $('#modal').close();paint('',true)
+}
+function scopeId(s,id){return s.plan.items.findIndex(q=>q.id===id)}
+function newItem(q,anchor=state().focus){
+ const s=state(),pos=scopeId(s,anchor)
+ if(s.plan.items.length>=100)return K.fail('每份问卷最多 100 项。')
+ if(q.type==='ability'&&s.plan.items.some(x=>x.type==='ability'))return K.fail('已有 AI 能力自评题，可以在原题中修改。')
+ before()
+ const next={...copy(q),id:uid()}
+ s.plan.items.splice(pos>=0?pos+1:s.plan.items.length,0,next)
+ s.focus=next.id
+ $('#modal').close()
+ paint(next.id)
+ requestAnimationFrame(()=>{const t=$('.qb-active [data-prop=title]');t?.focus({preventScroll:true});t?.select()})
+}
+function move(id,index){
+ const s=state(),from=scopeId(s,id),items=s.plan.items
+ if(index<0||index>=items.length||from<0||from===index)return
+ const next=[...items];next.splice(index,0,...next.splice(from,1))
+ if(next.some((q,i)=>q.when&&!next.slice(0,i).some(a=>a.id===q.when.id)))return K.fail('请让条件题排在引用它的问题之前。')
+ before();s.plan.items=next;paint(id)
+}
+function tile(type){
+ return B(Q.types[type],'qbAdd',{type},'qb-type').replace('<span>','<i aria-hidden="true">'+tags[type]+'</i><span>')
+}
+function palette(v){
+ const p=v.formPrefs
+ return '<div class="qb-palette"><div class="qb-line"><b>添加题目</b>'+B('管理题型','qbPrefs',{},'text','tune')+'</div>'+
+  '<div class="qb-pool">'+types(p).map(tile).join('')+'</div>'+
+  sub(state(v).focus?'点击题型，插入到当前题下方。':'点击题型，添加到问卷末尾。')+
+  '<div class="qb-line"><b>我的常用题</b><small>'+p.bank.length+' / 40</small></div>'+
+  (p.bank.length?p.bank.map((x,i)=>B(x.label,'qbUseBank',{i},'qb-type','plus')).join(''):sub('编辑好一道题后，点「存为常用题」，可保留题目和选项供下次使用。'))+'</div>'
+}
+function tree(s){
+ return '<div class="qb-tree">'+s.plan.items.map((q,i)=>pressed(B((pos(s.plan,i))+'  '+(q.title||'未命名问题'),'qbFocus',{id:q.id},'text'),q.id===s.focus)).join('')+'</div>'
+}
+function header(v,s){
+ return '<div class="qb-heading"><div><h1>学情调研</h1><small id="q-save-state">'+e(stamp(s))+'</small></div><div class="qb-actions">'+
+ list('切换问卷草稿',[...(!s.plan.id?[['','当前草稿']]:[]),...v.formDrafts.slice().reverse().map(x=>[x.id,x.title])],s.plan.id,'id="qb-draft"')+
+ (!K.desktop.enabled(v.user)?B('管理题型','qbPrefs',{},'text','tune'):'')+B('新建问卷','qbNew',{},'soft','plus')+'</div></div>'
+}
+function cover(s){
+ const p=s.plan
+ return '<section class="qb-cover"><label><span>问卷标题</span><input id="qb-title" aria-label="问卷标题" data-meta="title" maxlength="80" value="'+e(p.title)+'" placeholder="填写问卷标题"></label>'+
+ '<textarea aria-label="问卷说明" rows="2" data-meta="intro" maxlength="900" placeholder="填写调研目的、作答说明（选填）">'+e(p.intro)+'</textarea>'+
+ '<div class="qb-line"><label class="qb-check"><input type="checkbox" data-meta="allowEdit" '+(p.allowEdit?'checked':'')+'>截止前允许修改答卷</label>'+
+ '<div class="qb-actions">'+B('复制问卷','qbClone',{},'text')+
+ (p.id?B('删除草稿','qbRemove',{},'text'):'')+'</div></div></section>'
+}
+function content(q,p,i,prefs){
+ if(q.id!==state().focus){
+  const details=q.type==='section'?q.help:q.type==='ability'?'可核对学习系统、学习游戏等作品证据':Q.choices.includes(q.type)?q.options.length+' 个选项'+(q.rows?' · '+q.rows.length+' 行':''):q.help
+  return '<button class="qb-compact" type="button" data-a="qbFocus" data-p="'+e(JSON.stringify({id:q.id}))+'"><span class="qb-label">'+e(Q.types[q.type])+(q.required?' · 必答':'')+(q.when?' · 条件显示':'')+'</span><b>'+e(q.title||'点击编辑题目')+'</b>'+(details?'<small>'+e(details)+'</small>':'')+'</button>'
+ }
+ const kind=q.type
+ const prop=(name,label,value=q[name],type='text',extra='')=>'<label><span>'+e(label)+'</span><input aria-label="'+e(label)+'" data-prop="'+name+'" type="'+type+'" '+extra+' value="'+e(value)+'"></label>'
+ const group=(field,caption)=>'<div class="qb-options"><div class="qb-line"><b>'+caption+'</b>'+B('添加'+caption,'qbOption',{field,op:'add'},'text','plus')+'</div>'+
+  q[field].map((v,j)=>'<div class="qb-opt"><small>'+(j+1)+'</small><input aria-label="'+caption+(j+1)+'" maxlength="150" data-list="'+field+'" data-at="'+j+'" value="'+e(v)+'">'+
+    disabled(tool('上移'+caption,'qbOption','qbUp',{field,j,op:'up'}),j===0)+disabled(tool('下移'+caption,'qbOption','qbDown',{field,j,op:'down'}),j===q[field].length-1)+
+    disabled(tool('删除'+caption,'qbOption','cross',{field,j,op:'remove'}),q[field].length<=(field==='rows'?1:2))+'</div>').join('')+'</div>'
+ const sources=p.items.slice(0,i).filter(x=>Q.triggers.includes(x.type))
+ const source=sources.find(x=>q.when?.id===x.id)
+ const limit=(name,label)=>prop(name,label,q[name],'number','min="1"')
+ const allowed=new Set([kind,...types(prefs)])
+ return '<div class="qb-editor"><div class="qb-line">'+list('题目类型',[...allowed].map(x=>[x,Q.types[x]]),kind,'data-change-kind')+
+  (kind==='section'?'':'<label class="qb-check"><input type="checkbox" data-prop="required" '+(q.required?'checked':'')+'>必答</label>')+'</div>'+
+  '<textarea aria-label="编辑题目" rows="2" maxlength="320" data-prop="title" placeholder="'+(kind==='section'?'分节标题':'输入题目内容')+'">'+e(q.title)+'</textarea>'+
+  '<textarea aria-label="答题提示" data-prop="help" rows="2" maxlength="520" placeholder="补充说明或答题提示（选填）">'+e(q.help)+'</textarea>'+
+  (q.rows?group('rows','矩阵行'):'')+(kind==='ability'?'<div class="qb-ability iq-peak">'+q.options.map((v,j)=>'<label><span>'+(j<2?v:'第 '+(j-1)+' 档')+'</span><input aria-label="能力描述 '+(j+1)+'" maxlength="150" data-list="options" data-at="'+j+'" value="'+e(v)+'"></label>').join('')+sub('最高档须附可运行的学习系统或游戏、独立设计和测试改进证据，由教师核实。')+'</div>':q.options?group('options','选项'):'')+
+  (kind==='multiple'?'<div class="qb-grid">'+limit('min','最少选几项')+prop('max','最多选几项（0 不限）',q.max,'number','min="0"')+'</div>':'')+
+  (kind==='number'?'<div class="qb-grid">'+prop('min','最小值（可留空）',q.min,'number','step="any"')+prop('max','最大值（可留空）',q.max,'number','step="any"')+'</div>':'')+
+  (q.limit?limit('limit','字数上限'):'')+
+  (['scale','rating'].includes(kind)?limit('max','最高分（2 至 10）')+'<div class="qb-grid">'+prop('low','最低分说明')+prop('high','最高分说明')+'</div>':'')+
+  (sources.length&&kind!=='section'?'<details class="qb-when" '+(q.when?'open':'')+'><summary>显示条件 · '+(q.when?'按前题答案':'始终显示')+'</summary>'+
+   list('依据问题',[['','始终显示'],...sources.map(x=>[x.id,'当「'+x.title.slice(0,30)+'」选择…'])],q.when?.id,'data-source')+
+   (source?list('触发选项',Q.optionsOf(source),q.when.equals,'data-trigger'):'')+'</details>':'')+
+  '<div class="qb-actions">'+B('存为常用题','qbBankSave',{},'text')+B('复制','qbDuplicate',{id:q.id},'soft')+B('完成编辑','qbFocus',{id:''},'primary')+'</div></div>'
+}
+function design(v,s){
+ const p=s.plan
+ return header(v,s)+cover(s)+'<div class="qb-line qb-summary"><b>'+count(p)+' 道题 <small id="qb-required"> · '+p.items.filter(x=>x.required).length+' 道必答</small></b>'+
+ '<div class="qb-actions">'+disabled(B('撤销','qbUndo',{},'text'),!s.undo.length)+disabled(B('重做','qbRedo',{},'text'),!s.redo.length)+B('添加题目','qbAddMenu',{},'soft','plus')+'</div></div>'+
+ '<div class="qb-list">'+p.items.map((q,i)=>'<section id="item-'+q.id+'" class="qb-item '+(s.focus===q.id?'qb-active ':'')+(q.type==='section'?'qb-section':'')+'" data-ref="'+q.id+'">'+
+ '<div class="qb-index" draggable="true" title="拖动调整顺序"><i aria-hidden="true">⠿</i>'+pos(p,i)+'</div>'+
+ content(q,p,i,v.formPrefs)+'<div class="qb-moves">'+
+ disabled(tool('上移题目','qbMove','qbUp',{id:q.id,dir:-1}),i===0)+disabled(tool('下移题目','qbMove','qbDown',{id:q.id,dir:1}),i===p.items.length-1)+
+ tool('删除题目','qbDelete','cross',{id:q.id})+'</div></section>').join('')+'</div>'+
+ (!p.items.length?K.blank('添加第一道题','可以从题型库开始，也可选用已有模板。',B('选择题型','qbAddMenu',{},'primary','plus')):'')+
+ '<div class="qb-actions qb-bottom">'+B('末尾添加','qbAddMenu',{end:true},'soft','plus')+B('学生预览','qbPreview',{},'soft','person')+B('保存草稿','qbSave',{},'primary','save2')+'</div>'
+}
+function editBindings(v,s){
+ const zone=$('.qb-designer')
+ if(!zone)return
+ later('qb-draft',event=>{
+  if(!confirmDrop()){event.target.value=s.plan.id;return}
+  const chosen=v.formDrafts.find(x=>x.id===event.target.value)
+  if(chosen)usePlan(chosen)
+ })
+ const editor=$('.qb-editor')
+ const q=selected()
+ zone.oninput=ev=>{
+  const a=ev.target,k=a.dataset
+  if(!k.meta&&!k.prop&&!k.list)return
+  if(s.input!==a){before();s.input=a}
+  const val=a.type==='checkbox'?a.checked:a.type==='number'?(a.value===''?null:Number(a.value)):a.value
+  if(k.meta)s.plan[k.meta]=val
+  if(q&&k.prop)q[k.prop]=val
+  if(q&&k.list){
+   const was=q[k.list][Number(k.at)]
+   if(k.list==='options')for(const item of s.plan.items)if(item.when?.id===q.id&&item.when.equals===was)item.when.equals=val
+   q[k.list][Number(k.at)]=val
+  }
+  if(k.prop==='required')$('#qb-required').textContent=' · '+s.plan.items.filter(i=>i.required).length+' 道必答'
+ }
+ if(editor&&q)editor.onchange=ev=>{
+  const t=ev.target
+  if(t.matches('[data-change-kind]')){
+   if(t.value===q.type)return
+   if(t.value==='ability'&&s.plan.items.some(x=>x.type==='ability')){t.value=q.type;return K.note('每份问卷保留一道 AI 能力自评题。')}
+   if(s.plan.items.some(x=>x.when?.id===q.id)){t.value=q.type;return K.note('请先调整引用这道题的显示条件。')}
+   if((q.options||q.rows)&&!confirm('换题型后将按新题型设置选项，保留题目文字和提示。继续吗？')){t.value=q.type;return}
+   before()
+   const next=Q.field(t.value,q.id,q.title)
+   if(q.options&&next.options&&![t.value,q.type].includes('ability'))next.options=copy(q.options)
+   next.required=q.required&&t.value!=='section';next.help=q.help||next.help
+   if(q.when&&t.value!=='section')next.when=copy(q.when)
+   s.plan.items[scopeId(s,q.id)]=next;paint(q.id)
+  }else if(t.matches('[data-source]')){
+   before()
+   const x=s.plan.items.find(f=>f.id===t.value)
+   if(x)q.when={id:x.id,equals:Q.optionsOf(x)[0]}
+   else delete q.when
+   paint(q.id)
+  }else if(t.matches('[data-trigger]')){before();q.when.equals=t.value}
+ }
+ zone.ondragstart=ev=>{
+  if(!ev.target.matches('.qb-index'))return
+  ev.dataTransfer.setData('text/plain',ev.target.closest('[data-ref]').dataset.ref)
+  ev.dataTransfer.effectAllowed='move'
+ }
+ zone.ondragover=ev=>{const el=ev.target.closest('[data-ref]');if(el){ev.preventDefault();el.classList.add('qb-over')}}
+ zone.ondragleave=ev=>ev.target.closest('[data-ref]')?.classList.remove('qb-over')
+ zone.ondrop=ev=>{
+  const target=ev.target.closest('[data-ref]');if(!target)return
+  ev.preventDefault();target.classList.remove('qb-over')
+  move(ev.dataTransfer.getData('text/plain'),scopeId(s,target.dataset.ref))
+ }
+ const ask=$('#qb-ask')
+ if(ask)ask.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing)H.qbAsk()}
+}
+const templates=[['blank','空白问卷','自由添加题目与分节'],['entry','开课学情调研','课程目标、AI 应用、学习习惯与模式'],['ai','AI 应用能力','学习系统、游戏开发与证据核实'],['habit','学习习惯与模式','学习频率、学习方式与需求'],['feedback','课后反馈','评分、排序与改进意见']]
+async function savePlan(){
+ const s=state(),plan=Q.cleanPlan(s.plan)
+ const r=await K.send('form.save',{id:s.plan.id,rev:s.plan.rev,plan},'','问卷草稿已保存')
+ if(!r)return false
+ const saved=K.view.formDrafts.find(q=>q.id===r.formId)
+ if(!saved){K.note('已保存，请刷新查看。');return false}
+ s.plan=copy(saved);s.touched=false;s.input=null;s.undo=[];s.redo=[]
+ K.setDirty(false);paint()
+ return true
+}
+function prefDialog(p){
+ state().prefs=p
+ const rows=p.order.map((id,i)=>'<div class="qb-setting"><label class="qb-check"><input type="checkbox" data-show="'+id+'" '+(!p.hidden.includes(id)?'checked':'')+'>'+e(Q.types[id])+'</label><div class="qb-actions">'+
+ disabled(tool('上移题型','qbPrefMove','qbUp',{i,dir:-1}),i===0)+disabled(tool('下移题型','qbPrefMove','qbDown',{i,dir:1}),i===p.order.length-1)+'</div></div>').join('')
+ show('管理题型','<div class="qb-settings">'+sub('勾选常用题型，调整右栏排列顺序。隐藏题型不会影响已有问题。')+rows+
+ '<h3>我的常用题</h3>'+(p.bank.map((x,i)=>'<div class="qb-setting"><input aria-label="常用题名称 '+(i+1)+'" maxlength="42" data-name="'+i+'" value="'+e(x.label)+'">'+B('移除','qbForget',{i},'text')+'</div>').join('')||sub('在题目编辑区可将自定义题目和设置存入这里。'))+'</div>'+
+ '<div class="qb-actions qb-stick">'+B('保存设置','qbPrefSave',{},'primary')+'</div>')
+ $('.qb-settings').oninput=ev=>{
+  const t=ev.target
+  if(t.dataset.show)p.hidden=[...document.querySelectorAll('[data-show]:not(:checked)')].map(el=>el.dataset.show)
+  if(t.dataset.name!=null)p.bank[Number(t.dataset.name)].label=t.value
+ }
+}
+const prefsSave=async(p)=>{
+ const r=await K.send('form.prefs',p,'','题型设置已保存')
+ if(r)paint()
+}
+function undo(from,to){
+ const s=state()
+ if(!s[from].length)return
+ buffer(s[to],pack(s));Object.assign(s,s[from].pop())
+ s.input=null;touched();paint(s.focus)
+}
+Object.assign(H,{
+ qbFocus({id}){const s=state();s.focus=id;s.input=null;paint(id)},
+ qbMove({id,dir}){move(id,scopeId(state(),id)+dir)},
+ qbAddMenu({end}){state().end=!!end;show('添加题目',palette(K.view))},
+ qbAdd({type},el){newItem(Q.field(type,uid()),el?.closest('dialog')&&state().end?'':state().focus)},
+ qbUndo(){undo('undo','redo')},qbRedo(){undo('redo','undo')},
+ qbDuplicate({id}){newItem(state().plan.items.find(x=>x.id===id),id)},
+ qbDelete({id}){
+  const s=state(),p=s.plan,i=scopeId(s,id)
+  if(i<0)return
+  if(p.items.some(q=>q.when?.id===id))return K.note('请先移除后续题目对本题设置的显示条件。')
+  if(!confirm('删除「'+(p.items[i].title||'未命名问题').slice(0,48)+'」？保存前可撤销。'))return
+  before();p.items.splice(i,1);if(id===s.focus)s.focus='';paint()
+ },
+ qbOption({field,j,op}){
+  const q=selected(),items=q[field]
+  if(op==='add'&&items.length>=(field==='rows'?18:30))return K.note('已达到数量上限。')
+  if(op==='remove'&&field==='options'&&state().plan.items.some(x=>x.when?.id===q.id&&x.when.equals===items[j]))return K.note('该选项已被后面的题目引用，请先修改显示条件。')
+  before()
+  if(op==='add')items.push('')
+  else if(op==='remove')items.splice(j,1)
+  else items.splice(j+(op==='up'?-1:1),0,...items.splice(j,1))
+  paint()
+  if(op==='add')requestAnimationFrame(()=>$('.qb-active [data-list="'+field+'"][data-at="'+(items.length-1)+'"]')?.focus())
+ },
+ qbNew(){show('新建问卷',templates.map(([kind,name,detail])=>row(name,detail,B('选用','qbCreate',{kind},'soft'))).join('')+sub('课程基础题依据当前课标生成。新建后所有题目均可修改和删除。'))},
+ qbCreate({kind}){if(confirmDrop())usePlan(Q.starter(K.view.draft,kind),true)},
+ qbClone(){const plan=copy(state().plan);plan.id='';plan.rev=0;plan.title=(plan.title.slice(0,71)+' · 副本');usePlan(plan,true)},
+ qbRemove:async()=>{
+  const p=state().plan
+  if(!p.id||!confirm('删除当前草稿？已经发放的版本与答卷仍会保留。'))return
+  if(await K.send('form.remove',{id:p.id,rev:p.rev,confirm:true},'','已删除草稿'))usePlan(K.view.formDrafts.at(-1)||Q.starter(K.view.draft))
+ },
+ qbSave:savePlan,
+ qbPrefs(){prefDialog(copy(K.view.formPrefs))},
+ qbPrefMove({i,dir}){const p=state().prefs;p.order.splice(i+dir,0,...p.order.splice(i,1));const y=$('#modal').scrollTop;prefDialog(p);$('#modal').scrollTop=y},
+ qbForget({i}){const p=state().prefs;p.bank.splice(i,1);prefDialog(p)},
+ qbPrefSave(){return prefsSave(state().prefs)},
+ qbBankSave(){
+  const q=Q.validateField(selected(),[],true)
+  show('存为常用题',form('qbStore',input('label','显示名称',q.title.slice(0,42),'text',42)+sub('保留题型、选项和提示，不复制前题条件与答卷。'),'保存常用题'))
+ },
+ qbStore({label}){const p=copy(K.view.formPrefs);p.bank.push({label,question:copy(selected())});return prefsSave(p)},
+ qbUseBank({i},el){newItem(K.view.formPrefs.bank[i].question,el?.closest('dialog')&&state().end?'':state().focus)},
+ qbSuggest({kind}){
+  const s=state(),plan=Q.starter(K.view.draft,kind)
+  const list=(kind==='entry'?plan.items.slice(1,7):plan.items).filter(q=>q.type!=='ability'||!s.plan.items.some(x=>x.type==='ability'))
+  if(list.length+s.plan.items.length>100)return K.fail('题目过多，请分成两份问卷。')
+  before()
+  s.plan.items.push(...list.map(q=>({...q,id:uid()})));s.focus=s.plan.items.at(-list.length)?.id||''
+  $('#modal').close();paint(s.focus)
+ },
+ qbAsk(){
+  const t=$('#qb-ask')?.value?.trim()||''
+  const kind=/游戏|AI|人工智能/i.test(t)?'ai':/习惯|方式|模式/.test(t)?'habit':/课后|反馈/.test(t)?'feedback':'entry'
+  const draft=Q.starter(K.view.draft,kind),items=kind==='entry'?draft.items.slice(1,7):draft.items
+  show('调研助手 · 本机建议',sub('依据当前课程目标和本机模板生成，确认后追加到问卷末尾。')+
+   items.map(q=>row(q.title,Q.types[q.type])).join('')+B('追加建议题目','qbSuggest',{kind},'primary'))
+ }
+})
+// Publishing always snapshots the saved revision. The server rechecks times and audience.
+function scheduleFields(a,b,mode){
+ return '<div class="qb-times">'+(mode==='new'?select('mode','发放方式',[['now','立即发放'],['later','定时发布']],'now'):'')+
+ (mode==='new'||mode==='scheduled'?'<label data-opening '+(mode==='new'?'hidden':'')+'><span>发布时间</span><input name="opens" type="datetime-local" value="'+localTime(a)+'"></label>':'')+
+ '<label><span>截止时间（选填）</span><input type="datetime-local" name="closes" value="'+localTime(b)+'"></label>'+
+ sub('均按北京时间（UTC+8）。不填截止时间时由教师手动结束。')+'</div>'
+}
+const findCampaign=id=>K.view.campaigns.find(x=>x.id===id)
+const groupName=(v,id)=>v.classes.find(x=>x.id===id)?.name||'历史班级'
+const itemsFor=q=>q.items.filter(f=>f.type!=='section')
+function totals(q,v){
+ let done=0,members=0,checked=0
+ for(const id of q.targets){
+  const team=v.classes.find(c=>c.id===id)?.members||[]
+  const g=q.groups[id]
+  members+=team.length;done+=team.filter(x=>g.answers[x]).length;checked+=team.filter(x=>g.checks[x]).length
+ }
+ return {done,members,checked}
+}
+function batch(q,v){
+ const stateLabel=Q.statuses[q.status],n=totals(q,v)
+ const command=(t,op)=>B(t,'qbManage',{op,id:q.id},'soft')
+ const menu={pending:[['修改时间','times'],['取消排期','cancel']],open:[['修改截止','times'],['暂停回收','pause'],['结束回收','close']],paused:[['恢复回收','resume'],['修改截止','times'],['结束回收','close']],closed:[['重新开放','reopen']],cancelled:[]}
+ return '<article class="qb-batch"><div class="qb-line"><b>'+e(q.title)+'</b>'+tag(stateLabel,tint(q))+'</div>'+
+ sub('发放 V'+q.version+' · '+count(q)+' 道题 · '+q.targets.map(id=>groupName(v,id)).join('、'))+
+ '<div class="qb-line">'+para('发布 '+dated(q.opens)+'　/　'+(q.closes?'截止 '+dated(q.closes):'手动收卷'))+
+ '<b>'+n.done+' / '+n.members+' 份</b></div>'+
+ '<div class="qb-actions">'+B('查看原卷','qbPreview',{id:q.id},'text')+B('另存草稿','qbFromBatch',{id:q.id},'text')+
+ menu[q.status].map(([name,op])=>command(name,op)).join('')+
+ (!['pending','cancelled'].includes(q.status)?B('回收分析','qbReport',{id:q.id},'primary','stats'):'')+'</div></article>'
+}
+function manageView(v,s){
+ const listQ=v.campaigns.filter(q=>(s.filter==='all'||s.filter===q.status)&&(!s.classFilter||q.targets.includes(s.classFilter)))
+ return '<div class="qb-heading"><h1>发放管理</h1><div class="qb-actions">'+
+ list('按状态筛选',[['all','全部状态'],...Object.entries(Q.statuses)],s.filter,'id="qb-status"')+
+ list('按班级筛选',[['','全部教学班'],...v.classes.map(x=>[x.id,x.name])],s.classFilter,'id="qb-class"')+'</div></div>'+
+ sub('以下时间为北京时间。发放后题目和选项保留原版，修改草稿不影响这次调研。')+
+ (listQ.length?listQ.reverse().map(q=>batch(q,v)).join(''):K.blank('没有符合条件的发放记录','先设计问卷，选择教学班和时间，再确认发放。',B('设计问卷','qbTab',{tab:'design'},'primary')))
+}
+Object.assign(H,{
+ qbLaunch:async()=>{
+  const v=K.view,s=state()
+  if(!v.classes.length)return show('请先创建教学班',sub('问卷可以在分班前保存。发放时需要至少一个教学班。')+go('教学班管理','classes'))
+  if(!count(s.plan))return K.note('请先添加至少一道题。')
+  if((s.touched||!s.plan.id||s.plan.goal!==v.draft.goal)&&!(await savePlan()))return
+  const p=s.plan
+  show('发放问卷',row(p.title,count(p)+' 道题 · 草稿 V'+p.rev+(p.allowEdit?' · 允许修改答卷':' · 仅可提交一次'))+
+   form('qbPublish','<div class="qb-publish"><b>接收教学班</b>'+K.view.classes.map((x,i)=>check('target'+i,x.name+' · '+x.term+' · '+x.members.length+' 人',x.id===v.classId)).join('')+
+   sub('仅本班成员可见。发放期间新入班的学生也能填写。')+
+   scheduleFields('','','new')+check('confirm','已核对问卷内容、班级与时间')+'</div>','确认发放',{id:p.id,rev:p.rev,classIds:K.view.classes.map(x=>x.id)}))
+  const m=$('dialog [name=mode]');m.onchange=()=>{
+   const timed=m.value==='later';$('dialog [data-opening]').hidden=!timed;$('dialog [name=opens]').required=timed
+   $('dialog [type=submit]').textContent=timed?'确认定时发布':'确认发放'
+  }
+ },
+ async qbPublish(p){
+  const targets=p.classIds.filter((_,i)=>p['target'+i])
+  if(!targets.length)return K.fail('请至少选一个教学班。')
+  if(!p.confirm)return K.fail('请先核对并勾选确认。')
+  if(p.mode==='later'&&!p.opens)return K.fail('请填写定时发布时间。')
+  const opens=p.mode==='later'?utc(p.opens):''
+  const r=await K.send('form.launch',{id:p.id,rev:p.rev,targets,opens,closes:utc(p.closes),confirm:p.confirm},'',opens?'已安排定时发布':'问卷已发放')
+  if(r){Object.assign(state(),{tab:'manage',campaign:r.campaignId,filter:'all',classFilter:''});paint('',true)}
+ },
+ qbManage({op,id}){
+  const q=findCampaign(id),labels={pause:'暂停回收',resume:'恢复回收',cancel:'取消排期',close:'结束回收',reopen:'重新开放',times:'修改发放时间'}
+  const detail={pause:'暂停后学生暂时不能提交。',resume:'恢复后允许学生继续作答。',cancel:'取消后学生不会收到此版本，草稿仍保留。',close:'立即停止提交，保留已收答卷。',reopen:'保留全部答卷，并按原设置重新接受提交。',times:'时间变更将应用到本次发放的全部教学班。'}
+  show(labels[op],row(q.title,q.targets.map(i=>groupName(K.view,i)).join('、'))+
+   form('qbControl',sub(detail[op])+(['times','reopen'].includes(op)?scheduleFields(q.opens,op==='reopen'?'':q.closes,q.status==='pending'?'scheduled':'edit'):'')+
+   check('confirm','确认这项修改'),'确认'+labels[op],{op,id,rev:q.rev}))
+ },
+ async qbControl({id,rev,op,opens,closes,confirm}){return K.send('form.manage',{id,rev,op,opens:utc(opens),closes:utc(closes),confirm},'','已更新回收设置')},
+ qbFromBatch({id}){
+  if(!confirmDrop())return
+  const q=findCampaign(id)
+  usePlan({id:'',rev:0,title:(q.title.slice(0,72)+' · 副本'),intro:q.intro,items:copy(q.items),allowEdit:q.allowEdit},true)
+ },
+ qbReport({id}){Object.assign(state(),{tab:'report',campaign:id,target:''});paint('',true)}
+})
+function choice(label,field,v,multi=false,small=false){
+ return '<label class="qb-answer-choice'+(small?' qb-tick':'')+'"><input type="'+(multi?'checkbox':'radio')+'" name="ans-'+e(field)+'" value="'+e(label)+'" '+(multi?v?.includes(label)?'checked':'':v===label?'checked':'')+'><span>'+e(label)+'</span></label>'
+}
+const answerNote=(q,mandatory=true)=>q.required&&mandatory?'<i class="qb-star">必答</i>':''
+function fieldInput(q,v){
+ const o=Q.optionsOf(q),sel=(name,options,value,attr)=>list(name,[['','请选择'],...options],value,attr)
+ switch(q.type){
+ case 'multiple':return sub('可多选 · 最少 '+q.min+' 项'+(q.max?'，最多 '+q.max+' 项':''))+o.map(x=>choice(x,q.id,v,true)).join('')
+ case 'yesno':case 'single':return o.map(x=>choice(x,q.id,v)).join('')
+ case 'scale':case 'rating':return '<div class="qb-scale">'+o.map(x=>choice(x,q.id,v,false,true)).join('')+'</div><div class="qb-line"><small>'+e(q.low||'1 分')+'</small><small>'+e(q.high||q.max+' 分')+'</small></div>'
+ case 'dropdown':return sel(q.title,o,v,'data-value')
+ case 'short':case 'date':case 'number':return '<input data-value type="'+(q.type==='short'?'text':q.type)+'" '+(q.type==='number'?'step="any"':'')+' maxlength="'+(q.limit||48)+'" aria-label="'+e(q.title)+'" value="'+e(v)+'">'+(q.type==='number'&&(q.min!=null||q.max!=null)?sub('范围 '+(q.min??'不限')+' 至 '+(q.max??'不限')):'')
+ case 'long':return '<textarea data-value rows="4" maxlength="'+q.limit+'" aria-label="'+e(q.title)+'" placeholder="请填写，最多 '+q.limit+' 字">'+e(v)+'</textarea>'
+ case 'matrix':return '<div class="qb-matrix">'+q.rows.map((x,j)=>fields(x,sel(x,q.options,v?.[j],'data-matrix="'+j+'"'))).join('')+'</div>'
+ case 'rank':return sub('从上到下排列优先次序。调整顺序或确认当前排序。')+
+  '<div data-rank>'+rankUI(q,v)+'</div>'
+ case 'ability':return o.map(x=>choice(x,q.id,v?.level)).join('')+
+  '<details class="qb-proof" '+(v?.piece||v?.level===o.at(-1)?'open':'')+'><summary>学习作品与开发证据</summary>'+
+  fields('作品类型',sel('作品类型',L.artKinds,v?.piece,'data-proof="piece"'))+
+  [['name','作品名称'],['purpose','自主设计与实现'],['demo','运行过程和学习反馈'],['change','测试、修改和复测记录']].map(([k,n])=>fields(n,'<textarea data-proof="'+k+'" rows="2" maxlength="'+(k==='name'?100:700)+'">'+e(v?.[k])+'</textarea>')).join('')+'</details>'
+ default:return ''
+ }
+}
+const rankUI=(q,v)=>(v||q.options).map((x,i)=>'<div class="qb-line"><span>'+(i+1)+'. '+e(x)+'</span><div class="qb-actions">'+disabled(tool('排序上移','qbRank','qbUp',{i,id:q.id,dir:-1}),i===0)+disabled(tool('排序下移','qbRank','qbDown',{i,id:q.id,dir:1}),i===q.options.length-1)+'</div></div>').join('')+B(v?'已确认排序':'确认当前排序','qbRank',{id:q.id},'soft')
+function answerMarkup(q,values){
+ return '<div class="qb-answer"><h2>'+e(q.title)+'</h2>'+para(q.intro)+
+  q.items.map((f,i)=>f.type==='section'?'<div class="qb-divider" data-answer="'+f.id+'"><h3>'+e(f.title)+'</h3>'+sub(f.help)+'</div>':
+  '<section class="qb-answer-unit" data-answer="'+f.id+'" tabindex="-1"><h3>'+pos(q,i)+'　'+e(f.title)+answerNote(f)+'</h3>'+
+  (f.help?sub(f.help):'')+fieldInput(f,values[f.id])+'</section>').join('')+'</div>'
+}
+function watchAnswer(root,q,values,onChange){
+ const refresh=()=>{
+  const shown=new Set()
+  for(const f of q.items){
+   const el=root.querySelector('[data-answer="'+f.id+'"]')
+   if(!el)continue
+   el.hidden=!Q.visible(f,values,shown)
+   if(!el.hidden)shown.add(f.id)
+  }
+ }
+ root.oninput=ev=>{
+  const el=ev.target,node=el.closest('[data-answer]');if(!node)return
+  const id=node.dataset.answer,f=q.items.find(x=>x.id===id)
+  if(f.type==='multiple')values[id]=[...node.querySelectorAll('input:checked')].map(x=>x.value)
+  else if(f.type==='matrix')values[id]=[...node.querySelectorAll('[data-matrix]')].map(x=>x.value)
+  else if(f.type==='ability'){
+   const x=values[id]??={}
+   x[el.dataset.proof||'level']=el.value
+   if(x.level===f.options.at(-1))node.querySelector('details').open=true
+  }else values[id]=el.value
+  refresh();onChange()
+ }
+ root._move=(p,el)=>{
+  const f=q.items.find(x=>x.id===p.id),v=values[p.id]??=[...f.options]
+  if(p.dir)v.splice(p.i+p.dir,0,...v.splice(p.i,1))
+  el.closest('[data-rank]').innerHTML=rankUI(f,v);onChange()
+ }
+ refresh()
+}
+function pendingFor(s,q){
+ if(!s.pending||s.pending.id!==q.id||!s.pending.dirty&&(s.pending.rev!==(q.own?.rev||0)||s.pending.partialRev!==(q.draft?.rev||0))){
+  s.pending={id:q.id,values:copy(q.draft?.values||q.own?.values||{}),rev:q.own?.rev||0,partialRev:q.draft?.rev||0,dirty:false}
+ }
+ return s.pending
+}
+// Keep the selected answer in memory during a pause or deadline transition.
+K.surveyStatusChanged=(old,next)=>{
+ if(K.page!=='inquiry'||!old.forms||!next.forms)return false
+ const current=state(old).pending?.id
+ if(!current)return false
+ const before=old.forms.find(x=>x.id===current),after=next.forms.find(x=>x.id===current)
+ return before?.status!==after?.status||before?.closes!==after?.closes
+}
+K.surveyNotice=(old,next)=>{
+ const latest=next.forms?.findLast(x=>x.status==='open'&&!old.forms?.some(a=>a.id===x.id))
+ if(!latest)return
+ const s=state(next)
+ if(s.notified===latest.id)return
+ s.notified=latest.id
+ K.note('收到新问卷 · '+latest.title+'，请前往「学情调研」')
+}
+function mySurvey(v,s){
+ const forms=[...(v.forms||[])].reverse()
+ const title=K.h('学情调研','结果仅供教师了解学情，不计入成绩。',v.surveys?.length?B('历史问卷','qbTab',{tab:'legacy'},'soft'):'')
+ if(!forms.length)return title+K.blank('暂无已发放问卷','请确认已加入教学班。到达发布时间后，问卷会自动出现在这里。',go('查看课程','course'))
+ const q=forms.find(x=>s.pending?.dirty&&x.id===s.pending.id)||forms.find(x=>x.id===s.student)||forms.find(x=>x.status==='open'&&!x.own)||forms[0]
+ const can=q.status==='open'&&(!q.own||q.allowEdit)
+ const selectBatch=fields('选择问卷',list('选择问卷',forms.map(x=>[x.id,x.title+' · V'+x.version+' · '+(x.status!=='open'?Q.statuses[x.status]:x.draft?'有暂存':x.own?'已提交':'待填写')]),q.id,'id="qb-student"'))
+ const banner=tag(q.status!=='open'?Q.statuses[q.status]:q.own?'已提交':'待填写',tint(q))+
+  (q.own?sub('已提交第 '+q.own.rev+' 版 · '+day(q.own.at)+(q.allowEdit?'，修改后需要再次提交。':'')):'')+
+  (!can&&s.pending?.dirty&&s.pending.id===q.id?sub('回收已暂停或结束，未提交的内容暂留在本窗口。重新开放后可继续作答。'):'')+
+  (q.draft?sub('有暂存的答案，尚未作为正式答卷提交。'):'')+sub(q.closes?'截至 '+dated(q.closes)+'（北京时间）':'由教师手动收卷')
+ return title+'<div class="qb-learner">'+selectBatch+banner+
+ (can?answerMarkup(q,pendingFor(s,q).values)+
+ '<div class="qb-actions qb-student-end">'+B('暂存到账号','qbSubmit',{id:q.id,partial:true},'soft','save2')+B(q.own?'更新作答':'提交答卷','qbSubmit',{id:q.id},'primary','send')+'</div>':
+ q.own?readAnswer(q,q.own.values):sub('当前暂不接受作答。'))+'</div>'
+}
+function preview(q,phone=false){
+ const preview=state().preview
+ show('学生预览','<div class="qb-line"><small>仅预览，填写内容不会提交</small><div class="qb-actions">'+
+ pressed(B('电脑','qbDevice',{phone:false},'soft'),!phone)+pressed(B('手机','qbDevice',{phone:true},'soft'),phone)+'</div></div>'+
+ '<div class="qb-preview '+(phone?'qb-phone':'')+'">'+answerMarkup(q,preview.values)+'</div>'+
+ '<div class="qb-actions qb-stick">'+B('检查填写','qbValidate',{},'soft')+B('完成预览','close',{},'primary')+'</div>')
+ watchAnswer($('dialog .qb-answer'),q,preview.values,()=>{})
+}
+Object.assign(H,{
+ qbDevice({phone}){preview(state().preview.q,phone)},
+ qbValidate(){const {q,values}=state().preview;Q.validateAnswers(q,values);$('#modal [role=alert]')?.remove();K.note('填写检查通过，预览未提交。')},
+ qbPreview({id}={}){
+  const s=state(),q=id?findCampaign(id):Q.cleanPlan(s.plan)
+  if(!count(q))return K.fail('请先添加题目。')
+  s.preview={q,values:{}};preview(q,innerWidth<600)
+ },
+ qbRank(p,el){el.closest('.qb-answer')._move(p,el)},
+ async qbSubmit({id,partial}){
+  const s=state(),q=K.view.forms.find(x=>x.id===id),pending=s.pending
+  if(!q||!pending||pending.id!==id)return K.fail('请重新选择问卷。')
+  let values
+  try{values=Q.validateAnswers(q,pending.values,!!partial)}catch(e){
+   const unit=q.items.find(f=>e.message.includes('「'+f.title.slice(0,26)+'」'))
+   if(unit)document.querySelector('[data-answer="'+unit.id+'"]')?.focus()
+   return K.fail(e.message)
+  }
+  if(!partial&&!confirm(q.allowEdit?'确认提交答卷？截止前可以修改。':'确认提交答卷？本次提交后不能修改。'))return
+  const result=await K.send(partial?'form.partial':'form.answer',{id,values,rev:pending.rev,partialRev:pending.partialRev},'',partial?'已暂存，可换设备继续填写':'答卷已提交')
+  if(result){s.pending=null;s.student=id;K.setDirty(false);paint('',true)}
+ }
+})
+const valueText=(f,v)=>{
+ if(v==null||v==='')return '未作答'
+ if(f.type==='matrix')return v.map((x,i)=>f.rows[i]+' · '+(x||'未填')).join('；')
+ if(f.type==='ability')return [v.level,v.piece,v.name,v.purpose,v.demo,v.change].filter(Boolean).join(' / ')
+ if(Array.isArray(v))return v.join(f.type==='rank'?' › ':'、')
+ return String(v)
+}
+function readAnswer(q,values){
+ const shown=new Set()
+ return '<div class="qb-read">'+q.items.map(f=>{
+  if(!Q.visible(f,values,shown))return ''
+  shown.add(f.id);if(f.type==='section')return '<h3>'+e(f.title)+'</h3>'
+  return '<b>'+e(f.title)+'</b>'+para(valueText(f,values[f.id]))
+ }).join('')+'</div>'
+}
+const choose=(v,s)=>v.campaigns.find(x=>x.id===s.campaign)||v.campaigns.at(-1)
+function statsFor(q,v,s){
+ const cid=q.targets.includes(s.target)?s.target:q.targets.includes(v.classId)?v.classId:q.targets[0]
+ const group=q.groups[cid],people=v.classes.find(h=>h.id===cid)?.members||[]
+ const names=people.filter(x=>group.answers[x]),answers=names.map(x=>group.answers[x].values)
+ return {cid,group,people,names,answers}
+}
+function tally(q,list){
+ const a=list.map(v=>v[q.id]).filter(x=>x!==undefined)
+ if(!a.length)return sub('尚无有效作答')
+ const bar=(label,n,base)=>'<div class="qb-stat"><span>'+e(label)+'</span><progress max="'+base+'" value="'+n+'"></progress><b>'+n+' 人</b></div>'
+ const dist=(options,values)=>options.map(x=>bar(x,values.filter(y=>Array.isArray(y)?y.includes(x):y===x).length,Math.max(1,values.length))).join('')
+ if(q.type==='matrix')return q.rows.map((r,i)=>'<details><summary>'+e(r)+'</summary>'+dist(q.options,a.map(y=>y[i]))+'</details>').join('')
+ if(q.type==='number'){const mean=a.reduce((n,m)=>n+m,0)/a.length;return para('均值 '+mean.toFixed(2)+' · 最小值 '+Math.min(...a)+' · 最大值 '+Math.max(...a))}
+ if(q.type==='rank')return sub('排在第一位的人数')+dist(q.options,a.map(y=>y[0]))
+ if(q.type==='ability')return sub('学生自评，需教师核实')+dist(q.options,a.map(y=>y.level))
+ if(Q.optionsOf(q).length)return (q.type==='multiple'?sub('本题可多选，各项人数相互独立。'):'')+dist(Q.optionsOf(q),a)
+ return '<details><summary>查看 '+a.length+' 条文字或日期</summary>'+a.map(x=>para(x)).join('')+'</details>'
+}
+function reportView(v,s){
+ const q=choose(v,s)
+ if(!q)return K.blank('还没有发放记录','发放后可以查看各班答卷、分题统计和核实情况。',B('设计问卷','qbTab',{tab:'design'},'primary'))
+ const {cid,group,people,names,answers}=statsFor(q,v,s)
+ const checks=names.filter(user=>group.checks[user])
+ const ai=q.items.find(f=>f.type==='ability')
+ const top=checks.filter(user=>group.checks[user].level==='5').length
+ const summary=ai?sub('AI 自评与核实分开记录。教师确认达到自主开发档的学生有 '+top+' 人。'):''
+ const counters=[['应答人数',people.length],['已提交',names.length],['未提交',people.length-names.length],['已核对',checks.length]]
+ const fmt=(q,i)=>'<article class="qb-batch"><h3>'+(i+1)+'　'+e(q.title)+'</h3>'+sub(Q.types[q.type]+' · '+answers.filter(v=>v[q.id]!==undefined).length+' 份有效作答')+tally(q,answers)+'</article>'
+ return '<div class="qb-heading"><h1>回收分析</h1>'+disabled(B('导出答卷 CSV','qbExport',{},'soft'),!names.length)+'</div>'+
+  '<div class="qb-grid">'+fields('发放版本',list('发放版本',[...v.campaigns].reverse().map(x=>[x.id,x.title+' · V'+x.version+' · '+Q.statuses[x.status]]),q.id,'id="qb-batch"'))+
+  fields('查看教学班',list('查看教学班',q.targets.map(id=>[id,groupName(v,id)]),cid,'id="qb-target"'))+'</div>'+
+  '<div class="iq-sums">'+counters.map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>'+summary+
+  '<section class="qb-batch"><h2>答卷记录</h2>'+
+  (people.map(user=>{const a=group.answers[user],review=group.checks[user];return row(who(user),a?'第 '+a.rev+' 版 · '+day(a.at)+(review?' · 已核对':' · 待核对'):'尚未提交',a?B('查看答卷','qbInspect',{id:q.id,cid,user},'soft'):'')}).join('')||sub('当前班级还没有学生。'))+'</section>'+
+  (answers.length?'<h2>分题统计</h2>'+itemsFor(q).map(fmt).join(''):sub('学生暂存的答案只对本人可见。'))
+}
+Object.assign(H,{
+ qbInspect({id,cid,user}){
+  const q=findCampaign(id),g=q.groups[cid],a=g.answers[user],r=g.checks[user]||{},ai=q.items.find(f=>f.type==='ability')
+  const prior=g.history.filter(a=>a.user===user)
+  show(who(user)+' · 答卷 V'+a.rev,sub('仅教师可见 · '+day(a.at))+readAnswer(q,a.values)+
+   (prior.length?'<details><summary>历史提交与核实记录（'+prior.length+'）</summary>'+prior.map(x=>(x.prior?readAnswer(q,x.prior.values):'')+sub(x.check?.why||'未核实')).join('')+'</details>':'')+
+   form('form.check',(ai?select('level','教师核实结果',[['待核实','暂不核定'],...ai.options.slice(2).map((x,i)=>[String(i+1),x])],r.level)+
+   check('run','已核对独立设计和实现',r.run)+check('explain','已核对可运行的学习任务和反馈',r.explain)+check('iterate','已核对测试改进过程',r.iterate):'')+
+   area('why','核实依据与教学建议',r.why||'',520,true)+sub('学生修改并提交后会转回待核对。'),'保存核实记录',{id,classId:cid,user,rev:a.rev,notice:'教师核实记录已保存'}))
+ },
+ qbExport(){
+  const v=K.view,s=state(),q=choose(v,s),{cid,names,group}=statsFor(q,v,s),questions=itemsFor(q)
+  if(!names.length||!confirm('将导出本班已提交答卷、姓名和教师核实记录，仅供教师使用。确认下载？'))return
+  const data=[['班级','学生','问卷版本','提交时间（北京时间）','答卷版本',...questions.map(x=>x.title),'核实结果','核实依据'],
+   ...names.map(n=>{const a=group.answers[n],r=group.checks[n]
+   return [groupName(v,cid),who(n),q.version,dated(a.at),a.rev,...questions.map(f=>valueText(f,a.values[f.id])),r?.level||'',r?.why||'']})]
+  const cell=x=>{let s=String(x??'');if(/^\s*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+  const url=URL.createObjectURL(new Blob(['\ufeff'+data.map(line=>line.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+  const a=document.createElement('a');a.href=url;a.download='学情调研-'+q.id+'-'+cid+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
+ }
+})
+H.qbTab=({tab})=>{
+ const s=state()
+ if(s.tab===tab)return
+ if(tab==='legacy'&&!confirmDrop())return
+ if(tab==='legacy'){s.touched=false;s.pending=null;s.plan=null}
+ s.tab=tab;$('#modal').close();paint('',true)
+}
+function navigation(v,s){
+ const defs=[['design','问卷设计','kbSurvey'],['manage','发放管理','send'],['report','回收分析','stats']]
+ if(v.surveys?.length)defs.push(['legacy','历史问卷','time'])
+ return '<nav class="kb-tabs qb-tabs" aria-label="学情调研">'+defs.map(([tab,t,i])=>pressed(B(t,'qbTab',{tab},'',i),tab===s.tab)).join('')+'</nav>'
+}
+function inquiry(v){
+ const s=state(v)
+ if(s.tab==='legacy'&&v.surveys?.length){
+  const old=original(v),back=B('返回新版问卷','qbTab',{tab:'design'},'soft')
+  if(typeof old==='string')return back+old
+  return {...old,tabs:back+old.tabs}
+ }
+ if(v.user!=='teacher')return mySurvey(v,s)
+ if(K.inquiryPart){
+  const ix={base:0,ai:s.plan.items.findIndex(q=>q.type==='ability'),habits:s.plan.items.findIndex(q=>q.type==='matrix'),modes:s.plan.items.findIndex(q=>q.type==='multiple')}
+  const f=s.plan.items[ix[K.inquiryPart]]
+  if(f){s.focus=f.id;s.scrollTo=f.id}
+  K.inquiryPart=''
+ }
+ const designer=s.tab==='design',tabs=navigation(v,s)
+ const actions=designer?B('学生预览','qbPreview',{},'soft','person')+B('保存草稿','qbSave',{},'soft','save2')+B('发放问卷','qbLaunch',{},'primary','send'):B('设计问卷','qbTab',{tab:'design'},'primary','edit')
+ const center='<div class="qb-page '+(designer?'qb-designer':'')+'">'+(designer?design(v,s):s.tab==='report'?reportView(v,s):manageView(v,s))+'</div>'
+ const assist=designer?'<div class="kb-assist qb-assist"><div class="kb-chat"><label>'+ic('ai')+'<input id="qb-ask" maxlength="160" aria-label="问卷设计助手" placeholder="根据课标补题，或输入 AI 能力、学习习惯、课后反馈"></label><div>'+tool('添加题目','qbAddMenu','plus')+'<small>本机模板 · 确认后添加</small>'+B('生成建议','qbAsk',{},'soft','ai')+'</div></div></div>':''
+ if(!K.desktop.enabled(v.user))return tabs+'<div class="qb-actions qb-mobile">'+actions+'</div>'+center+assist
+ const panel=designer?panels(['题型库','问卷目录'])+side(palette(v))+side(tree(s))+footer(B('选用模板','qbNew',{},'soft')+B('发放设置','qbLaunch',{},'primary')):''
+ return {tabs,center,tools:actions,panelTitle:'问卷题型与目录',panel,assist,status:'　·　独立于课次发布，结果不计入成绩'}
+}
+K.pages.inquiry=inquiry
+K.enhance.inquiry=()=>{
+ const v=K.view,s=state(v)
+ if(s.tab==='legacy')return legacyMount?.()
+ if(v.user==='teacher'){
+  if(s.tab==='design')editBindings(v,s)
+  if(s.scrollTo){const id=s.scrollTo;s.scrollTo='';requestAnimationFrame(()=>document.getElementById('item-'+id)?.scrollIntoView({block:'start'}))}
+  for(const [id,field] of [['qb-status','filter'],['qb-class','classFilter'],['qb-batch','campaign'],['qb-target','target']])later(id,ev=>{
+   s[field]=ev.target.value;if(field==='campaign')s.target='';paint()
+  })
+ }else{
+  later('qb-student',ev=>{
+   if(!confirmDrop()){ev.target.value=s.pending.id;return}
+   s.pending=null;s.student=ev.target.value;paint('',true)
+  })
+  const answer=$('main .qb-answer'),t=s.pending
+  if(answer&&t){
+   const q=v.forms.find(a=>a.id===t.id)
+   watchAnswer(answer,q,t.values,()=>{t.dirty=true;K.setDirty(true)})
+  }
+ }
+}
+})(globalThis.Kickoff,globalThis.MixSurvey,globalThis.CourseLibrary)
 
 </script>
 <script>

@@ -24,7 +24,7 @@ function launch(v){
  card('教学工具',
  row('课程图谱','编制十张图谱，核对课标依据',go('打开','graph'),'atlasNet')+
  row('课程知识库','按图谱查找资料和资源网站',go('打开','knowledge'),'library')+
- row('学情调研',v.surveys?.some(q=>!q.closed)?'本班问卷正在回收':'核对学习起点与 AI 应用能力',go('打开','inquiry'),'kbSurvey')+
+ row('学情调研',(v.campaigns?.some(q=>q.status==='open'&&q.targets.includes(v.classId))||v.surveys?.some(q=>!q.closed))?'本班问卷正在回收':'设计问卷、安排发放与查看班级学情',go('打开','inquiry'),'kbSurvey')+
  row('收件箱',v.resources.filter(q=>q.status==='inbox').length+' 份资料等你整理',go('打开','resource'),'box')+
  row('录音与拍页','按时间对齐幻灯片与录音',go('采集','capture'),'camera')+
  row('多端演练','切换身份或打开独立窗口',btn('选择','switch',{},'soft'),'screen')+

@@ -23,7 +23,7 @@ K.learnerHome=v=>{
  const a=tile('course','课程学习',ver?.name||v.catalog.find(c=>c.id===v.course).name,(ver?.lesson||'还没有发布内容')+' · '+steps+' / 4 项',steps,4,v.room?.active?'live':'course',v.room?.active?'进入课堂':'查看课程','library')
  const b=tile('personal','个人自学',last?.title||'我的学习计划',all?done+' / '+all+' 个步骤已完成'+(entry?' · 停在 '+clock(entry.position):''):'按自己的节奏设计学习内容',done,all,'learn',all?'继续学习':'新建计划','play')
  return h('我的学习','你好，'+who(v.user)+'。两种学习进度分别保存。',go('查看档案','profile','soft','stats'))+
- (v.member?'<div class="actions learn-links">'+go('学情调研'+(v.surveys?.some(q=>!q.closed&&!q.own)?' · 待填写':''),'inquiry','soft','kbSurvey')+go('资源网站图谱','webmap','soft','kbGlobe')+'</div>':'')+
+ (v.member?'<div class="actions learn-links">'+go('学情调研'+((v.forms?.some(q=>q.status==='open'&&!q.own)||v.surveys?.some(q=>!q.closed&&!q.own))?' · 待填写':''),'inquiry','soft','kbSurvey')+go('资源网站图谱','webmap','soft','kbGlobe')+'</div>':'')+
  due+(f?row(f.revise?'老师建议修改作品':'已收到教师反馈',f.note,go('查看作品','work'),'note'):'')+
  (q.pin==='course'?grid(a,b):grid(b,a))+
  card('今天的学习',row('小组协作',v.room?.groups.find(g=>g.members?.includes(v.user))?.name||'参与分工与共同提交',go('进入','group'),'group')+

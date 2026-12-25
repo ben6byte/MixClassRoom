@@ -6,7 +6,7 @@ const path=require('node:path')
 const M=require('./model.js')
 require('./workflow.js')
 const dir='/examples/kickoff/',art='/docs/ui/lesson-043/src/art.js'
-const assets=new Set(['index.html','ui.css','atlas.css','library.css','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','app.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','teacher.js','standards.js','standard-files.js','classroom.js','devices.js','student.js','capture.js','resources.js','editing.js','critique.js','workbench.js','prelesson.js','blocking.js','review.js','operations.js','model.js','workflow.js'])
+const assets=new Set(['index.html','ui.css','atlas.css','library.css','forms.css','questionnaire.js','forms-ui.js','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','app.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','teacher.js','standards.js','standard-files.js','classroom.js','devices.js','student.js','capture.js','resources.js','editing.js','critique.js','workbench.js','prelesson.js','blocking.js','review.js','operations.js','model.js','workflow.js'])
 const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.pdf':'application/pdf'}
 const existing=new Set(['/prototype/index.html','/examples/student/index.html','/docs/ui/lesson-043/index.html','/docs/ui/lesson-043/review-043.pdf'])
 const root=path.resolve(__dirname,'../..')
@@ -72,7 +72,7 @@ function server(){
     if(stored.body!==body)return reply(409,{error:'此操作编号已用于不同内容，请刷新'})
     return reply(200,stored.response)
    }
-   if(context.revision!==state.revision)return reply(409,{error:'同一示例已有新版本，请刷新并比较改动'})
+   if(context.revision!==state.revision&&!(context.runId===runId&&M.answerMerge(action,context,state.revision)))return reply(409,{error:'同一示例已有新版本，请刷新并比较改动'})
    M.ok(data&&typeof data==='object'&&!Array.isArray(data),'请检查输入格式')
    const next=M.update(state,user,action,data,context)
    const response={revision:next.state.revision,result:next.result}
