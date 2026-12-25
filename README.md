@@ -3,6 +3,10 @@
 
 ## 弥帧上课 · 团队入口
 
+**[打开师生联测站](https://mixclassroom-pilot-8v26.activeball131072.chatgpt.site)**　·　[问卷与入班说明](examples/kickoff/members/pilot/)　·　[本机试用与开发入口](examples/kickoff/)
+
+教师、学生用各自的专属邀请码登录。手机与电脑共用网址，无需 GitHub 或 ChatGPT 账号。请只使用虚构资料，勿将邀请码写入仓库或反馈。
+
 以《微电影编导》的双人对话为例，在同一个任务里对照教师备课、学生跟课、实践、反馈和自主学习。仓库收录可运行的本地演示、界面评审稿与开发协作规则。
 
 **弥帧上课-功能界面演示 · 待评审**　[14 分钟路线与拟解说](docs/product/demo-v2/) · [78 张界面图册](docs/product/demo-v2/gallery.html) · [弥帧上课-功能界面演示（PDF）](docs/product/demo-v2/弥帧上课-功能界面演示.pdf) · [离线交互页](docs/product/demo-v2/index.html)。从老师导入一段自摄片，到学生把一份修正过的错例贡献给下一班。
