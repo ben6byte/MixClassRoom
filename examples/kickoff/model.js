@@ -5,6 +5,7 @@ const V=typeof module==='object'&&module.exports?require('./vocational.js'):glob
 const A=typeof module==='object'&&module.exports?require('./atlas.js'):global.CourseAtlas
 const L=typeof module==='object'&&module.exports?require('./library-core.js'):global.CourseLibrary
 const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
+const B=typeof module==='object'&&module.exports?require('./blueprint.js'):global.CourseDesign
 const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
 const students=['li','lin','guest']
 const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
@@ -31,7 +32,7 @@ function makeCourse(id,name,demo=false){
  return {id,pre:{},publicName:name,publicMajor:'AI微短剧创作',draft:seedDraft(name,demo),classes:demo?[{id:'k1',name:'2401 班',term:'秋季',hours:64,members:['li','lin'],requests:[]}]:[],
   sources:[],shelves:['个人知识库'],plans:[],planId:id+'-base',releases:[],rooms:[],history:[],resources:[],reviews:[],gradeLog:[]}
 }
-function person(){return {study:{},notes:[],self:[],pin:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
+function person(){return {study:{},notes:[],self:[],pin:'',lastLane:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
 function init({vocational=false,explore=false}={}){
  const c=makeCourse('c1','微电影编导',true)
  // Only the fictional starter course has these sample school fields. Never
@@ -197,12 +198,16 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),...B.faculty(c,k),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
  const {study={},...profile}=s.personal[user]
  const personal={...profile,...(study[studyKey(c,k,r)]||study[studyKey(c,k,null)]||{})}
+ // Earlier versions set "course" automatically on every new profile.
+ // Preserve an explicit personal pin and let the old default follow activity.
+ if(!profile.pinChosen&&profile.pin==='course')personal.pin=''
+ personal.lastLane=profile.lastLane||(profile.lastSelf?'personal':'course')
  personal.portfolio=[]
  for(const course of s.courses)for(const session of course.rooms){
   const w=session.work[user]
@@ -222,11 +227,11 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
 const lessonFields=['lesson','lessonModule','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
 function lessonCopy(d){return {lessonModule:'',...Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}}
 function archiveDraft(c,at,action){
- c.history.push({at,action,body:copy(c.draft)})
+ c.history.push({at,action,planId:c.planId||c.id+'-base',body:copy(c.draft)})
  if(c.history.length>24)c.history=c.history.slice(-24)
 }
 const extensions=[]
-const api={defaultTarget,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
+const api={defaultTarget,lessonCopy,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
 // Responses have narrower concurrency guards than whole-class edits. The
 // survey handler checks the live timetable, membership, immutable batch,
 // previous submission and personal draft versions on every attempted write.
@@ -312,6 +317,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   const row=restored
   ok(+data.offset>=0&&Number.isInteger(+data.offset)&&row?.body&&row.at===data.at,'历史已变化，请重新核对')
   c.draft=normalizeDraft(copy(row.body))
+  if(c.unitOrigins&&row.planId!==c.planId)delete c.unitOrigins[c.planId]
   break}
  case 'class':{
   teacher();const name=need(data.name,45),term=need(data.term,45)
@@ -411,6 +417,18 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   const ctx={s,c,k,r,v,d,result,at,uid,user,action,data,teacher,student,enrolled,live,mine}
   ok(extensions.some(fn=>fn(ctx)),'暂不支持此操作')
  }}
+ if(students.includes(user)){
+  const profile=s.personal[user]
+  if(['self','selfProgress','selfRestore','completeStep'].includes(action)){
+   profile.lastLane='personal'
+   if(data.id)profile.lastSelf=data.id
+  }
+  if(['progress','observe','hint','preSave','preSubmit','preHint','notes','ask','groupWrite','groupSubmit','oral','verify','submit'].includes(action)){
+   profile.lastLane='course'
+   const study=(profile.study??={})[studyKey(c,k,r)]??={}
+   study.lastActivity=action
+  }
+ }
  saveEdition(c,beforeStandard,at,action,data.basisIds)
  if(action==='standard'&&data.graphRef){
   const ref=data.graphRef
@@ -441,6 +459,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
 }
 L.install(api)
 Q.install(api)
+B.install(api)
 api.update=update
 global.MixModel=api
 if(typeof module==='object')module.exports=api

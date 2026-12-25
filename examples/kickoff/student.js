@@ -14,18 +14,33 @@ K.learnerHome=v=>{
  const q=v.personal,w=v.work,s=q.self,ver=v.version
  const last=s.find(a=>a.id===q.lastSelf)||s.at(-1),entry=last?.entries?.[last.last]
  const steps=[!!w?.observation,!!w?.oral,!!w?.verification,!!w?.versions.length].filter(Boolean).length
- const done=s.reduce((n,a)=>n+a.done.length,0),all=s.reduce((n,a)=>n+a.steps.length,0)
+ const done=last?.done.length||0,all=last?.steps.length||0
+ const first=q.pin||q.lastLane||'course',active=v.room?.active
+ const training=q.lastActivity==='progress'
+ const path={verify:'verify',submit:'work',groupWrite:'group',groupSubmit:'group',ask:'help',progress:'learn',preSave:'course',preSubmit:'course',preHint:'course'}
+ const resume=path[q.lastActivity]||(v.room?'live':'course')
+ const courseLink=active?'live':training?'learn':v.member?resume:'course'
+ const courseText=active?'进入课堂':training?'继续练习':({live:'回看课堂',work:'查看作业',verify:'查看验证',group:'进入协作',help:'继续答疑'})[courseLink]||'查看课程'
+ const courseTip=training&&!active?'书店对话练习 · 停在 '+clock(q.progress)+' / 1:32':(ver?.lesson||'还没有发布内容')+(v.room?' · '+steps+' / 4 项':'')
  const f=w?.versions.at(-1)?.feedback
  const due=(v.assigned||[]).filter(a=>a.due&&!a.submitted).map(a=>row(a.lesson,'作业提醒 · '+a.due+' 前',go('查看课程','course'),'time')).join('')
- function tile(id,name,title,tip,count,max,target,action,icon){
-  return card(name,'<i class="tile big">'+ic(icon)+'</i><h2>'+esc(title)+'</h2>'+sub(tip)+progress(count,max)+go(action,target,'primary','arrow'),q.pin===id?tag('已置顶','green'):btn('置顶','pin',{value:id},'text'),'learning')
+ function tile(id,name,title,tip,count,max,link,icon){
+  const pinned=q.pin===id,hot=first===id
+  const keep=btn(pinned?'取消置顶':'置顶','pin',{value:pinned?'':id},'text').replace('<button ','<button aria-pressed="'+pinned+'" aria-label="'+name+' · '+(pinned?'取消置顶':'置顶')+'" ')
+  const flag=pinned?tag('已置顶','green'):hot&&(q.lastActivity||q.lastSelf)?tag('最近学习'):''
+  return card(name,'<i class="tile big">'+ic(icon)+'</i><h2>'+esc(title)+'</h2>'+sub(tip)+progress(count,max)+'<div class="learn-actions">'+link+'</div>',
+   '<div class="learn-pin">'+flag+keep+'</div>','learning'+(hot?' learn-current':''))
  }
- const a=tile('course','课程学习',ver?.name||v.catalog.find(c=>c.id===v.course).name,(ver?.lesson||'还没有发布内容')+' · '+steps+' / 4 项',steps,4,v.room?.active?'live':'course',v.room?.active?'进入课堂':'查看课程','library')
- const b=tile('personal','个人自学',last?.title||'我的学习计划',all?done+' / '+all+' 个步骤已完成'+(entry?' · 停在 '+clock(entry.position):''):'按自己的节奏设计学习内容',done,all,'learn',all?'继续学习':'新建计划','play')
- return h('我的学习','你好，'+who(v.user)+'。两种学习进度分别保存。',go('查看档案','profile','soft','stats'))+
+ const playing=training&&!active
+ const a=tile('course','课程学习',ver?.name||v.catalog.find(c=>c.id===v.course).name,courseTip,playing?q.progress:steps,playing?92:4,go(courseText,courseLink,'primary','arrow'),'library')
+ const index=last?.last||0
+ const available=last?.steps[index]
+ const step=available?btn('继续第 '+(index+1)+' 步','selfStudy',{id:last.id,index},'primary','play')+go('全部计划','learn','text'):btn('新建计划','selfEditor',{},'primary','plus')
+ const b=tile('personal','个人自学',last?.title||'我的学习计划',all?done+' / '+all+' 步已完成'+(entry?' · 停在 '+clock(entry.position):'')+' · '+(available||''):'按自己的节奏设计学习内容',done,all,step,'play')
+ return h('我的学习','你好，'+who(v.user)+'。'+(q.pin?'已按你的置顶顺序显示。':'最近学习优先。')+'跟课和自学分别记录进度。',go('查看档案','profile','soft','stats'))+
  (v.member?'<div class="actions learn-links">'+go('学情调研'+((v.forms?.some(q=>q.status==='open'&&!q.own)||v.surveys?.some(q=>!q.closed&&!q.own))?' · 待填写':''),'inquiry','soft','kbSurvey')+go('资源网站图谱','webmap','soft','kbGlobe')+'</div>':'')+
  due+(f?row(f.revise?'老师建议修改作品':'已收到教师反馈',f.note,go('查看作品','work'),'note'):'')+
- (q.pin==='course'?grid(a,b):grid(b,a))+
+ (first==='course'?grid(a,b):grid(b,a))+
  card('今天的学习',row('小组协作',v.room?.groups.find(g=>g.members?.includes(v.user))?.name||'参与分工与共同提交',go('进入','group'),'group')+
  row('独立验证',w?.assessment?.status||(w?.verification?'等待教师评价':'自己作答，不提供提示'),go('查看','verify'),'shield')+
  row('个人知识库',q.notes.length+' 份笔记 · '+v.myPosts.length+' 次投稿',go('打开','library'),'box')+

@@ -25,6 +25,7 @@ function launch(v){
  row('课程图谱','编制十张图谱，核对课标依据',go('打开','graph'),'atlasNet')+
  row('课程知识库','按图谱查找资料和资源网站',go('打开','knowledge'),'library')+
  row('学情调研',(v.campaigns?.some(q=>q.status==='open'&&q.targets.includes(v.classId))||v.surveys?.some(q=>!q.closed))?'本班问卷正在回收':'设计问卷、安排发放与查看班级学情',go('打开','inquiry'),'kbSurvey')+
+ row('课程设计','依据课标和学情编写整体设计、授课计划与单元设计',go('打开','design'),'layers')+
  row('收件箱',v.resources.filter(q=>q.status==='inbox').length+' 份资料等你整理',go('打开','resource'),'box')+
  row('录音与拍页','按时间对齐幻灯片与录音',go('采集','capture'),'camera')+
  row('多端演练','切换身份或打开独立窗口',btn('选择','switch',{},'soft'),'screen')+
@@ -52,7 +53,7 @@ function courseModule(d){
  if(missing)return choice+'<small class="warn">原模块已从标准移除，请重新选择或改为暂不指定。</small>'
  return list.length?choice:choice+sub('在课程标准中添加模块后可直接选用。')
 }
-const draftForm=d=>form('draft',
+const draftForm=d=>(K.designPrep?.(K.view)||'')+form('draft',
  '<div class="cp-lesson-fields">'+input('lesson','课次名称',d.lesson)+courseModule(d)+'</div>'+K.standardFields.goalForm('课程目标 · 同步课程标准',d.goal,false,true)+
  area('prompt','观察问题',d.prompt,1600,false,2)+area('task','实践任务 · 开放活动后可见',d.task,1600,false)+
  area('answer','参考答案 · 教师主动开放',d.answer,1600,false,2)+area('memo','教师私密备注',d.memo,1600,false,2)+

@@ -33,7 +33,7 @@ function pack(files){
  const chunks=[],directory=[]
  let offset=0
  for(const [name,text] of Object.entries(files)){
-  const path=enc.encode(name),content=enc.encode(text)
+  const path=enc.encode(name),content=text instanceof Uint8Array?text:enc.encode(text)
   const meta=[[2,20],[2,0x800],[2,0],[2,0],[2,33],[4,checksum(content)],[4,content.length],[4,content.length],[2,path.length],[2,0]]
   const header=fields([4,0x04034b50],...meta)
   chunks.push(header,path,content)
@@ -147,7 +147,7 @@ function make(source,format){
   '# '+md(q.course)+'\n\n'+md(q.version)+'\n\n'+q.rows.map((r,i)=>'## '+(i+1)+'. '+md(r.label)+'\n\n'+md(r.body)).join('\n\n')+'\n'
  return new Blob([content],{type:types[format]})
 }
-const api={read,make,html:q=>markup({...q,rows:q.rows.map(r=>({...r,body:printable(r)}))})}
+const api={read,make,pack,baseFiles,xml,escape,word,sheet,office,html:q=>markup({...q,rows:q.rows.map(r=>({...r,body:printable(r)}))})}
 if(typeof module==='object'&&module.exports)module.exports=api
 else global.StandardFiles=api
 })(globalThis)

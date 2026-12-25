@@ -263,7 +263,7 @@ M.extend(ctx=>{
   row.feedback=fb;c.gradeLog.push({id:row.id,user:p.user,room:r.id,...fb});break}
  case 'savePrivate':{const q=me();q.notes.push({id:uid('n'),at,title:need(p.title,90),text:need(p.text,2400),version:1});break}
  case 'newVersion':{const q=me();const row=get(q.notes,p.id);row.version++;row.text=need(p.text,2400);row.at=at;break}
- case 'pin':me().pin=one(p.value,['course','personal']);break
+ case 'pin':me().pin=one(p.value,['','course','personal']);me().pinChosen=true;break
  case 'progress':{
   const profile=me();profile.study??={};const q=profile.study[M.studyKey(c,k,r)]??={};q.progress=number(p.progress,0,92);q.mode=one(p.mode,['原声','文字','合成朗读']);q.savedPractice=clean(p.text,900);break}
  case 'self':{
