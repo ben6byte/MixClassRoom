@@ -1,6 +1,6 @@
 # 弥帧上课 · 教学工作台
 
-**[下载单文件试用版](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/codex/8-kickoff/examples/kickoff/MixClassRoom.html)**　·　[成员试用步骤和反馈模板](members/README.md)　·　[完整项目 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/codex/8-kickoff.zip)　·　[开发任务 #8](https://github.com/ben6byte/MixClassRoom/issues/8)　·　[本轮检查 #9](https://github.com/ben6byte/MixClassRoom/pull/9)
+**[下载单文件试用版](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/main/examples/kickoff/MixClassRoom.html)**　·　[成员试用步骤和反馈模板](members/README.md)　·　[完整项目 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/main.zip)　·　[开发任务 #8](https://github.com/ben6byte/MixClassRoom/issues/8)　·　[本轮检查 #9](https://github.com/ben6byte/MixClassRoom/pull/9)
 
 ## 在线联测
 
@@ -88,7 +88,7 @@ GitHub 只展示源码和说明。启动预览后从 [一体化工作台](http:/
 在电脑终端运行，使用 Git、Python 3.9+ 和 Node.js 24。使用有权访问本仓库的个人账号。
 
 ```sh
-git clone --branch codex/8-kickoff --single-branch https://github.com/ben6byte/MixClassRoom.git MixClassRoom-v1
+git clone --branch main --single-branch https://github.com/ben6byte/MixClassRoom.git MixClassRoom-v1
 cd MixClassRoom-v1
 node --test examples/kickoff/*.test.cjs examples/kickoff/members/*.test.mjs
 python3 tools/preview.py

@@ -1,6 +1,6 @@
 # 弥帧上课 · 成员试用
 
-**[下载 MixClassRoom.html](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/codex/8-kickoff/examples/kickoff/MixClassRoom.html)**　·　[文件页](../MixClassRoom.html)　·　[返回启动页](../README.md)
+**[下载 MixClassRoom.html](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/main/examples/kickoff/MixClassRoom.html)**　·　[文件页](../MixClassRoom.html)　·　[返回启动页](../README.md)
 
 ## 受邀师生异地联测
 
@@ -40,7 +40,7 @@
 
 ### 启动本机分角色服务
 
-1. 登录有权限的 GitHub 账号，[下载当前分支](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/codex/8-kickoff.zip)，完整解压。也可以使用已经切到 `codex/8-kickoff` 的仓库。
+1. 登录有权限的 GitHub 账号，[下载主分支](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/main.zip)，完整解压。也可以使用已经切到 `main` 的仓库。
 2. 在包含 `examples` 目录的仓库根目录打开终端，使用 Node.js 24 运行下方命令。无需安装 npm 包。保留终端窗口。
 3. 在同一台电脑上先开教师和学生两个窗口，分别放在屏幕左右。可以选用两个不同浏览器。启动时若提示端口冲突，在命令最后加上空格和 `0`，改用终端打印的地址。
 
