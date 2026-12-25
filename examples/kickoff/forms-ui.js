@@ -556,7 +556,7 @@ function reportView(v,s){
  const summary=ai?sub('AI 自评与核实分开记录。教师确认达到自主开发档的学生有 '+top+' 人。'):''
  const counters=[['应答人数',people.length],['已提交',names.length],['未提交',people.length-names.length],['已核对',checks.length]]
  const fmt=(q,i)=>'<article class="qb-batch"><h3>'+(i+1)+'　'+e(q.title)+'</h3>'+sub(Q.types[q.type]+' · '+answers.filter(v=>v[q.id]!==undefined).length+' 份有效作答')+tally(q,answers)+'</article>'
- return '<div class="qb-heading"><h1>回收分析</h1>'+disabled(B('导出答卷 CSV','qbExport',{},'soft'),!names.length)+'</div>'+
+ return '<div class="qb-heading"><h1>回收分析</h1><div class="qb-actions">'+disabled(B('导出答卷 CSV','qbExport',{},'soft'),!names.length)+(cid&&['open','closed','paused'].includes(q.status)?B('用于课程设计','bpFromSurvey',{cid,id:q.id},'primary','layers'):'')+'</div></div>'+
   '<div class="qb-grid">'+fields('发放版本',list('发放版本',[...v.campaigns].reverse().map(x=>[x.id,x.title+' · V'+x.version+' · '+Q.statuses[x.status]]),q.id,'id="qb-batch"'))+
   fields('查看教学班',list('查看教学班',q.targets.map(id=>[id,groupName(v,id)]),cid,'id="qb-target"'))+'</div>'+
   '<div class="iq-sums">'+counters.map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>'+summary+

@@ -66,7 +66,7 @@ function prepare(user,page){
  if(last!==page){selected=central=0;last=page;focus=false}
  skin()
 }
-const names={home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
+const names={home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',design:'课程设计',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
 const panels=(labels)=>'<div class="dc-tabs">'+labels.map((l,i)=>named(l,'dcPanel',{i})).join('')+tool('关闭右栏','dcSide','cross')+'</div>'
 const tab=(title,i)=>named(title,'dcSection',{i},'dc-tab')
 const tabbar=labels=>'<div class="dc-tabs dc-sections">'+labels.map(tab).join('')+'<span class="dc-state"></span></div>'
@@ -90,14 +90,14 @@ function rail(v,page,icons){
  const branches=K.courseUI.links(page)
  return '<nav class="dc-rail" aria-label="教师工作区">'+
  '<button class="dc-pick" title="我的课程" aria-label="我的课程" data-a="dcCourse" data-p="{}">'+ic('library')+'<span>'+esc(d.major)+'<small>'+esc(d.type)+'</small></span>'+ic('down')+'</button>'+
- '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+(['structure','prep','graph','knowledge','inquiry'].includes(page)?'':tool('新建课程','newCourse','plus')))+
+ '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':tool('新建课程','newCourse','plus')))+
  named(d.name,'dcCourse',{},'dc-open','file')+'<div class="dc-branch">'+branches+'</div></div></div>'+
  '<div class="dc-bottom">'+named('外观 · '+appearance(),'dcTheme',{},'dc-nav','color')+
  named(who(K.user),'switch',{},'dc-nav dc-user','person')+'</div></nav>'
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
- const prep=page==='prep',course=['newCourse','course','classes','structure','prep','graph','knowledge','inquiry'].includes(page)
+ const prep=page==='prep',course=['newCourse','course','classes','structure','prep','graph','knowledge','inquiry','design'].includes(page)
  const called=page==='course'?'课程基本信息':names[page]||icons[page][0]
  const title='<div class="dc-brand">'+logo+'<b>弥帧上课<small>MIX CLASSROOM</small></b></div>'
  const actions=content.tools??(prep?
@@ -108,7 +108,7 @@ function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  named('外观 · '+appearance(),'dcTheme',{},'dc-plain dc-sm','color')+
  named('布局','dcLayout',{},'dc-plain dc-sm','panel')+named('专注模式','dcFocus',{},'dc-plain dc-sm','zoom')+
  actions+(panel?tool('收起右栏','dcSide','rpanel'):'')+'</div></div>'
- const controls=(['inquiry','knowledge'].includes(page)?classes:course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
+ const controls=(['inquiry','knowledge','design'].includes(page)?classes:course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
  const status=K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
  const bar='<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(content.status|| (panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料'))+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
  return top+'<div class="dc-body">'+rail(v,page,icons)+grip('dc-left','左栏')+
@@ -240,7 +240,7 @@ Object.assign(handlers,{
  dcCourse(){
   const v=K.view
   show('我的课程',v.catalog.map(c=>row(c.name,c.classes.length+' 个教学班',c.id===v.course?tag('当前课程','green'):btn('打开课程','dcChoose',{id:c.id},'soft'),'file')).join('')+
-   (['structure','prep','knowledge','inquiry'].includes(K.page)?'':btn('新建课程','newCourse',{},'primary','plus')))
+   (['structure','prep','knowledge','inquiry','design'].includes(K.page)?'':btn('新建课程','newCourse',{},'primary','plus')))
  },
  dcChoose({id}){
   const sel=$('.dc-location select');if(!sel)return handlers.cpOpen({id,page:'structure'})

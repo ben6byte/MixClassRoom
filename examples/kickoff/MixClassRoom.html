@@ -1654,6 +1654,170 @@ dialog:has(.qb-preview){width:min(850px,95vw)}
  .qb-page .iq-sums>div{background:var(--paper);display:flex;align-items:center;justify-content:space-between;min-width:0}
 }
 
+</style><style>
+/* Course design stays inside the resizable teaching workspace. */
+body:not(.studio).page-design{
+ --rule:var(--line);--edge:#c6d4e5;--hi:#edf3ff;--field:#fff;--on:#e7f0ff;--signal:#165ec6;
+ --accent:#1966cf;--positive:#007658;--section:#f5f8fc;--sec:#415775;--hover:#084ba9
+}
+.page-design [hidden]{display:none!important}
+.page-design,.bp-origin{--bp-color:var(--signal,var(--accent));--bp-line:var(--rule,var(--line))}
+.bp-page{max-width:1030px;margin:auto;min-width:0;container:design / inline-size;line-height:1.6}
+.bp-page :is(p,h1,h2,h3,label),.bp-index,.bp-checks,.bp-tabs,.bp-assist,.bp-page .bp-actions{min-width:0}
+.bp-page :is(button,input,select,textarea),.bp-checks button,.bp-index button,.bp-touch button{margin:0}
+.bp-page :is(button,input,select,textarea){border-radius:8px}
+.bp-page :is(textarea,input,select){width:100%;line-height:1.6;font-size:14px}
+.bp-page textarea{resize:vertical;display:block;min-height:64px}
+.bp-page label{display:flex;align-items:stretch;flex-direction:column;gap:6px;min-width:0;margin:12px 0}
+.bp-page label>span{font-weight:550;color:var(--sec);font-size:13px}
+.bp-page h2,.bp-index h2,.bp-checks h2,.bp-page h1{margin:0;letter-spacing:0}
+.bp-page h1{font-size:clamp(21px,3.5cqi,26px);line-height:1.4}
+.bp-page p,.bp-page .sub,.bp-index .sub,.bp-dialog p{line-height:1.65}
+.bp-page :is(small,.sub),.bp-scope small,.bp-meta,.bp-assist small{color:var(--muted);font-size:13px}
+.bp-line,.bp-title,.bp-heading,.bp-scope,.bp-meta,.bp-actions,.bp-stats,.bp-unit-heading,.bp-steps,.bp-evidence strong,.bp-section h2,.learn-pin{
+ display:flex;align-items:center;gap:9px;min-width:0
+}
+.bp-meta,.bp-line,.bp-heading,.bp-actions,.bp-steps{flex-wrap:wrap}
+.bp-line,.bp-heading,.bp-title,.bp-unit-heading{justify-content:space-between}
+.bp-title{gap:15px;margin-bottom:18px}
+.bp-title>div:first-child,.bp-scope{min-width:0}
+.bp-title .bp-meta{margin-top:5px;gap:6px 11px}
+.bp-meta i{height:12px;width:1px;background:var(--edge)}
+.bp-scope{flex-direction:column;align-items:flex-end;gap:4px;max-width:50%;flex-shrink:0}
+.bp-scope select{min-width:116px;max-width:220px;font-size:14px;font-weight:550;padding:5px 7px}
+.bp-scope small{color:var(--positive);font-size:12.5px;white-space:nowrap}
+.bp-pending,#bp-status.bp-pending,#bp-clock.bp-pending{color:var(--signal)}
+.bp-page .bp-heading{margin:18px 0 12px}
+.bp-actions{gap:6px}
+.bp-page .bp-actions:empty{display:none}
+.bp-alert,.bp-dialog,.bp-evidence,.bp-stats,.bp-brief,.bp-origin{border:1px solid var(--bp-line);border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--section,var(--bg))}
+.bp-alert{background:var(--on);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bp-alert p{flex:1;min-width:140px}
+.bp-evidence{padding:13px 16px;margin:0 0 4px}
+.bp-evidence .bp-line+.bp-line{margin-top:6px;gap:3px}
+.bp-evidence .bp-line p{margin:0;font-size:13px;color:var(--sec)}
+.bp-evidence strong .ic,.bp-section h2 em,.bp-evidence p b{color:var(--signal)}
+.bp-evidence .bp-line select{width:auto;max-width:72%;font-size:13px;padding:4px 8px;min-height:32px;background:var(--paper)}
+.bp-section{padding:22px 0 18px;scroll-margin-block:8px}
+.bp-section+.bp-section,.bp-page details,.bp-check+.bp-check{border-top:1px solid var(--bp-line)}
+.bp-section h2 em{font:600 14px/1.4 ui-monospace,monospace;letter-spacing:1px}
+.bp-section label{margin:12px 0 0}
+.bp-section:not(#bp-aim) label>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.bp-section textarea{line-height:1.8;min-height:88px}
+.bp-target{padding:13px 16px;border-left:3px solid var(--accent);background:var(--section);margin:15px 0 10px;line-height:1.85}
+.bp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:14px 0;margin-bottom:20px}
+.bp-stats>div{padding:0 clamp(10px,2.5cqi,30px);display:flex;flex-direction:column;gap:4px}
+.bp-stats>div+div{border-left:1px solid var(--bp-line)}
+.bp-stats strong{font-size:clamp(17px,2.75cqi,23px);font-variant-numeric:tabular-nums}
+.bp-pair,.bp-hours,.bp-stage-id{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.bp-hours{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bp-stage-id{grid-template-columns:minmax(0,2fr) minmax(120px,1fr)}
+.bp-pair label,.bp-hours label,.bp-stage-id label{margin:6px 0}
+.bp-grid{border:1px solid var(--bp-line);border-radius:10px;overflow:hidden}
+.bp-scroll{position:relative;max-height:clamp(196px,31vh,410px);overflow-y:auto;scrollbar-width:thin}
+.bp-grid>div:first-child,.bp-page .bp-scroll button{
+ width:100%;display:grid;grid-template-columns:40px 64px minmax(0,1fr) repeat(3,48px);text-align:left;gap:8px;align-items:center;padding:10px 12px;font-size:13px;color:var(--sec)
+}
+.bp-grid>div:first-child{background:var(--section);font-weight:550;padding-block:8px}
+.bp-page .bp-scroll button{border:0;border-top:1px solid var(--bp-line);border-radius:0;background:var(--paper);font-weight:450;line-height:1.5}
+.bp-page .bp-scroll :is(b,small){display:block;min-width:0}
+.bp-page .bp-scroll b{font-weight:550;color:var(--ink);font-size:14px}
+.bp-page .bp-scroll b small{margin-top:2px;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-grid>div:first-child span:nth-last-child(-n+3),.bp-page .bp-scroll button span:nth-last-child(-n+3){text-align:center}
+.bp-page .bp-scroll button[aria-pressed=true],.bp-page .bp-steps button[aria-pressed=true],.bp-index button[aria-pressed=true]{background:var(--on);color:var(--signal)}
+.bp-page .bp-scroll button[aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}
+.bp-page .bp-scroll button:hover,.bp-page .bp-steps button:hover,.bp-index button:hover{background:var(--hi)}
+#bp-details{padding-top:1px;margin-top:12px;scroll-margin-top:12px}
+.bp-unit-heading{gap:10px}
+.bp-unit-heading>label{margin:0;flex:1;min-width:0}
+.bp-unit-heading>label span{display:none}
+.bp-brief{margin:14px 0 18px}
+.bp-brief p{margin:3px 0}
+.bp-brief .sub{font-size:13px}
+#bp-clock{font-size:14px;color:var(--positive);font-weight:550;font-variant-numeric:tabular-nums}
+.bp-steps{align-items:stretch;gap:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+.bp-page .bp-steps button{border:1px solid var(--edge);border-radius:9px;background:var(--paper);padding:9px;align-items:flex-start;justify-content:flex-start;flex-direction:column;gap:4px;min-height:86px;text-align:left}
+.bp-page .bp-steps button[aria-pressed=true]{border-color:var(--accent)}
+.bp-steps small{font:550 12px/1.4 ui-monospace,monospace}
+.bp-steps b{font-weight:600;font-size:14px}
+.bp-steps span{font-size:12px;color:var(--muted);margin-top:auto}
+.bp-page .bp-steps button.bp-insert{border-style:dashed;justify-content:center;align-items:center;color:var(--signal)}
+.bp-page .bp-steps button.bp-insert span{margin-top:4px;color:inherit}
+#bp-stage{margin:16px 0 23px;padding:10px 16px 6px;border:1px solid var(--bp-line);border-radius:12px;background:var(--section);scroll-margin-top:12px}
+#bp-stage .bp-heading{margin:0}
+#bp-stage h2{font-size:15px}
+.bp-page details{margin:0;background:transparent;border-radius:0;padding:0}
+.bp-page details>summary{font-size:15px;padding:15px 0}
+.bp-page details+.bp-line{margin-top:16px}
+.bp-index h2,.bp-checks h2{font-size:16px}
+.bp-index .bp-heading,.bp-checks .bp-heading{margin:1px 0 14px}
+.bp-index .sub{margin:0 0 10px}
+.bp-index button,.studio .bp-index button{display:flex;white-space:normal;width:100%;text-align:left;justify-content:flex-start;padding:10px 11px;font-size:14px;line-height:1.65;border:0;background:transparent;margin:2px 0;min-height:41px}
+.bp-index button[aria-pressed=true],.studio .bp-index button[aria-pressed=true]{color:var(--signal);background:var(--on)}
+.bp-check{padding:6px 0 10px}
+.bp-origin{padding:11px 15px;margin-bottom:16px}
+.bp-origin summary{color:var(--bp-color);font-weight:550;cursor:pointer}
+.learn-current{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.learn-pin{gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.learn-pin button{font-size:13px;margin:0;padding-inline:6px}
+@container design (max-width:575px){
+ .bp-grid>div:first-child,.bp-page .bp-scroll button{grid-template-columns:34px 53px minmax(0,1fr) 42px;gap:4px;padding-inline:8px}
+ .bp-grid>div:first-child span:nth-last-child(-n+2),.bp-scroll button span:nth-last-child(-n+2){display:none}
+ .bp-page .bp-grid button span:nth-child(4),.bp-grid>div:first-child span:nth-child(4){text-align:center}
+ .bp-page .bp-pair{grid-template-columns:1fr}
+ .bp-page .bp-hours,.bp-page .bp-stats{grid-template-columns:1fr 1fr;row-gap:12px}
+ .bp-stats>div:nth-child(3){border-left:none}
+ .bp-title{gap:8px}
+ .bp-scope{max-width:44%}
+ .bp-scope select{width:100%;max-width:100%;min-width:0;font-size:13px}
+ .bp-page .bp-section{padding:17px 0 14px}
+ .bp-page .bp-meta{gap:3px 6px;font-size:12px}
+ .bp-page .bp-line select{max-width:100%}
+ .bp-page .bp-evidence{padding:12px}
+ .bp-page .bp-steps{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+ .bp-page .bp-steps button{gap:3px;min-height:74px;padding:7px}
+ .bp-steps button b{font-size:13px}
+ #bp-stage{padding:9px 11px 4px}
+ .bp-stage-id{grid-template-columns:minmax(0,1fr) 102px}
+ .bp-page button{padding-inline:7px;font-size:13px}
+}
+@container editor (max-width:535px){
+ .bp-tabs{gap:12px;padding-inline:12px;overflow-x:auto}
+ .bp-tabs button .ic{display:none}
+ .bp-assist{padding:8px}
+ .bp-assist .kb-chat small{font-size:12px}
+}
+@container editor (max-width:392px){
+ .bp-tabs button,.studio .bp-tabs button{font-size:13px}
+ .bp-assist .kb-chat small{display:none}
+}
+.page-design:not(.studio) .bp-page{padding:15px 14px;border-radius:14px;background:var(--paper);border:1px solid var(--line);margin-bottom:12px}
+.page-design:not(.studio) .bp-touch{margin:0 0 12px}
+.page-design:not(.studio) .bp-touch .bp-actions{gap:8px}
+.page-design:not(.studio) .bp-touch .bp-actions button{flex:1;font-size:14px;padding:8px 5px}
+.page-design:not(.studio) .bp-assist{position:sticky;z-index:3;bottom:calc(63px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #2337560e}
+.page-design:not(.studio) .bp-assist .kb-chat>div:first-of-type>:first-child span{display:none}
+.page-design:not(.studio) .bp-assist .kb-chat :is(button,label,input){margin:0}
+.page-design:not(.studio) .bp-assist .kb-chat .dc-icon span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.page-design:not(.studio) .bp-page .dc-icon span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.page-design:not(.studio) .bp-page .dc-icon{padding:7px;min-width:36px}
+@media(min-width:781px){.page-design:not(.studio) .bp-assist{bottom:8px}}
+@media(max-width:430px){
+ .page-design:not(.studio) .bp-tabs{gap:12px;justify-content:space-between;min-height:40px;margin:0 0 12px}
+ .page-design:not(.studio) .bp-tabs button{font-size:13px;padding-inline:0}
+ .page-design:not(.studio) .bp-touch .bp-actions button{font-size:13px;gap:3px}
+ .page-design:not(.studio) .bp-page .bp-heading h2{font-size:16px}
+ .page-design:not(.studio) .bp-page .bp-actions{gap:4px}
+ .page-design:not(.studio) .bp-page .bp-touch{gap:8px}
+}
+.learning .learn-actions{grid-column:1/-1;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.learning .learn-actions button{margin:0;min-width:max-content}
+.learning progress{appearance:none;overflow:hidden;border:none;background:var(--line);border-radius:8px;height:8px}
+.learning progress::-webkit-progress-bar{background:var(--line)}
+.learning progress::-webkit-progress-value{background:var(--accent);border-radius:8px}
+.learning progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
+.learning .sub{overflow-wrap:anywhere}
+
 </style><link rel="icon" href="data:,">
 </head><body>
 <a class="skip" href="#main" onclick="event.preventDefault();document.querySelector('main')?.focus()">跳到内容</a>
@@ -2724,6 +2888,460 @@ global.MixSurvey=api
 
 </script>
 <script>
+// Teacher-owned curriculum design. Derivations are identical in the file,
+// the shared trial and the invitation server. Never put designs in a release.
+'use strict'
+;(function(global){
+const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
+const copy=x=>structuredClone(x)
+const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+const clip=(text,n)=>String(text||'').trim().slice(0,n)
+const asInt=(x,min,max,msg)=>{
+ const v=Number(x)
+ check((typeof x==='number'||typeof x==='string'&&x.trim()!=='')&&Number.isSafeInteger(v)&&v>=min&&v<=max,msg)
+ return v
+}
+const text=(v,n,msg='请核对输入内容')=>{
+ check(typeof v==='string'&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v)&&v.length<=n,msg+'，最多 '+n+' 字')
+ return v.trim()
+}
+const record=v=>v&&typeof v==='object'&&!Array.isArray(v)
+const classScopes=(v)=>[{id:'general',name:'课程通用'},...(v.klass?[{id:v.klass.id,name:v.klass.name}]:[])]
+const assignmentTypes=['观察比较','目标说明','诊断提问','示范讲解','小组实践','独立练习','成果展示','互评修订','迁移验证','复盘总结','其他活动']
+const modes=['递进练习','贯穿式任务','混合练习']
+const outline=[['overview','课程概况'],['position','课程作用'],['students','学生分析'],['aim','课程目标'],['content','课程内容'],['project','学习任务与情境'],['assessment','学业评价'],['method','教学方法'],['timing','进程与学时']]
+const fieldLimits={topic:72,project:120,task:400,outcome:240,focus:240,difficulty:240,civic:220,homework:300,chapter:160,variant:80}
+const unitLimits={question:420,goal:640,task:640,rubric:640,board:520,materials:640,support:520,stretch:520,reflection:640,video:900,storyboard:900,online:640,practice:620,progression:520,feedback:520,adjustment:440,transfer:440,professional:440}
+const stepsLimits={title:23,teacher:340,student:340,why:240}
+const rowsOf=d=>d.standard?.find(x=>Array.isArray(x.modules))?.modules||[]
+function reportList(v,scope){
+ if(scope==='general'||!v.klass||scope!==v.klass.id)return []
+ return (v.campaigns||[]).filter(q=>q.targets.includes(scope)&&['open','closed','paused'].includes(q.status)).slice().reverse()
+}
+// Use counts over current members only. No comments, respondent IDs, written
+// answers, private drafts, evidence or review notes are part of the result.
+function aggregate(q,k){
+ if(!q||!k)return null
+ const g=q.groups[k.id]
+ check(g&&q.targets.includes(k.id),'这份问卷没有向当前班级发放。')
+ const ids=k.members.filter(id=>g.answers[id])
+ const rows=ids.map(id=>g.answers[id])
+ const reviews=ids.map(id=>g.checks[id]?.rev===g.answers[id].rev?g.checks[id]:null).filter(Boolean)
+ const items=[],numbers=[],levels=[]
+ let activeAI=0,numSelf=0,available=0
+ for(const f of q.items){
+  if(f.type==='section')continue
+  const vals=rows.map(a=>a.values[f.id]).filter(v=>v!=null&&v!=='')
+  if(!vals.length)continue
+  available++
+  if(f.type==='ability'&&!numSelf){
+   numSelf=vals.length
+   for(const label of f.options){levels.push(label);numbers.push(vals.filter(x=>x.level===label).length)}
+   activeAI=reviews.filter(x=>x.level==='5').length
+   continue
+  }
+  if(!['single','multiple','rank','dropdown','yesno','matrix','rating','scale'].includes(f.type))continue
+  const choices=Q.optionsOf(f)
+  if(!Array.isArray(choices)||!choices.length)continue
+  const indices=f.type==='matrix'?f.rows.map((_,i)=>i):[0]
+  for(const i of indices){
+   const count=choices.map(label=>[label,vals.filter(v=>f.type==='multiple'?v.includes(label):f.type==='rank'?v[0]===label:f.type==='matrix'?v[i]===label:v===label).length]).filter(x=>x[1])
+   count.sort((a,b)=>b[1]-a[1])
+   if(!count.length)continue
+   const title=f.type==='matrix'?f.rows[i]:f.title
+   items.push({title:clip(title,55),kind:f.type,n:f.type==='matrix'?vals.filter(x=>x[i]).length:vals.length,top:count.slice(0,3).map(x=>[clip(x[0],46),x[1]])})
+  }
+ }
+ const latest=rows.concat(reviews).map(a=>a.at).sort().at(-1)||''
+ const detail=items.sort((a,b)=>Number(a.kind==='matrix')-Number(b.kind==='matrix')).slice(0,14)
+ return {id:q.id,title:q.title,version:q.version,revision:q.rev,total:k.members.length,submitted:rows.length,reviewed:reviews.length,available,latest,
+  numbers,levels,numSelf,activeAI,items:detail}
+}
+function findings(stats){
+ if(!stats)return []
+ const result=[stats.submitted+' / '+stats.total+' 人已提交，教师已核对 '+stats.reviewed+' 份。']
+ if(!stats.submitted)return result.concat('还没有已交答卷。可用课前任务观察起点，未提交者不作能力判断。')
+ if(stats.numSelf)result.push('AI 能力自评共 '+stats.numSelf+' 份，'+stats.numbers.map((n,i)=>n?stats.levels[i]+' '+n+' 人':'').filter(Boolean).join('、')+'。教师已核实能自主开发学习系统或学习游戏的有 '+stats.activeAI+' 人。')
+ for(const x of stats.items){
+  result.push(x.title+(x.kind==='rank'?'（首选）':x.kind==='multiple'?'（多选）':'')+' · '+x.top.map(([label,n])=>label+' '+n+'/'+x.n+' 人').join('，'))
+ }
+ if(!stats.items.length&&!stats.numSelf)result.push('暂没有可汇总的选择类作答。请在回收分析中核对开放题，再填写教学判断。')
+ return result
+}
+function advice(stats){
+ const tips=[]
+ if(!stats||!stats.submitted)return ['先做一次独立尝试，再按作品证据调整讲解与练习。']
+ const preference=stats.items.find(x=>/希望|尝试|最想/.test(x.title)&&!/不回答|不确定|其他/.test(x.top[0][0]))
+ if(preference)tips.push('可先试用「'+preference.top[0][0]+'」，再让学生独立完成同类任务，比较两次成果。')
+ if(stats.numSelf&&stats.numbers[1]+stats.numbers[2]>0)tips.push('安排一次 AI 工具操作示范，提供分步任务卡，要求学生核验结果并保留修改依据。')
+ if(stats.activeAI>0)tips.push('提供选做挑战，让学生制作小型学习工具并记录同伴试用反馈。')
+ if(stats.submitted<stats.total)tips.push('尚有 '+(stats.total-stats.submitted)+' 人未提交。保留课前补测机会，暂不据此分层。')
+ return tips.length?tips:['从高频选项挑一个问题做现场验证，结合独立操作再确定练习难度。']
+}
+// Suggestions are opt-in. Never assign a learner to a level from a survey.
+function guidance(src,row){
+ const a=src.survey
+ if(!a?.submitted)return []
+ const tips=[],topic=clip(row.topic,72)||'本次任务'
+ const add=(key,label,reason,body)=>tips.push({key,label,reason,body})
+ const low=(a.numbers[1]||0)+(a.numbers[2]||0)
+ if(low)add('support','基础支持','有 '+low+' 份自评为尚未尝试或提问与使用。','用「'+topic+'」做一次分步示范。先写判断，再让 AI 给一条建议，逐项核对来源和适用条件。保留不用 AI 的完成路径。')
+ const habit=a.items.find(x=>x.kind==='matrix'&&/复盘|查证|重做|学习计划/.test(x.title)&&['暂时没有','1–2 天'].includes(x.top[0]?.[0]))
+ if(habit)add('feedback','反馈方式','「'+habit.title+'」的高频选项为「'+habit.top[0][0]+'」。','在「'+topic+'」中设置两次短暂停顿。第一次记录证据来源，第二次对照反馈独立修订。下课前交一份修改说明。')
+ const choices=a.items.find(x=>/希望|最想|学习方式/.test(x.title)&&['single','multiple','rank','dropdown'].includes(x.kind))
+ const mode=choices?.top.find(([label])=>!/不回答|不确定|其他|无偏好/.test(label))
+ if(mode)add('practice','练习设计','「'+choices.title+'」中有 '+mode[1]+' 份选择「'+mode[0]+'」。','以「'+mode[0]+'」进行一轮「'+topic+'」的短练习。随后更换条件，由每人独立提交成果并说明一次判断。')
+ if(a.activeAI)add('stretch','拓展挑战','有 '+a.activeAI+' 人的学习系统或学习游戏作品已经教师核实。','选做任务　围绕「'+topic+'」制作一个带即时反馈的小练习，邀请同伴试用，记录一次误判和修订依据。')
+ const partial=a.submitted<a.total
+ add('adjustment','课堂调整',partial?'仍有 '+(a.total-a.submitted)+' 人未交，不能据此推断起点。':'已交 '+a.submitted+' 份，仍需结合课堂表现核实。','先让每人独立完成「'+topic+'」的一小步。依据现场证据决定是否补充示范，允许学生自行选择支持或挑战任务。')
+ return tips
+}
+function source(v,scope='general',batch=''){
+ check(v.user==='teacher'&&v.draft,'课程设计仅供任课教师使用。')
+ check(classScopes(v).some(x=>x.id===scope),'请在对应教学班下打开设计。')
+ const k=scope==='general'?null:v.klass
+ const ed=k?.standardEdition||v.standards.at(-1)
+ const d={...v.draft,standard:ed.rows}
+ const pick=reportList(v,scope).find(x=>x.id===batch)
+ check(!batch||pick,'问卷不可用，请切换到对应的教学班或更换依据。')
+ const survey=aggregate(pick,k),hours=Number(k?.hours||d.hours),rate=Number(k?.perWeek||4)
+ const weeks=Math.max(1,Math.min(80,Math.ceil(Number(k?.weeks||hours/rate))))
+ const target=ed.rows.find(x=>x.objective)?.body||''
+ const modules=rowsOf(d)
+ const title=k?k.name+(k.term?' · '+k.term:''):'课程通用'
+ const basis={course:v.course,scope,name:d.name,major:d.major,type:d.type,title,edition:ed.n,hours,weeks,perWeek:k?.perWeek||null,
+  theory:d.info?.lecture||'',practice:d.info?.practice||'',batch:batch||'',survey}
+ return {basis,d,modules,target,goal:target,edition:ed.n,hours,title,weeks,survey,scope,linked:!!k,scopeName:k?.name||title}
+}
+function sameBasis(a,b){return !!a&&JSON.stringify(a)===JSON.stringify(b)}
+function intro(src){
+ const report=src.survey
+ if(!report)return src.linked?'结合课前任务、课堂观察与作品判断学习起点。可选一份本班已发问卷作为补充依据。':'先让学生独立完成一次短任务，结合已有作品判断起点。按班使用时补充该班的调研结果。'
+ return ('《'+report.title+'》第 '+report.version+' 次发放\n'+findings(report).slice(0,6).join('\n')+'\n教学建议\n'+advice(report).join('\n')).slice(0,2200)
+}
+function fromSection(src,pattern){return clip(src.d.standard.find(t=>pattern.test(t.label))?.body,1600)}
+function proposedOutline(src){
+ const d=src.d,film=d.scenario==='book'||/微电影|短剧|影视|拍摄|分镜/.test(d.name)
+ const list=src.modules.map((m,i)=>(i+1)+'．'+m.title+(m.hours?' · '+m.hours+' 学时':'')+(m.task?'　'+m.task:'')).join('\n')
+ const first=src.modules[0],last=src.modules.at(-1)
+ return {
+  overview:clip([d.name,d.major,d.type,d.info?.nature,d.info?.category].filter(Boolean).join('　·　')+'\n'+(d.info?.intro||'以典型工作任务为主线，每个阶段保留可核对的成果与修改记录。'),2200),
+  position:fromSection(src,/性质|定位/)||'衔接'+(d.info?.previous||'已有专业基础')+'，在真实任务中运用所学方法，为'+(d.info?.next||'后续项目实践')+'积累作品证据。',
+  students:intro(src),
+  aim:film?'在限定场地和时长内完成一段叙事清楚的短片，能用镜头证据解释创作选择，并根据反馈独立返修。':'围绕「'+clip(first?.task||d.name,130)+'」独立完成工作任务，按标准检查成果并说明改进依据。',
+  content:clip(list||'围绕课程目标设置项目，将任务分解为可观察、可反馈的阶段成果。',2200),
+  project:film?'以校园生活为背景，围绕一处人物冲突制作 60–90 秒微短剧。小组交付成片，每人提交分工记录和一次独立修改。':'从岗位情境出发，完成「'+clip(last?.evidence||d.name+'项目成果',140)+'」，报告关键决策、实施依据与个人贡献。',
+  assessment:fromSection(src,/评价|考核/)||'以作品和操作为证据，逐次反馈。区分个人贡献和小组成果，保留初稿、返修稿与核对记录。',
+  method:'课前提出问题，课中依次导入、明确目标、前测、参与式学习、后测和总结。先示范，再结对互评，最后换一个情境独立完成。',
+  timing:'按项目进程组织学习，先完成可检查的阶段成果，再根据反馈修订。周次、学时与课外任务共用下方授课计划。'
+ }
+}
+
+// Align each week to a task within its project. A reference module can span
+// several weeks. No course, school, or term is assumed to have 16 weeks.
+function proRata(total,count,i){
+ return Math.round(total*(i+1)/count)-Math.round(total*i/count)
+}
+const normHours=x=>Math.max(1,Math.round(Number(x)||1))
+// The starter class has a complete example project. Use it only for
+// unchanged vocational film modules. A teacher's own task always wins.
+const filmStages=[
+ ['选题策划与剧本开发','分析受众，提炼冲突，编写分场剧本',[
+  ['为校园短剧选题','比较两条校园故事梗概，选定一类观众，把一件小事写成一句可拍的故事。','受众卡与一句话故事','具体的观众需求','不依赖背景介绍，也能看清谁想做什么','隐去原型身份，获得讲述许可'],
+  ['用行动推动冲突','把人物愿望、阻碍和选择写成三段行动。交换阅读，删去一处只靠台词解释的冲突。','三段式情节卡与同伴反馈','人物行动的因果关系','让两种合理诉求发生冲突，避免人物脸谱化','尊重不同立场，用事实呈现分歧'],
+  ['完成分场剧本','按场景、时间和人物拆分剧本。分组围读计时，将故事调整为 60–90 秒。','分场剧本与围读计时表','场次转换与叙事节奏','在限定时长内保留动机、转折和结果','如实标明改编和协作来源']
+ ]],
+ ['分镜设计与场面调度','拆解剧本，安排机位和人物调度',[
+  ['拆分镜头与选择景别','为同一场对话画出六格分镜，分别标清视点、动作起止和预计时长。','带时长的六格分镜','景别与叙事信息','让每次切换都增加有效信息','用镜头尊重人物立场'],
+  ['设计双人对话的机位','在平面图上标出人物、视线、轴线和三个机位。分别画出两组正反打，比较方向。','机位图和正反打分镜','轴线两侧的空间关系','用画面证据判断人物是否仍在相互注视','轮换表达和倾听角色，准确记录同伴意见'],
+  ['排演走位与越轴处理','用手机试拍人物换位的两套方案，分别用全景交代和运动镜头重建方向。','两版走位样片与越轴说明','运动中的轴线变化','交代换位的过程，维持观众对空间的理解','事先征得出镜同意，尊重同伴提出的拍摄边界'],
+  ['分镜预演与拍摄安排','用静帧和临时对白预演全片。按场地、光线和演员时间编排拍摄顺序，标记必拍镜头。','动态分镜与拍摄清单','叙事顺序与拍摄顺序','在拍摄顺序调整后保持动作和道具衔接','共同确认分工与交接条件']
+ ]],
+ ['镜头制作与素材管理','实拍或用 AI 制作镜头，核验素材',[
+  ['建立角色和场景参照','对照分镜采集人物、服装、道具与场地参照。标明来源和可用范围，记录关键特征。','角色参照页与场景连续性表','跨镜头一致的视觉特征','区分不能变化的特征与可调整的画面细节','未经同意不上传他人肖像或未公开素材'],
+  ['拍摄主镜头与环境声','按清单实拍一个完整动作，记录曝光、收音与动作接点。独立收集一段环境声。','主镜头样片、环境声与场记单','稳定的画面与可用同期声','在动作变化时保持构图和对白清晰','核对拍摄许可并避开无关人员'],
+  ['用 AI 辅助制作补充镜头','使用自有或获准的参照完成一个补充镜头。每次只变更一个条件，标记两版的可用与失真处。','两版镜头与生成条件对照表','控制变量与生成结果核验','对齐前后镜头的运动方向、光色和道具状态','标注 AI 参与的步骤，保留素材来源和人工判断'],
+  ['排查连续性问题','按分镜拼接样片，逐帧核对视线、动作与道具。标注问题时间码，补拍或调整一个镜头。','连续性检查表与修正样片','剪辑点两侧的动作匹配','区分镜头本身的问题和衔接产生的问题','以可复现的时间码说明问题，避免归咎个人'],
+  ['核验与交接素材','整理镜号、版本、来源与授权。让另一组按清单定位文件，核对缺项后提交可剪辑素材。','镜头素材包与来源授权清单','素材命名与交接检查','同名多版本下准确找到可用片段','按授权范围分发，保留创作者署名']
+ ]],
+ ['声画剪辑与成片交付','剪辑声画，检查字幕，按反馈返修',[
+  ['搭建叙事粗剪','按事件转折拼接主镜头。比较两个开场，在不加字幕的情况下请同伴复述人物选择。','粗剪版与观众复述记录','信息顺序和叙事节奏','剪掉重复信息后仍能理解人物动机','准确转述试看片反馈'],
+  ['修整声画与字幕','分别处理对白、环境声和音乐。对照文字稿核准字幕、断句与入出点，静音复查。','带字幕精剪版与声音检查单','声音层次和字幕可读性','在对白交叠处保留信息与节奏','使用有授权的声音，照顾不同观看条件'],
+  ['依据试映证据返修','邀请同伴看片，记录不清楚的时点。每人独立修改一处，并说明采纳或保留意见的理由。','修改前后对照片段与个人说明','将意见还原到具体镜头','区分个人偏好与影响叙事的障碍','尊重观众意见并保留不同判断'],
+  ['导出成片与复盘交付','按约定格式导出成片，在手机与电脑复看。核对字幕、片尾、授权和 AI 使用说明，归档可追溯版本。','60–90 秒成片、交付清单与个人复盘','跨设备质量检查','依据任务标准判断是否可以交付','明确署名和使用边界，如实说明个人贡献']
+ ]]
+]
+function projectPart(mod,part,n){
+ const job=filmStages.find(([name,task,rows])=>mod?.title===name&&mod.task===task&&n===rows.length)
+ if(!job)return
+ const [topic,task,outcome,focus,difficulty,civic]=job[2][part]
+ return {topic,task,outcome,focus,difficulty,civic:civic+'。',chapter:job[0]+' / '+topic,
+  homework:'独立更换一个情境，围绕「'+focus+'」修订'+outcome+'，说明修改依据。'}
+}
+function makeRow(src,mod,id,week,hours,theory,part=0,n=1){
+ const project=clip(mod?.title||src.d.name,110)
+ const sample=projectPart(mod,part,n)
+ if(sample)return {id,week,hours,theory,moduleId:mod.id,project,variant:'',...sample}
+ const steps=String(mod?.task||'').split(/[，；、。;\n]/).map(x=>x.trim()).filter(Boolean)
+ const output=clip(mod?.evidence||'项目成果与过程记录',132)
+ const phase=n===1?'完成任务':part===0?'分析任务':part===n-1?'交付与复盘':part===n-2?'试作与互评':'独立实践'
+ const action=steps[part]||((steps.length===0||part===0)?project:part===n-1?'核验与交付'+output:'修订'+output)
+ const topic=clip(n===1?action:action+' · '+phase+(part>0&&part<n-2?' '+part:''),72)
+ const goal=clip(mod?.task||'依据标准完成'+action,185)
+ const early=part===0&&n>1,finish=part===n-1
+ const outcome=clip((early?'任务分析单、':finish?'':'阶段稿、')+output+(finish?'与修改说明':''),230)
+ const specific=/剪辑|机位|场面|分镜|镜头|剧本|短剧/.test(project)
+ return {id,week,hours,theory,moduleId:mod?.id||'',project,topic,
+  task:clip((early?'分析情境与受众，明确验收要求。':finish?'核对初稿和反馈，完成交付。':'先独立试作，再互评修订。')+goal+'。',400),outcome,
+  focus:clip(action+'的操作步骤与判断依据',240),difficulty:clip('在情境变化后独立完成「'+clip(action,100)+'」，说明两次选择的差异。',240),
+  civic:specific?'记录素材出处和授权，尊重拍摄对象与合作者的署名权。':'如实保留过程证据，明确分工并说明本人贡献。',
+  homework:clip('换一个情境独立完成「'+clip(action,110)+'」，交一份修改前后对照和理由。',300),
+  chapter:'',variant:''}
+}
+function theoryHours(src){
+ const h=normHours(src.hours),base=normHours(src.d.hours)
+ const lecture=src.d.info?.lecture,practice=src.d.info?.practice
+ const ratio=Number.isFinite(parseFloat(lecture))?+lecture/base:Number.isFinite(parseFloat(practice))?1-(+practice/base):.25
+ return Math.max(0,Math.min(h,Math.round(h*ratio)))
+}
+function schedule(src,count=src.weeks){
+ const total=normHours(src.hours)
+ const n=asInt(Math.min(total,Number(count)),1,80,'周数须在 1 到 80 之间。')
+ check(total<=n*40,'每周超过 40 学时，请增加授课周数或分多次课安排。')
+ const theory=theoryHours(src)
+ const rate=Number(src.basis.perWeek||4)
+ const useRate=Number.isInteger(rate)&&rate>0&&rate<=40&&Math.ceil(total/rate)===n
+ const modules=src.modules.length?src.modules:[null]
+ const weights=modules.map(m=>normHours(m?.hours))
+ const weight=weights.reduce((a,b)=>a+b,0)
+ let spent=0,prior=-1
+ const grouped=modules.map(()=>0)
+ const defs=Array.from({length:n},(_,i)=>{
+  const hours=useRate?Math.min(rate,total-spent):proRata(total,n,i)
+  let remaining=(spent+hours/2)*weight/total,idx=0
+  while(idx<weights.length-1&&remaining>=weights[idx])remaining-=weights[idx++]
+  // With enough weeks, reserve at least one task for every module,
+  // including short modules that fall between two weekly midpoints.
+  if(n>=modules.length)idx=Math.max(0,prior,modules.length-(n-i),Math.min(idx,prior+1))
+  prior=idx
+  const t=Math.round((spent+hours)*theory/total)-Math.round(spent*theory/total)
+  spent+=hours
+  return {idx,hours,t,part:grouped[idx]++}
+ })
+ return defs.map(({idx,hours,t,part},i)=>makeRow(src,modules[idx],'u'+(i+1),i+1,hours,t,part,grouped[idx]))
+}
+function start(src){
+ const n=Math.min(80,Math.max(src.weeks,Math.ceil(src.hours/40)))
+ return {outline:proposedOutline(src),minutes:45,rows:schedule(src,n),units:{}}
+}
+// An imported or regenerated timetable belongs to a new set of lessons.
+// Reusing positional IDs would attach earlier prep drafts to unrelated units.
+function detached(plan,uid){
+ const next=copy(plan),units={},ids=new Set(plan.rows.map(x=>x.id))
+ for(const r of next.rows){
+  const id=uid()
+  check(!ids.has(id),'请重试，课次编号发生重复。')
+  ids.add(id)
+  if(Object.hasOwn(next.units,r.id))units[id]=next.units[r.id]
+  r.id=id
+ }
+ next.units=units
+ return next
+}
+function minutesOf(plan,row){return Number(row.hours)*Number(plan.minutes)}
+const ratios=[8,6,12,48,18,8]
+function splitTime(total,weights=ratios){
+ const sum=weights.reduce((a,b)=>a+b,0)
+ let used=0
+ return weights.map(w=>{
+  const first=Math.round(used*(total-weights.length)/sum)
+  used+=w
+  return 1+Math.round(used*(total-weights.length)/sum)-first
+ })
+}
+function buildUnit(src,plan,row){
+ const topic=clip(row.topic,72)||'本次学习任务',product=clip(row.outcome,160)||'阶段成果'
+ const tip=clip(row.focus,170)||topic,task=clip(row.task,390)||'独立试做一次并记录关键选择。'
+ const job=src.modules.find(m=>m.id===row.moduleId)?.job
+ const durations=splitTime(minutesOf(plan,row))
+ const steps=[
+  ['导入','观察比较','展示两份有明显差异的'+clip(product,75)+'，暂不公布结论。','先独立指出一处差异，标出观察位置。','从具体证据进入任务。'],
+  ['目标','目标说明','说明本次成果、评价依据和提交要求。','用自己的话复述验收条件，相互确认分工。','把目标转为可以核验的表现。'],
+  ['前测','诊断提问','让每人独立判断「'+clip(tip,95)+'」的关键一步，追问理由。','提交第一次判断与依据，保留原始答案。','区分概念理解与操作困难。'],
+  ['参与式学习','小组实践','示范一个关键步骤，组织结对检查，逐步撤去提示。','围绕「'+clip(topic,72)+'」试做、记录同伴反馈，再修订一处。','阶段练习直接改进最终作品。'],
+  ['后测','迁移验证','更换条件，按同一标准检查个人独立完成情况。','独立交付'+clip(product,126)+'，解释选择并自查。','验证换情境后是否会用。'],
+  ['总结','复盘总结','选取经同意展示的片段，回顾判断依据和常见误区。','写下保留的做法和下一次要改的一点。','将经验带入课后任务。']
+ ]
+ return {
+  question:'比较两个示例，哪一处最能体现「'+clip(tip,150)+'」？请说出观察依据。',
+  goal:'能独立完成「'+topic+'」，用过程证据解释关键选择，并按反馈修订成果。',
+  task:clip(task+'\n提交'+product+'，附上个人贡献和一次修改的依据。',640),
+  rubric:'核对任务要求、成果质量与说明依据。保留初稿和修改记录，在新情境中独立验证。',
+  board:topic+' → 观察证据 → 关键步骤 → '+clip(product,95)+' → 迁移',
+  materials:'两份可对照样例、操作工具、评价量规和任务单。选择具体资料时须核对其授权范围。',
+  support:'提供分步示范和检查清单，允许先用一份简化样例练习，再独立重做。',
+  stretch:'更换受众或交付条件，再做一个版本，比较选择与结果。',
+  reflection:'',
+  video:'开场展示「'+topic+'」常见分歧。放大一个关键细节，示范如何检查。结尾留出独立试做题。',
+  storyboard:'镜头一并列初稿和目标样例。镜头二逐步标出「'+clip(tip,90)+'」。镜头三展示修订结果，停留供学生判断。',
+  online:'课前查看「'+topic+'」案例并先答一题。课中提交阶段稿，课后上传修订说明并完成迁移练习。',
+  mode:'混合练习',practice:'先判断「'+clip(tip,95)+'」，再简述依据，最后在自己的作品中完成一次修改。',
+  progression:'由辨别样例到解释选择，再撤除提示，独立处理不同情境。',
+  feedback:'同伴指出一条可验证的问题，作者据此修订并保留前后对照。',
+  adjustment:'结合前测分歧调整示范长度，基础掌握充分时把时间留给独立试作。',
+  transfer:clip(row.homework,300),
+  professional:clip([job?'对接岗位　'+job:'对照岗位工作要求','以「'+product+'」核对任务标准。'].join('\n'),440),
+  flow:steps.map(([title,kind,teacher,student,why],i)=>({title,kind,teacher,student,why,minutes:durations[i],resource:''}))
+ }
+}
+function unitFor(src,plan,row){
+ return {...buildUnit(src,plan,row),...copy(plan.units[row.id]||{})}
+}
+function total(plan){
+ const sum=k=>plan.rows.reduce((n,r)=>n+(Number(r[k])||0),0)
+ return {hours:sum('hours'),theory:sum('theory'),practice:sum('hours')-sum('theory'),weeks:new Set(plan.rows.map(r=>+r.week)).size}
+}
+function checks(src,plan){
+ const totals=total(plan),flags=[],seen=new Set()
+ const issue=(msg,id='')=>flags.push({msg,id})
+ if(!src.target)issue('课程标准尚未填写课程目标。')
+ if(totals.hours!==src.hours)issue('已排 '+totals.hours+' / '+src.hours+' 学时，请核对课时分配。')
+ if((src.basis.theory!==''||src.basis.practice!=='')&&totals.theory!==theoryHours(src))issue('理论学时已排 '+totals.theory+'，按课程比例建议 '+theoryHours(src)+' 学时，请核对。')
+ if(src.linked&&plan.rows.some(r=>Number(r.week)>src.weeks))issue('存在超过教学班预计 '+src.weeks+' 周的课次。')
+ const missing=src.modules.filter(m=>!plan.rows.some(r=>r.moduleId===m.id))
+ if(missing.length)issue('还有 '+missing.length+' 个参考模块没有关联课次。')
+ let last=0
+ for(const row of plan.rows){
+  const u=unitFor(src,plan,row),name='第 '+row.week+' 周 · '+row.topic
+  const required=minutesOf(plan,row),sum=u.flow.reduce((a,b)=>a+(+b.minutes||0),0)
+  if(sum!==required)issue(name+' 需要 '+required+' 分钟，已安排 '+sum+' 分钟。',row.id)
+  if(!row.topic||!row.task||!row.outcome||!u.task||!u.question||!u.goal)issue(name+' 还需要补全任务、目标、成果或问题。',row.id)
+  if(u.flow.some(x=>!x.title.trim()||!x.teacher.trim()||!x.student.trim()||!x.why.trim()))issue(name+' 还需核对活动或设计意图。',row.id)
+  if(!row.civic)issue(name+' 还需核对思政要素。',row.id)
+  if(row.week<last)issue(name+' 的周次早于上一行。',row.id)
+  last=row.week
+  if(row.moduleId&&!src.modules.some(m=>m.id===row.moduleId))issue(name+' 的参考模块已变化。',row.id)
+  if(+row.theory>+row.hours)issue(name+' 的理论学时超过总学时。',row.id)
+  const key=JSON.stringify([row.week,row.topic,row.variant])
+  if(seen.has(key))issue(name+' 有同名课次，可补充不同的任务或方案名。',row.id)
+  seen.add(key)
+ }
+ return flags
+}
+
+function parsePlan(raw,src){
+ check(record(raw)&&record(raw.outline)&&Array.isArray(raw.rows)&&raw.rows.length>=1&&raw.rows.length<=120&&record(raw.units),'请保留 1 到 120 个授课单元。')
+ const plan={minutes:asInt(raw.minutes,30,50,'每学时应为 30 到 50 分钟。'),outline:{},rows:[],units:{}}
+ for(const [key,label] of outline)plan.outline[key]=text(raw.outline[key],2200,'请核对'+label)
+ const ids=new Set()
+ for(const value of raw.rows){
+  check(record(value)&&typeof value.id==='string'&&/^u[a-zA-Z0-9_-]{1,38}$/.test(value.id)&&!ids.has(value.id),'单元编号无效或重复。')
+  const id=value.id
+  ids.add(id)
+  const week=asInt(value.week,1,80,'周次须在 1 到 80 之间。')
+  const hours=asInt(value.hours,1,40,'每个单元应安排 1 到 40 学时。')
+  const theory=asInt(value.theory,0,hours,'理论学时需要在 0 和本单元总学时之间。')
+  const row={id,week,hours,theory,moduleId:text(value.moduleId,90)}
+  check(!row.moduleId||src.modules.some(m=>m.id===row.moduleId),'第 '+week+' 周的模块已变化，请重新选择。')
+  for(const [k,limit] of Object.entries(fieldLimits))row[k]=text(value[k],limit,'请核对第 '+week+' 周的授课计划')
+  plan.rows.push(row)
+  if(!Object.hasOwn(raw.units,id))continue
+  const u=raw.units[id],item={}
+  check(record(u),'请核对单元内容。')
+  if(Object.hasOwn(u,'mode')){
+   check(modes.includes(u.mode),'请选择练习组织方式。')
+   item.mode=u.mode
+  }
+  for(const [key,limit] of Object.entries(unitLimits))if(Object.hasOwn(u,key))item[key]=text(u[key],limit,'请核对第 '+week+' 周的单元内容')
+  if(Object.hasOwn(u,'flow')){
+   check(Array.isArray(u.flow)&&u.flow.length>=1&&u.flow.length<=12,'每单元保留 1 到 12 个教学环节。')
+   item.flow=u.flow.map((s,i)=>{
+    check(record(s)&&assignmentTypes.includes(s.kind),'请核对活动类型。')
+    const out={minutes:asInt(s.minutes,1,2000,'每个教学环节至少安排 1 分钟。'),kind:s.kind,resource:text(s.resource,80)}
+    for(const [key,limit] of Object.entries(stepsLimits))out[key]=text(s[key],limit,'请核对第 '+(i+1)+' 个环节的内容')
+    check(out.title&&!/[、\n\r]/.test(out.title),'请填写环节名称，名称中不要输入顿号或换行。')
+    return out
+   })
+  }
+  if(Object.keys(item).length)plan.units[id]=item
+ }
+ check(Object.keys(raw.units).every(id=>ids.has(id)),'有不再对应授课计划的单元，请核对。')
+ check(new TextEncoder().encode(JSON.stringify(plan)).length<=218000,'本份设计的文字过多，请缩短长段内容，将参考材料放入知识库。')
+ return plan
+}
+function faculty(c,k){
+ const select=x=>x?{...x,history:x.history||[]}:null
+ return {designs:{general:select(c.designBase),current:select(k&&c.designGroups?.[k.id])},
+   unitOrigin:c.unitOrigins?.[c.planId]||null}
+}
+function usable(m,resource,src,klass,at){
+ return !!resource&&resource.status==='ready'&&m.active(resource,at)&&resource.study&&
+  (src.scope==='general'?(!resource.scope||resource.scope==='course'):m.permits(resource,klass))
+}
+function toLesson(src,plan,id){
+ const i=plan.rows.findIndex(r=>r.id===id)
+ check(i>=0,'请先选择授课单元。')
+ const row=plan.rows[i],u=unitFor(src,plan,row)
+ const flow=u.flow.map(x=>x.title+' · '+x.minutes+' 分钟')
+ const title='第 '+(i+1)+' 次课 · '+row.topic
+ return {lesson:title,lessonModule:row.moduleId,flow,minutes:minutesOf(plan,row),
+  prompt:u.question,task:u.task,resourceIds:[...new Set(u.flow.map(x=>x.resource).filter(Boolean))]}
+}
+function install(M){
+ M.extend(({user,c,k,d,action,data,at,teacher,result,uid})=>{
+  if(action!=='design.save'&&action!=='design.prepare')return false
+  teacher()
+  const {scope,rev}=data
+  check(scope==='general'||k&&scope===k.id,'请回到选定教学班后再操作。')
+  const stored=scope==='general'?c.designBase:c.designGroups?.[scope]
+  check((stored?.rev||0)===rev,'这份课程设计已被更新，请刷新后比对。')
+  const src=source({user,course:c.id,draft:d,klass:k,standards:M.standardVersions(c),...Q.faculty(c,at)},scope,data.batch||'')
+  check(sameBasis(data.basis,src.basis),'课标或调研依据已更新，请刷新并核对。')
+  const plan=parsePlan(data.plan,src)
+  for(const unit of Object.values(plan.units))for(const step of unit.flow||[]){
+   if(!step.resource)continue
+   const r=c.resources.find(x=>x.id===step.resource)
+   check(usable(M,r,src,k,at),'流程中有资料未入库、授权已失效或不适用于本班，请移除或替换。')
+  }
+  const history=stored?[{at:stored.at,rev:stored.rev,basis:stored.basis,plan:stored.plan},...(stored.history||[])].slice(0,2):[]
+  const entry={rev:rev+1,at,plan,basis:src.basis,history}
+  if(action==='design.prepare'){
+   check(data.confirm===true,'请预览并确认创建课次草稿。')
+   check(data.planId===(c.planId||c.id+'-base'),'当前备课草稿已切换，请刷新后重试。')
+   const row=plan.rows.find(x=>x.id===data.unit)
+   check(row,'这份设计中找不到该单元。')
+   const u=unitFor(src,plan,row)
+   check(row.topic&&row.task&&row.outcome&&u.goal&&u.question&&u.task,'请先补全本课任务、成果、目标和观察问题。')
+   check(u.flow.reduce((n,x)=>n+x.minutes,0)===minutesOf(plan,row),'环节时长与本单元学时不符，请先配平。')
+   const lesson=toLesson(src,plan,row.id)
+   check(lesson.flow.join('\n').length<=440,'请缩短教学环节名称。')
+   if(row.moduleId)check(M.modulesOf(d).some(m=>m.id===row.moduleId),'本班固定课标中的模块已不在本体课。可在授课计划中暂不指定模块，或先核对课标。')
+   c.plans??=[]
+   c.plans.push({id:c.planId||c.id+'-base',body:M.lessonCopy(d),at})
+   c.planId=uid('plan')
+   const base=M.lessonCopy(M.seedDraft(d.name))
+   Object.assign(d,base,lesson)
+   // Do not store grade criteria, private guidance or survey analysis in
+   // the public draft. This teacher-only reference follows the new plan ID.
+   c.unitOrigins??={}
+   c.unitOrigins[c.planId]={id:row.id,scope,week:row.week,edition:src.edition,rev:entry.rev,label:src.title,
+    topic:row.topic,goal:u.goal,outcome:row.outcome,mode:u.mode,rubric:u.rubric,flow:copy(u.flow),at,
+    support:u.support,stretch:u.stretch,practice:u.practice,feedback:u.feedback,adjustment:u.adjustment}
+   result.designPlan=c.planId
+  }
+  if(scope==='general')c.designBase=entry
+  else (c.designGroups??={})[scope]=entry
+  result.designRev=entry.rev
+  return true
+ })
+}
+const api={source,reportList,aggregate,findings,advice,guidance,intro,classScopes,sameBasis,proposedOutline,schedule,makeRow,start,detached,buildUnit,unitFor,minutesOf,splitTime,total,checks,parsePlan,faculty,install,toLesson,usable,outline,fieldLimits,unitLimits,stepsLimits,modes,assignmentTypes}
+global.CourseDesign=api
+if(typeof module==='object'&&module.exports)module.exports=api
+})(globalThis)
+
+</script>
+<script>
 /* Shared domain, used by the local browser and the Node service. No DOM or network. */
 'use strict'
 ;(function (global) {
@@ -2731,6 +3349,7 @@ const V=typeof module==='object'&&module.exports?require('./vocational.js'):glob
 const A=typeof module==='object'&&module.exports?require('./atlas.js'):global.CourseAtlas
 const L=typeof module==='object'&&module.exports?require('./library-core.js'):global.CourseLibrary
 const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
+const B=typeof module==='object'&&module.exports?require('./blueprint.js'):global.CourseDesign
 const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
 const students=['li','lin','guest']
 const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
@@ -2757,7 +3376,7 @@ function makeCourse(id,name,demo=false){
  return {id,pre:{},publicName:name,publicMajor:'AI微短剧创作',draft:seedDraft(name,demo),classes:demo?[{id:'k1',name:'2401 班',term:'秋季',hours:64,members:['li','lin'],requests:[]}]:[],
   sources:[],shelves:['个人知识库'],plans:[],planId:id+'-base',releases:[],rooms:[],history:[],resources:[],reviews:[],gradeLog:[]}
 }
-function person(){return {study:{},notes:[],self:[],pin:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
+function person(){return {study:{},notes:[],self:[],pin:'',lastLane:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
 function init({vocational=false,explore=false}={}){
  const c=makeCourse('c1','微电影编导',true)
  // Only the fictional starter course has these sample school fields. Never
@@ -2923,12 +3542,16 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),...B.faculty(c,k),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
  const {study={},...profile}=s.personal[user]
  const personal={...profile,...(study[studyKey(c,k,r)]||study[studyKey(c,k,null)]||{})}
+ // Earlier versions set "course" automatically on every new profile.
+ // Preserve an explicit personal pin and let the old default follow activity.
+ if(!profile.pinChosen&&profile.pin==='course')personal.pin=''
+ personal.lastLane=profile.lastLane||(profile.lastSelf?'personal':'course')
  personal.portfolio=[]
  for(const course of s.courses)for(const session of course.rooms){
   const w=session.work[user]
@@ -2948,11 +3571,11 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
 const lessonFields=['lesson','lessonModule','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
 function lessonCopy(d){return {lessonModule:'',...Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}}
 function archiveDraft(c,at,action){
- c.history.push({at,action,body:copy(c.draft)})
+ c.history.push({at,action,planId:c.planId||c.id+'-base',body:copy(c.draft)})
  if(c.history.length>24)c.history=c.history.slice(-24)
 }
 const extensions=[]
-const api={defaultTarget,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
+const api={defaultTarget,lessonCopy,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
 // Responses have narrower concurrency guards than whole-class edits. The
 // survey handler checks the live timetable, membership, immutable batch,
 // previous submission and personal draft versions on every attempted write.
@@ -3038,6 +3661,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   const row=restored
   ok(+data.offset>=0&&Number.isInteger(+data.offset)&&row?.body&&row.at===data.at,'历史已变化，请重新核对')
   c.draft=normalizeDraft(copy(row.body))
+  if(c.unitOrigins&&row.planId!==c.planId)delete c.unitOrigins[c.planId]
   break}
  case 'class':{
   teacher();const name=need(data.name,45),term=need(data.term,45)
@@ -3137,6 +3761,18 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   const ctx={s,c,k,r,v,d,result,at,uid,user,action,data,teacher,student,enrolled,live,mine}
   ok(extensions.some(fn=>fn(ctx)),'暂不支持此操作')
  }}
+ if(students.includes(user)){
+  const profile=s.personal[user]
+  if(['self','selfProgress','selfRestore','completeStep'].includes(action)){
+   profile.lastLane='personal'
+   if(data.id)profile.lastSelf=data.id
+  }
+  if(['progress','observe','hint','preSave','preSubmit','preHint','notes','ask','groupWrite','groupSubmit','oral','verify','submit'].includes(action)){
+   profile.lastLane='course'
+   const study=(profile.study??={})[studyKey(c,k,r)]??={}
+   study.lastActivity=action
+  }
+ }
  saveEdition(c,beforeStandard,at,action,data.basisIds)
  if(action==='standard'&&data.graphRef){
   const ref=data.graphRef
@@ -3167,6 +3803,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
 }
 L.install(api)
 Q.install(api)
+B.install(api)
 api.update=update
 global.MixModel=api
 if(typeof module==='object')module.exports=api
@@ -3439,7 +4076,7 @@ M.extend(ctx=>{
   row.feedback=fb;c.gradeLog.push({id:row.id,user:p.user,room:r.id,...fb});break}
  case 'savePrivate':{const q=me();q.notes.push({id:uid('n'),at,title:need(p.title,90),text:need(p.text,2400),version:1});break}
  case 'newVersion':{const q=me();const row=get(q.notes,p.id);row.version++;row.text=need(p.text,2400);row.at=at;break}
- case 'pin':me().pin=one(p.value,['course','personal']);break
+ case 'pin':me().pin=one(p.value,['','course','personal']);me().pinChosen=true;break
  case 'progress':{
   const profile=me();profile.study??={};const q=profile.study[M.studyKey(c,k,r)]??={};q.progress=number(p.progress,0,92);q.mode=one(p.mode,['原声','文字','合成朗读']);q.savedPractice=clean(p.text,900);break}
  case 'self':{
@@ -3528,7 +4165,7 @@ const blank=(title,tip,buttons='')=>'<div class="blank">'+ic('layers')+'<h3>'+es
 const grid=(...bodies)=>'<div class="grid">'+bodies.join('')+'</div>'
 const duo=(a,b)=>'<div class="duo"><div>'+a+'</div><div>'+b+'</div></div>'
 const link=(title,url,icon='arrow')=>'<a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">'+ic(icon)+esc(title)+'</a>'
-const icons={knowledge:['课程知识库','library'],webmap:['资源网站图谱','kbGlobe'],inquiry:['学情调研','kbSurvey'],home:['首页','home'],graph:['课程图谱','atlasNet'],course:['课程信息','library'],newCourse:['新建课程','plus'],structure:['课程标准','book'],classes:['教学班','group'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
+const icons={knowledge:['课程知识库','library'],webmap:['资源网站图谱','kbGlobe'],inquiry:['学情调研','kbSurvey'],design:['课程设计','layers'],home:['首页','home'],graph:['课程图谱','atlasNet'],course:['课程信息','library'],newCourse:['新建课程','plus'],structure:['课程标准','book'],classes:['教学班','group'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
 const pages={},handlers={},after={},enhance={},K=globalThis.Kickoff={M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance}
 const portable=location.protocol==='file:'||!!document.querySelector('meta[name="mix-offline"]')
 const [pageHash,hashQuery='']=location.hash.slice(1).split('?')
@@ -3621,10 +4258,10 @@ async function remote(path,payload){
  }finally{clearTimeout(timer)}
 }
 function navigation(){
- return teacher()?['home','graph','course','newCourse','structure','classes','knowledge','inquiry','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
+ return teacher()?['home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
 }
 function nav(items,bottom=false){
- return items.filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry'].includes(page)).map(id=>{
+ return items.filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(page)).map(id=>{
   if(id==='quick')return btn(teacher()?'新建':'助学','quick',{},'mainBtn',teacher()?'plus':'ai')
   const [label,icon]=icons[id]
   return go(bottom&&id==='resource'?'知识':bottom&&id==='group'?'协作':label,id,page===id?'active':'',icon)
@@ -3632,7 +4269,7 @@ function nav(items,bottom=false){
 }
 function shell(content){
  const mobile=teacher()?['home','course','quick','resource','profile']:student()?['home','course','quick','group','profile']:['home','profile','guide']
- const authoring=teacher()&&['newCourse','course','structure','prep','graph','knowledge','inquiry'].includes(page)
+ const authoring=teacher()&&['newCourse','course','structure','prep','graph','knowledge','inquiry','design'].includes(page)
  const catalog=view.catalog,course=catalog.find(c=>c.id===view.course)
  const courses='<select data-switch="course" aria-label="选择课程">'+opts(catalog.map(c=>[c.id,c.name]),view.course)+'</select>'
  const classes=course.classes.length?'<select data-switch="classId" aria-label="选择教学班">'+opts(course.classes.map(k=>[k.id,k.name+' · '+k.term]),view.classId)+'</select>':''
@@ -3640,14 +4277,14 @@ function shell(content){
  const rooms=history.length>1?'<select data-switch="roomId" aria-label="选择课堂">'+opts(history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),view.roomId)+'</select>':''
  if(K.desktop?.enabled(user))return K.desktop.shell({page,content,view,courses,classes,rooms,shared,icons})
  return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
- '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(authoring?page==='knowledge'?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
+ '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(authoring?['knowledge','inquiry','design'].includes(page)?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
  btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><div id="editAlert"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
 }
 function redraw(top=false){
  dirty=changed=false
  K.dispose?.();K.dispose=null
  document.body.className=(user==='screen'?'projector ':'')+'page-'+page
- if(portable&&teacher()&&K.desktop&&!view.room?.active&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry'].includes(page)){
+ if(portable&&teacher()&&K.desktop&&!view.room?.active&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)){
   ctx.device=K.desktop.authorDevice(innerWidth,matchMedia('(pointer:coarse)').matches,manualDevice)
  }
  K.desktop?.prepare(user,page)
@@ -3659,7 +4296,7 @@ function redraw(top=false){
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
  K.authorChat?.mount(user,page)
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
@@ -3719,7 +4356,7 @@ async function refresh(top=false,poll=false){
   console.error(e)
  }
 }
-function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();dirty=false;return true}
+function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();K.dropDesign?.();dirty=false;return true}
 async function jump(next,force=false){
  if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
@@ -3731,9 +4368,9 @@ async function send(action,p={},next='',msg='已保存'){
  if(K.busy){note('请先结束当前采集或导出');return}
  const reason=K.edits.before(action,p);if(reason){fail(reason);return}
  saving=true
- // A survey action must not expose buttons for the previous revision while
+ // A survey or course design action must not expose buttons for the previous revision while
  // its write has landed and its readback is still in flight.
- const survey=action.startsWith('form.')
+ const survey=action.startsWith('form.')||action.startsWith('design.')
  const blockCancel=ev=>ev.preventDefault()
  const submitButton=survey&&modal.open?modal.querySelector('button[type=submit]'):null
  const priorLabel=submitButton?.textContent
@@ -3752,7 +4389,7 @@ async function send(action,p={},next='',msg='已保存'){
     catch(e){
      // Only retry ordinary data writes with exactly the same request ID.
      // Never replay an unconfirmed public action if the response was lost.
-     if(!e.unreachable||['control','publish','extendPublish','openWebsite','form.launch','form.manage','form.answer','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
+     if(!e.unreachable||['control','publish','extendPublish','openWebsite','form.launch','form.manage','form.answer','design.prepare','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
      return (await remote('change',payload)).result
     }
    }
@@ -3819,7 +4456,7 @@ Object.assign(handlers,{
  drawer:()=>show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
  switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
  as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},
- quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
+ quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
 })
 async function act(action,p,el){
  if(shared&&serviceState!=='ready'&&['as','chooseClass','attendActive','portfolio'].includes(action))return fail('请在恢复连接后再切换身份或课堂。')
@@ -3850,7 +4487,7 @@ document.addEventListener('change',async e=>{
  }
  if(field==='course')ctx.classId=''
  if(['course','classId'].includes(field))ctx.roomId=''
- const keepCourse=teacher()&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry'].includes(page)&&['course','classId'].includes(field)
+ const keepCourse=teacher()&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)&&['course','classId'].includes(field)
  await jump(field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse?page:'home'),true)
 })
 if(portable)window.addEventListener('hashchange',e=>{
@@ -4233,6 +4870,7 @@ function launch(v){
  row('课程图谱','编制十张图谱，核对课标依据',go('打开','graph'),'atlasNet')+
  row('课程知识库','按图谱查找资料和资源网站',go('打开','knowledge'),'library')+
  row('学情调研',(v.campaigns?.some(q=>q.status==='open'&&q.targets.includes(v.classId))||v.surveys?.some(q=>!q.closed))?'本班问卷正在回收':'设计问卷、安排发放与查看班级学情',go('打开','inquiry'),'kbSurvey')+
+ row('课程设计','依据课标和学情编写整体设计、授课计划与单元设计',go('打开','design'),'layers')+
  row('收件箱',v.resources.filter(q=>q.status==='inbox').length+' 份资料等你整理',go('打开','resource'),'box')+
  row('录音与拍页','按时间对齐幻灯片与录音',go('采集','capture'),'camera')+
  row('多端演练','切换身份或打开独立窗口',btn('选择','switch',{},'soft'),'screen')+
@@ -4260,7 +4898,7 @@ function courseModule(d){
  if(missing)return choice+'<small class="warn">原模块已从标准移除，请重新选择或改为暂不指定。</small>'
  return list.length?choice:choice+sub('在课程标准中添加模块后可直接选用。')
 }
-const draftForm=d=>form('draft',
+const draftForm=d=>(K.designPrep?.(K.view)||'')+form('draft',
  '<div class="cp-lesson-fields">'+input('lesson','课次名称',d.lesson)+courseModule(d)+'</div>'+K.standardFields.goalForm('课程目标 · 同步课程标准',d.goal,false,true)+
  area('prompt','观察问题',d.prompt,1600,false,2)+area('task','实践任务 · 开放活动后可见',d.task,1600,false)+
  area('answer','参考答案 · 教师主动开放',d.answer,1600,false,2)+area('memo','教师私密备注',d.memo,1600,false,2)+
@@ -4357,7 +4995,7 @@ function pack(files){
  const chunks=[],directory=[]
  let offset=0
  for(const [name,text] of Object.entries(files)){
-  const path=enc.encode(name),content=enc.encode(text)
+  const path=enc.encode(name),content=text instanceof Uint8Array?text:enc.encode(text)
   const meta=[[2,20],[2,0x800],[2,0],[2,0],[2,33],[4,checksum(content)],[4,content.length],[4,content.length],[2,path.length],[2,0]]
   const header=fields([4,0x04034b50],...meta)
   chunks.push(header,path,content)
@@ -4471,7 +5109,7 @@ function make(source,format){
   '# '+md(q.course)+'\n\n'+md(q.version)+'\n\n'+q.rows.map((r,i)=>'## '+(i+1)+'. '+md(r.label)+'\n\n'+md(r.body)).join('\n\n')+'\n'
  return new Blob([content],{type:types[format]})
 }
-const api={read,make,html:q=>markup({...q,rows:q.rows.map(r=>({...r,body:printable(r)}))})}
+const api={read,make,pack,baseFiles,xml,escape,word,sheet,office,html:q=>markup({...q,rows:q.rows.map(r=>({...r,body:printable(r)}))})}
 if(typeof module==='object'&&module.exports)module.exports=api
 else global.StandardFiles=api
 })(globalThis)
@@ -5100,18 +5738,33 @@ K.learnerHome=v=>{
  const q=v.personal,w=v.work,s=q.self,ver=v.version
  const last=s.find(a=>a.id===q.lastSelf)||s.at(-1),entry=last?.entries?.[last.last]
  const steps=[!!w?.observation,!!w?.oral,!!w?.verification,!!w?.versions.length].filter(Boolean).length
- const done=s.reduce((n,a)=>n+a.done.length,0),all=s.reduce((n,a)=>n+a.steps.length,0)
+ const done=last?.done.length||0,all=last?.steps.length||0
+ const first=q.pin||q.lastLane||'course',active=v.room?.active
+ const training=q.lastActivity==='progress'
+ const path={verify:'verify',submit:'work',groupWrite:'group',groupSubmit:'group',ask:'help',progress:'learn',preSave:'course',preSubmit:'course',preHint:'course'}
+ const resume=path[q.lastActivity]||(v.room?'live':'course')
+ const courseLink=active?'live':training?'learn':v.member?resume:'course'
+ const courseText=active?'进入课堂':training?'继续练习':({live:'回看课堂',work:'查看作业',verify:'查看验证',group:'进入协作',help:'继续答疑'})[courseLink]||'查看课程'
+ const courseTip=training&&!active?'书店对话练习 · 停在 '+clock(q.progress)+' / 1:32':(ver?.lesson||'还没有发布内容')+(v.room?' · '+steps+' / 4 项':'')
  const f=w?.versions.at(-1)?.feedback
  const due=(v.assigned||[]).filter(a=>a.due&&!a.submitted).map(a=>row(a.lesson,'作业提醒 · '+a.due+' 前',go('查看课程','course'),'time')).join('')
- function tile(id,name,title,tip,count,max,target,action,icon){
-  return card(name,'<i class="tile big">'+ic(icon)+'</i><h2>'+esc(title)+'</h2>'+sub(tip)+progress(count,max)+go(action,target,'primary','arrow'),q.pin===id?tag('已置顶','green'):btn('置顶','pin',{value:id},'text'),'learning')
+ function tile(id,name,title,tip,count,max,link,icon){
+  const pinned=q.pin===id,hot=first===id
+  const keep=btn(pinned?'取消置顶':'置顶','pin',{value:pinned?'':id},'text').replace('<button ','<button aria-pressed="'+pinned+'" aria-label="'+name+' · '+(pinned?'取消置顶':'置顶')+'" ')
+  const flag=pinned?tag('已置顶','green'):hot&&(q.lastActivity||q.lastSelf)?tag('最近学习'):''
+  return card(name,'<i class="tile big">'+ic(icon)+'</i><h2>'+esc(title)+'</h2>'+sub(tip)+progress(count,max)+'<div class="learn-actions">'+link+'</div>',
+   '<div class="learn-pin">'+flag+keep+'</div>','learning'+(hot?' learn-current':''))
  }
- const a=tile('course','课程学习',ver?.name||v.catalog.find(c=>c.id===v.course).name,(ver?.lesson||'还没有发布内容')+' · '+steps+' / 4 项',steps,4,v.room?.active?'live':'course',v.room?.active?'进入课堂':'查看课程','library')
- const b=tile('personal','个人自学',last?.title||'我的学习计划',all?done+' / '+all+' 个步骤已完成'+(entry?' · 停在 '+clock(entry.position):''):'按自己的节奏设计学习内容',done,all,'learn',all?'继续学习':'新建计划','play')
- return h('我的学习','你好，'+who(v.user)+'。两种学习进度分别保存。',go('查看档案','profile','soft','stats'))+
+ const playing=training&&!active
+ const a=tile('course','课程学习',ver?.name||v.catalog.find(c=>c.id===v.course).name,courseTip,playing?q.progress:steps,playing?92:4,go(courseText,courseLink,'primary','arrow'),'library')
+ const index=last?.last||0
+ const available=last?.steps[index]
+ const step=available?btn('继续第 '+(index+1)+' 步','selfStudy',{id:last.id,index},'primary','play')+go('全部计划','learn','text'):btn('新建计划','selfEditor',{},'primary','plus')
+ const b=tile('personal','个人自学',last?.title||'我的学习计划',all?done+' / '+all+' 步已完成'+(entry?' · 停在 '+clock(entry.position):'')+' · '+(available||''):'按自己的节奏设计学习内容',done,all,step,'play')
+ return h('我的学习','你好，'+who(v.user)+'。'+(q.pin?'已按你的置顶顺序显示。':'最近学习优先。')+'跟课和自学分别记录进度。',go('查看档案','profile','soft','stats'))+
  (v.member?'<div class="actions learn-links">'+go('学情调研'+((v.forms?.some(q=>q.status==='open'&&!q.own)||v.surveys?.some(q=>!q.closed&&!q.own))?' · 待填写':''),'inquiry','soft','kbSurvey')+go('资源网站图谱','webmap','soft','kbGlobe')+'</div>':'')+
  due+(f?row(f.revise?'老师建议修改作品':'已收到教师反馈',f.note,go('查看作品','work'),'note'):'')+
- (q.pin==='course'?grid(a,b):grid(b,a))+
+ (first==='course'?grid(a,b):grid(b,a))+
  card('今天的学习',row('小组协作',v.room?.groups.find(g=>g.members?.includes(v.user))?.name||'参与分工与共同提交',go('进入','group'),'group')+
  row('独立验证',w?.assessment?.status||(w?.verification?'等待教师评价':'自己作答，不提供提示'),go('查看','verify'),'shield')+
  row('个人知识库',q.notes.length+' 份笔记 · '+v.myPosts.length+' 次投稿',go('打开','library'),'box')+
@@ -6189,7 +6842,7 @@ function prepare(user,page){
  if(last!==page){selected=central=0;last=page;focus=false}
  skin()
 }
-const names={home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
+const names={home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',design:'课程设计',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
 const panels=(labels)=>'<div class="dc-tabs">'+labels.map((l,i)=>named(l,'dcPanel',{i})).join('')+tool('关闭右栏','dcSide','cross')+'</div>'
 const tab=(title,i)=>named(title,'dcSection',{i},'dc-tab')
 const tabbar=labels=>'<div class="dc-tabs dc-sections">'+labels.map(tab).join('')+'<span class="dc-state"></span></div>'
@@ -6213,14 +6866,14 @@ function rail(v,page,icons){
  const branches=K.courseUI.links(page)
  return '<nav class="dc-rail" aria-label="教师工作区">'+
  '<button class="dc-pick" title="我的课程" aria-label="我的课程" data-a="dcCourse" data-p="{}">'+ic('library')+'<span>'+esc(d.major)+'<small>'+esc(d.type)+'</small></span>'+ic('down')+'</button>'+
- '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+(['structure','prep','graph','knowledge','inquiry'].includes(page)?'':tool('新建课程','newCourse','plus')))+
+ '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':tool('新建课程','newCourse','plus')))+
  named(d.name,'dcCourse',{},'dc-open','file')+'<div class="dc-branch">'+branches+'</div></div></div>'+
  '<div class="dc-bottom">'+named('外观 · '+appearance(),'dcTheme',{},'dc-nav','color')+
  named(who(K.user),'switch',{},'dc-nav dc-user','person')+'</div></nav>'
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
- const prep=page==='prep',course=['newCourse','course','classes','structure','prep','graph','knowledge','inquiry'].includes(page)
+ const prep=page==='prep',course=['newCourse','course','classes','structure','prep','graph','knowledge','inquiry','design'].includes(page)
  const called=page==='course'?'课程基本信息':names[page]||icons[page][0]
  const title='<div class="dc-brand">'+logo+'<b>弥帧上课<small>MIX CLASSROOM</small></b></div>'
  const actions=content.tools??(prep?
@@ -6231,7 +6884,7 @@ function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  named('外观 · '+appearance(),'dcTheme',{},'dc-plain dc-sm','color')+
  named('布局','dcLayout',{},'dc-plain dc-sm','panel')+named('专注模式','dcFocus',{},'dc-plain dc-sm','zoom')+
  actions+(panel?tool('收起右栏','dcSide','rpanel'):'')+'</div></div>'
- const controls=(['inquiry','knowledge'].includes(page)?classes:course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
+ const controls=(['inquiry','knowledge','design'].includes(page)?classes:course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
  const status=K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
  const bar='<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(content.status|| (panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料'))+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
  return top+'<div class="dc-body">'+rail(v,page,icons)+grip('dc-left','左栏')+
@@ -6363,7 +7016,7 @@ Object.assign(handlers,{
  dcCourse(){
   const v=K.view
   show('我的课程',v.catalog.map(c=>row(c.name,c.classes.length+' 个教学班',c.id===v.course?tag('当前课程','green'):btn('打开课程','dcChoose',{id:c.id},'soft'),'file')).join('')+
-   (['structure','prep','knowledge','inquiry'].includes(K.page)?'':btn('新建课程','newCourse',{},'primary','plus')))
+   (['structure','prep','knowledge','inquiry','design'].includes(K.page)?'':btn('新建课程','newCourse',{},'primary','plus')))
  },
  dcChoose({id}){
   const sel=$('.dc-location select');if(!sel)return handlers.cpOpen({id,page:'structure'})
@@ -7942,7 +8595,7 @@ function tabs(page){
  const mode=(whole,label,icon)=>named(label,'cpView',{whole},'cp-tab',icon)
   .replace('<button ','<button data-standard-view="'+(whole?'full':'part')+'" '+(K.editor.whole()===whole?'aria-current="page" ':''))
  const content=page==='structure'?mode(false,'分节编辑','book')+mode(true,'完整课程标准','caPaper')+classes:
-  page==='prep'?navButton('structure','课程标准','book',false)+navButton('prep','课次备课','edit',true)+classes:
+  page==='prep'?navButton('structure','课程标准','book',false)+navButton('design','课程设计','layers',false)+navButton('prep','课次备课','edit',true)+classes:
   steps.map(([id,label,icon])=>navButton(id,label,icon,id===page||page==='course'&&id==='newCourse')).join('')
  return '<nav class="cp-tabs" aria-label="课程工作区">'+content+'</nav>'
 }
@@ -10334,7 +10987,7 @@ function reportView(v,s){
  const summary=ai?sub('AI 自评与核实分开记录。教师确认达到自主开发档的学生有 '+top+' 人。'):''
  const counters=[['应答人数',people.length],['已提交',names.length],['未提交',people.length-names.length],['已核对',checks.length]]
  const fmt=(q,i)=>'<article class="qb-batch"><h3>'+(i+1)+'　'+e(q.title)+'</h3>'+sub(Q.types[q.type]+' · '+answers.filter(v=>v[q.id]!==undefined).length+' 份有效作答')+tally(q,answers)+'</article>'
- return '<div class="qb-heading"><h1>回收分析</h1>'+disabled(B('导出答卷 CSV','qbExport',{},'soft'),!names.length)+'</div>'+
+ return '<div class="qb-heading"><h1>回收分析</h1><div class="qb-actions">'+disabled(B('导出答卷 CSV','qbExport',{},'soft'),!names.length)+(cid&&['open','closed','paused'].includes(q.status)?B('用于课程设计','bpFromSurvey',{cid,id:q.id},'primary','layers'):'')+'</div></div>'+
   '<div class="qb-grid">'+fields('发放版本',list('发放版本',[...v.campaigns].reverse().map(x=>[x.id,x.title+' · V'+x.version+' · '+Q.statuses[x.status]]),q.id,'id="qb-batch"'))+
   fields('查看教学班',list('查看教学班',q.targets.map(id=>[id,groupName(v,id)]),cid,'id="qb-target"'))+'</div>'+
   '<div class="iq-sums">'+counters.map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>'+summary+
@@ -10538,6 +11191,781 @@ function receipt(result){
 after.publish=receipt;after.extendPublish=receipt
 K.release={history,options}
 })(globalThis.Kickoff)
+
+</script>
+<script>
+// Local, editable Office documents. Build only from the selected scope,
+// approved fields and available resource names. No class rosters or answers.
+'use strict'
+;(function(g){
+const node=typeof module==='object'&&module.exports
+const B=node?require('./blueprint.js'):g.CourseDesign
+const F=node?require('./standard-files.js'):g.StandardFiles
+const {pack,baseFiles,xml,escape:e,word,sheet,office}=F
+const rel='http://schemas.openxmlformats.org/package/2006/relationships'
+const safe=name=>String(name||'').replace(/[\x00-\x1f\\/:*?"<>|.]/g,' ').replace(/\s+/g,' ').trim().slice(0,32)||'课程'
+const num=(n,len=2)=>String(n).padStart(len,'0')
+const topic=(r,i)=>'第 '+num(i+1)+' 次课　'+(r.topic||'待定')+(r.variant?'（'+r.variant+'）':'')
+const nHours=r=>r.hours+' 学时 · 理论 '+r.theory+' / 实践 '+(r.hours-r.theory)
+const names={overall:'课程整体设计',schedule:'授课计划',unit:'课程单元设计',catalog:'单元设计目录',excel:'授课计划',all:'课程设计文件'}
+const type={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',zip:'application/zip'}
+function header(src,plan,label){
+ const sum=B.total(plan)
+ return [
+  [src.d.name,src.title,'标准 V'+src.edition,label].filter(Boolean).join('　·　'),
+  '共 '+plan.rows.length+' 次课，已排 '+sum.hours+' / '+src.hours+' 学时（理论 '+sum.theory+'、实践 '+sum.practice+'），每学时 '+plan.minutes+' 分钟。'
+ ]
+}
+function tasks(src,plan){
+ const by=new Map()
+ for(const r of plan.rows){
+  const module=src.modules.find(x=>x.id===r.moduleId)?.title||'未关联模块'
+  const key=JSON.stringify([module,r.project])
+  if(!by.has(key))by.set(key,[module,r.project,[],0,0,0])
+  const a=by.get(key)
+  if(!a[2].includes(+r.week))a[2].push(+r.week)
+  a[3]+=r.hours;a[4]+=r.theory;a[5]+=r.hours-r.theory
+ }
+ return [['参考模块','项目','周次','学时','理论','实践'],...Array.from(by.values(),([m,title,weeks,...nums])=>[m,title,weeks.join('、'),...nums])]
+}
+function summary(src,plan){
+ const s=B.total(plan)
+ return [...tasks(src,plan),['合计','共 '+plan.rows.length+' 次课',s.weeks+' 周',s.hours,s.theory,s.practice]]
+}
+function details(src,plan){
+ return [['周次','课次','项目','任务主题','方案','学时','理论','实践','学习任务','预期成果','教学重点','教学难点','思政要素','课后任务','线上章节','参考模块'],
+  ...plan.rows.map((r,i)=>[r.week,i+1,r.project,r.topic,r.variant,r.hours,r.theory,r.hours-r.theory,r.task,r.outcome,r.focus,r.difficulty,r.civic,r.homework,r.chapter,src.modules.find(m=>m.id===r.moduleId)?.title||''])]
+}
+function outline(src,plan){
+ const items=B.outline.map(([k,title])=>({title,body:plan.outline[k]||'待补充'}))
+ items[0].table=[['课程名称','专业','类型','适用范围'],[src.d.name,src.d.major,src.d.type,src.title]]
+ items[2].body=(src.survey?'依据《'+src.survey.title+'》V'+src.survey.version+'，本班已交 '+src.survey.submitted+' / '+src.survey.total+' 份。\n':'')+items[2].body
+ items[3].body='课程标准 V'+src.edition+'\n'+(src.target||'请先补全课标目标')+'\n目标达成证据\n'+items[3].body
+ items[8].table=summary(src,plan)
+ items[8].width=[23,27,20,10,10,10]
+ return items
+}
+function schedule(src,plan){
+ return [{title:'教学项目与学时分配',table:summary(src,plan),width:[23,27,20,10,10,10]},
+ {title:'周次、学习任务与评价',table:[['周次与学时','项目与学习任务','重点与难点','成果与思政要素','课后安排'],
+  ...plan.rows.map((r,i)=>['第 '+r.week+' 周\n第 '+(i+1)+' 次课\n'+nHours(r),[r.project,r.topic,r.variant,r.task].filter(Boolean).join('\n'),
+   '重点　'+r.focus+'\n难点　'+r.difficulty,'成果　'+r.outcome+'\n思政　'+r.civic,[r.homework,r.chapter].filter(Boolean).join('\n')])],width:[14,26,20,23,17]}]
+}
+function unit(src,plan,r,resources){
+ const u=B.unitFor(src,plan,r),i=plan.rows.indexOf(r)
+ const used=s=>resources.find(x=>x.id===s.resource)?.title||(s.resource?'授权已变更，待替换':'')
+ const pairs=rows=>rows.map(([k,v])=>k+'　'+(v||'待填写')).join('\n')
+ return [
+  {title:'单元信息',body:topic(r,i)+'\n第 '+r.week+' 周 · '+nHours(r)+' · '+B.minutesOf(plan,r)+' 分钟\n项目　'+r.project+'\n参考模块　'+(src.modules.find(m=>m.id===r.moduleId)?.title||'暂未指定')+'\n'+u.professional},
+  {title:'学习任务与成果',body:pairs([['学习任务',r.task],['交付成果',r.outcome],['导入问题',u.question]])},
+  {title:'单元目标与重难点',body:pairs([['单元目标',u.goal],['教学重点',r.focus],['教学难点',r.difficulty],['思政要素',r.civic]])},
+  {title:'授课流程',body:'已排 '+u.flow.reduce((n,x)=>n+x.minutes,0)+' 分钟 · '+u.mode,table:[['环节与时间','教师活动','学生活动','设计意图','资源与活动'],...u.flow.map(s=>[s.title+'\n'+s.minutes+' 分钟',s.teacher,s.student,s.why,[s.kind,used(s)].filter(Boolean).join('\n')])],width:[15,25,25,18,17]},
+  {title:'板书与呈现',body:u.board},
+  {title:'教学资源与准备',body:[u.materials,...u.flow.filter(s=>s.resource).map(s=>s.title+'　'+used(s))].join('\n')},
+  {title:'任务单与评价',body:pairs([['学习任务单',u.task],['评价依据',u.rubric],['练习设计',u.practice],['递进路径',u.progression],['反馈方式',u.feedback],['课后迁移',u.transfer]])},
+  {title:'分层支持与调整',body:pairs([['基础支持',u.support],['拓展挑战',u.stretch],['课堂调整',u.adjustment]])},
+  {title:'课后反思',body:u.reflection||'授课后填写实际完成情况、作品证据和下次调整。'},
+  {title:'数字资源设计',body:pairs([['微课脚本',u.video],['动画分镜',u.storyboard],['线上章节',r.chapter],['线上学习',u.online]])},
+  {title:'教学检查',body:quality(src,plan,r)}
+ ]
+}
+function quality(src,plan,r){
+ const flags=B.checks(src,plan).filter(x=>!r||!x.id||x.id===r.id)
+ return (flags.length?flags.map(x=>'· '+x.msg).join('\n'):'本次学时、流程和任务检查通过。')+'\n□ 核对课标与目标　　□ 检查资源授权　　□ 预演课堂流程'
+}
+function catalog(src,plan){
+ return [{title:'按课次查找',table:[['课次','周次','项目与主题','学时','文件名'],...plan.rows.map((r,i)=>[i+1,r.week,[r.project,r.topic,r.variant].filter(Boolean).join('\n'),r.hours,unitName(r,i)])],width:[9,9,34,9,39]},
+  {title:'全课检查',body:quality(src,plan)}]
+}
+const unitName=(r,i)=>num(i+1,3)+'-第'+num(r.week)+'周-'+safe(r.topic)+'.docx'
+// Small, self-contained Office Open XML writer. All values are ordinary
+// text / numeric cells, including user input that begins with '='.
+function run(text,sz,bold,color){
+ return '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="微软雅黑"/>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+sz+'"/></w:rPr><w:t xml:space="preserve">'+e(text)+'</w:t></w:r>'
+}
+function paragraph(text,role='text'){
+ const [sz,bold,col,before,after]={
+  text:[22,false,'243752',0,92],title:[38,true,'102949',80,190],heading:[28,true,'1358AB',230,108],
+  small:[19,false,'546783',0,65],column:[19,true,'FFFFFF',0,0],cell:[19,false,'243752',0,28],brand:[18,true,'175CA9',0,68]
+ }[role]
+ const line=role==='cell'||role==='column'?292:355
+ return String(text??'').split(/\r?\n/).map(t=>'<w:p><w:pPr>'+(bold&&role!=='column'?'<w:keepNext/>':'')+'<w:spacing w:before="'+before+'" w:after="'+after+'" w:line="'+line+'" w:lineRule="auto"/>'+(role==='heading'?'<w:outlineLvl w:val="0"/>':'')+'</w:pPr>'+run(t,sz,bold,col)+'</w:p>').join('')
+}
+function grid(table,width,space){
+ const cols=(width||table[0].map(()=>100/table[0].length)).map(w=>Math.floor(w/100*space))
+ const borders=['top','left','bottom','right','insideH','insideV'].map(t=>'<w:'+t+' w:val="single" w:sz="5" w:color="C8D6E8"/>').join('')
+ const margins=['top','left','bottom','right'].map(t=>'<w:'+t+' w:w="85" w:type="dxa"/>').join('')
+ return '<w:tbl><w:tblPr><w:tblW w:w="'+space+'" w:type="dxa"/><w:tblBorders>'+borders+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar>'+margins+'</w:tblCellMar></w:tblPr><w:tblGrid>'+
+  cols.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+
+  table.map((cells,i)=>'<w:tr><w:trPr>'+(i?'':'<w:tblHeader/>')+'</w:trPr>'+cells.map((v,j)=>'<w:tc><w:tcPr><w:tcW w:w="'+cols[j]+'" w:type="dxa"/><w:shd w:val="clear" w:fill="'+(i?i%2?'FFFFFF':'F1F6FC':'1A599A')+'"/><w:vAlign w:val="center"/></w:tcPr>'+paragraph(v,i?'cell':'column')+'</w:tc>').join('')+'</w:tr>').join('')+'</w:tbl>'
+}
+function documentBytes(title,meta,parts,wide=false){
+ const main='word/document.xml',foot='word/footer1.xml'
+ const body=paragraph('弥帧上课　 /　教师工作稿','brand')+paragraph(title,'title')+meta.map(t=>paragraph(t,'small')).join('')+
+  parts.map((p,i)=>paragraph(num(i+1)+'　'+p.title,'heading')+(p.body?paragraph(p.body):'')+(p.table?grid(p.table,p.width,wide?14838:9906):'')).join('')
+ const page=wide?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'
+ return pack({...baseFiles(main,{[main]:'wordprocessingml.document.main',[foot]:'wordprocessingml.footer'}),
+  'word/_rels/document.xml.rels':xml+'<Relationships xmlns="'+rel+'"><Relationship Id="rId1" Type="'+office+'/footer" Target="footer1.xml"/></Relationships>',
+  [foot]:xml+'<w:ftr xmlns:w="'+word+'"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>'+run(title+'　 /　',18,false,'546783')+'<w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>',
+  [main]:xml+'<w:document xmlns:w="'+word+'" xmlns:r="'+office+'"><w:body>'+body+'<w:sectPr><w:footerReference w:type="default" r:id="rId1"/>'+page+'<w:pgMar w:top="1080" w:right="1000" w:bottom="1080" w:left="1000" w:header="520" w:footer="520" w:gutter="0"/></w:sectPr></w:body></w:document>'})
+}
+function worksheet(values,widths,title,meta){
+ const col=n=>String.fromCharCode(65+n)
+ const last=col(widths.length-1),size=values.length+2
+ const cols=widths.map((width,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+width+'" customWidth="1"/>').join('')
+ const rows=[[title],[meta],...values].map((cells,i)=>{
+  const lineCount=(t,j)=>String(t??'').split('\n').reduce((n,x)=>n+Math.max(1,Math.ceil([...x].reduce((a,c)=>a+(c.charCodeAt(0)>255?2:1),0)/(widths[j]-2))),0)
+  const h=i===0?31:i===1?40:i===2?28:Math.min(405,Math.max(30,Math.max(...cells.map(lineCount))*17+9))
+  const parts=cells.map((v,j)=>{
+   const loc=col(j)+(i+1)
+   const s=i===0?1:i===1?2:i===2?3:i%2?0:4
+   return typeof v==='number'?'<c r="'+loc+'" s="'+s+'"><v>'+v+'</v></c>':'<c r="'+loc+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+e(v)+'</t></is></c>'
+  }).join('')
+  return '<row r="'+(i+1)+'" ht="'+h+'" customHeight="1">'+parts+'</row>'
+ }).join('')
+ return xml+'<worksheet xmlns="'+sheet+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:'+last+size+'"/>'+
+ '<sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="3" topLeftCell="C4" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'+
+ '<cols>'+cols+'</cols><sheetData>'+rows+'</sheetData><autoFilter ref="A3:'+last+size+'"/><mergeCells count="2"><mergeCell ref="A1:'+last+'1"/><mergeCell ref="A2:'+last+'2"/></mergeCells>'+
+ '<pageMargins left="0.25" right="0.25" top="0.45" bottom="0.45" header="0.2" footer="0.2"/><pageSetup paperSize="'+(widths.length>8?'8':'9')+'" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'
+}
+function excel(src,plan,meta){
+ const main='xl/workbook.xml',s1='xl/worksheets/sheet1.xml',s2='xl/worksheets/sheet2.xml',sty='xl/styles.xml'
+ const fonts=[['FF223651',11],['FF124A91',15],['FFFFFFFF',11]].map(([color,size],i)=>'<font>'+(i?'<b/>':'')+'<sz val="'+size+'"/><color rgb="'+color+'"/><name val="微软雅黑"/></font>').join('')
+ const fills=['FF1A599A','FFF0F6FC'].map(color=>'<fill><patternFill patternType="solid"><fgColor rgb="'+color+'"/><bgColor indexed="64"/></patternFill></fill>').join('')
+ const xf=[[0,0],[1,0],[0,3],[2,2],[0,3]].map(([f,b])=>'<xf numFmtId="0" fontId="'+f+'" fillId="'+b+'" borderId="0" xfId="0" applyAlignment="1" applyFill="1" applyFont="1"><alignment vertical="center" wrapText="1"/></xf>').join('')
+ const styles=xml+'<styleSheet xmlns="'+sheet+'"><fonts count="3">'+fonts+'</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fills+'</fills>'+
+ '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">'+xf+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+ return pack({...baseFiles(main,{[main]:'spreadsheetml.sheet.main',[s1]:'spreadsheetml.worksheet',[s2]:'spreadsheetml.worksheet',[sty]:'spreadsheetml.styles'}),
+  [main]:xml+'<workbook xmlns="'+sheet+'" xmlns:r="'+office+'"><sheets><sheet name="项目与学时" sheetId="1" r:id="rId1"/><sheet name="周次授课计划" sheetId="2" r:id="rId2"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels':xml+'<Relationships xmlns="'+rel+'"><Relationship Id="rId1" Type="'+office+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+office+'/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+office+'/styles" Target="styles.xml"/></Relationships>',
+  [sty]:styles,[s1]:worksheet(summary(src,plan),[30,34,27,11,11,11],src.d.name+' · 项目与学时分配',meta.join('\n')),
+  [s2]:worksheet(details(src,plan),[9,9,24,28,15,9,9,9,32,27,26,26,25,28,22,24],src.d.name+' · 周次授课计划',meta.join('\n'))})
+}
+function make(src,raw,kind,options={}){
+ if(!Object.hasOwn(names,kind))throw Error('请先选择导出内容。')
+ const plan=B.parsePlan(raw,src),meta=header(src,plan,options.label||'工作稿')
+ const row=plan.rows.find(r=>r.id===options.unit),resources=options.resources||[]
+ const doc=(key,item)=>{
+  if(key==='excel')return excel(src,plan,meta)
+  if(key==='unit'&&!item)throw Error('请先选择一个授课单元。')
+  const contents=key==='unit'?unit(src,plan,item,resources):key==='schedule'?schedule(src,plan):key==='catalog'?catalog(src,plan):outline(src,plan)
+  return documentBytes(names[key],meta,contents,key==='schedule')
+ }
+ const ext=kind==='excel'?'xlsx':kind==='all'?'zip':'docx'
+ let bytes
+ if(kind==='all'){
+  const parts={'01-课程整体设计.docx':doc('overall'),'02-授课计划.docx':doc('schedule'),'02-授课计划.xlsx':doc('excel'),'03-课程单元设计/000-单元设计目录.docx':doc('catalog')}
+  plan.rows.forEach((r,i)=>{parts['03-课程单元设计/'+unitName(r,i)]=doc('unit',r)})
+  bytes=pack(parts)
+ }else bytes=doc(kind,row)
+ const name=[safe(src.d.name),safe(src.scopeName),names[kind]].join('-')+(kind==='unit'?'-'+unitName(row,plan.rows.indexOf(row)):'.'+ext)
+ return {name,bytes,blob:new Blob([bytes],{type:type[ext]})}
+}
+const api={make,outline,schedule,unit,summary,details,names}
+if(node)module.exports=api
+else g.CourseDesignFiles=api
+})(globalThis)
+
+</script>
+<script>
+'use strict'
+;(function(K,D,F){
+const {M,$,esc:e,btn:B,go,show,tag,para,sub,fields,opts,handlers:H,day,form,input,row}=K
+const {panels,side,footer,tool}=K.desktop
+Object.assign(paths,{bpFile:'M4 20h16M12 3v12m-5-5 5 5 5-5',bpCopy:'M8 8h12v13H8zM16 5V3H4v13h1',
+ bpPlan:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2m4 0h2',
+ bpFlow:'M5 3h14v5H5zM5 16h14v5H5zM12 8v8m-3-3 3 3 3-3'})
+const copies=new Map(),scopes=new Map()
+let route=null
+const uid=()=> 'u'+crypto.randomUUID().replaceAll('-','').slice(0,16)
+const copy=v=>structuredClone(v)
+const num=n=>String(n).padStart(2,'0')
+const key=(v,scope)=>JSON.stringify([K.ctx.runId,v.user,v.course,scope])
+const scopeOf=v=>scopes.get(key(v,v.classId))||(v.classId||'general')
+const saved=(v,scope)=>scope==='general'?v.designs.general:v.designs.current
+const tabNames=[['overall','课程整体设计','layers'],['schedule','授课计划','bpPlan'],['unit','课程单元设计','bpFlow']]
+const itemOf=s=>s.plan.rows.find(r=>r.id===s.focus)||s.plan.rows[0]
+const unitOf=s=>D.unitFor(s.src,s.plan,itemOf(s))
+const available=(v,s)=>v.resources.filter(r=>D.usable(M,r,s.src,v.klass,new Date().toISOString()))
+function state(v=K.view){
+ const intent=route
+ if(intent){scopes.set(key(v,v.classId),intent.scope);route=null}
+ const scope=scopeOf(v),entry=saved(v,scope),k=key(v,scope)
+ let s=copies.get(k)
+ const list=D.reportList(v,scope)
+ const batch=intent?.batch??(s?.dirty?s.batch:entry?.basis.batch??s?.batch??list[0]?.id??'')
+ const src=D.source(v,scope,list.find(q=>q.id===batch)?.id||'')
+ if(!s||!s.dirty&&((entry?.rev||0)!==s.rev||!entry&&!D.sameBasis(src.basis,s.basis))||s.saving&&entry?.rev===s.rev+1){
+  const plan=entry?copy(entry.plan):D.start(src)
+  const focus=plan.rows.some(r=>r.id===s?.focus)?s.focus:plan.rows[0].id
+  s={scope,src,batch:src.basis.batch,rev:entry?.rev||0,plan,basis:entry?.basis||src.basis,focus,
+    tab:s?.tab||'overall',dirty:false,step:0,open:s?.open||new Set(),question:s?.question||'',anchor:s?.anchor||'overview',undo:[]}
+  copies.set(k,s)
+ }
+ s.src=src
+ if(intent){
+  s.tab=intent.tab||'overall'
+  if(intent.id){
+   s.step=0
+   if(s.plan.rows.some(x=>x.id===intent.id))s.focus=intent.id
+   else s.tab='schedule'
+  }
+  if(intent.batch&&entry&&intent.batch!==entry.basis.batch){
+   s.batch=intent.batch;s.dirty=true;s.merge=true
+  }
+ }
+ s.stale=!D.sameBasis(src.basis,s.basis)
+ s.conflict=s.rev!==(entry?.rev||0)
+ return s
+}
+K.designDirty=()=>K.page==='design'&&!!copies.get(key(K.view,scopeOf(K.view)))?.dirty
+K.dropDesign=()=>{if(K.page==='design')copies.delete(key(K.view,scopeOf(K.view)))}
+const stamp=s=>s.conflict?'版本待核对':s.dirty?'有修改未保存':s.rev?'已保存 · V'+s.rev:'建议稿 · 未保存'
+const current=(html,on)=>html.replace('<button ','<button aria-pressed="'+!!on+'" ')
+const disable=(html,on)=>on?html.replace('<button ','<button disabled '):html
+const act=(title,id,icon,p,off=false)=>disable(tool(title,id,icon,p),off)
+const actions=body=>'<div class="bp-actions">'+body+'</div>'
+const group=(label,body,desc='')=>'<div class="bp-heading"><div><h2>'+e(label)+'</h2>'+(desc?sub(desc):'')+'</div>'+body+'</div>'
+const select=(label,name,optsList,value)=>fields(label,'<select data-bp="'+name+'">'+opts(optsList,value)+'</select>')
+const value=(label,key,val,limit,lines=0,attr='')=>fields(label,lines?
+ '<textarea data-bp="'+key+'" maxlength="'+limit+'" rows="'+lines+'" '+attr+'>'+e(val)+'</textarea>':
+ '<input data-bp="'+key+'" maxlength="'+limit+'" value="'+e(val)+'" '+attr+'>')
+const numeric=(label,key,n,min,max)=>fields(label,'<input type="number" data-bp="'+key+'" min="'+min+'" max="'+max+'" step="1" inputmode="numeric" value="'+e(n)+'">')
+const pair=(...body)=>'<div class="bp-pair">'+body.join('')+'</div>'
+const details=(s,id,title,body,open=false)=>'<details data-bp-open="'+id+'" '+((s.open.has(id)||open&&!s.open.has('!'+id))?'open':'')+'><summary>'+e(title)+'</summary>'+body+'</details>'
+const courseLabel=(r,i)=>num(i+1)+'　第 '+r.week+' 周 · '+(r.topic||'待命名')+(r.variant?' · '+r.variant:'')
+function mark(s){
+ s.dirty=true;K.setDirty(true)
+ const el=$('#bp-status')
+ if(el){el.textContent=stamp(s);el.classList.add('bp-pending')}
+}
+function remember(s){
+ s.undo.push({focus:s.focus,plan:copy(s.plan),basis:copy(s.basis),batch:s.batch,step:s.step})
+ if(s.undo.length>8)s.undo.shift()
+}
+function repaint(target=''){
+ const top=$('main')?.scrollTop||0,y=scrollY
+ const rail=$('.bp-index')?.parentElement?.scrollTop||0
+ K.repaint()
+ const pane=$('.bp-index')?.parentElement
+ if(pane)pane.scrollTop=rail
+ if(target==='top'){
+  $('main').scrollTop=0
+  if(!K.desktop.enabled(K.user))window.scrollTo(0,0)
+ }else if(target){$(target)?.scrollIntoView({block:'start'})}
+ else{$('main').scrollTop=top;window.scrollTo(0,y)}
+}
+function jumpTo(s,id,tab){
+ if(id&&s.focus!==id){s.step=0;s.focus=id}
+ if(tab)s.tab=tab
+ repaint(tab==='schedule'?'#bp-details':'top')
+}
+function warnings(v,s){
+ let html=''
+ if(s.conflict)html+='<div class="bp-alert">'+para('另一台设备已保存新版。你的修改还在本页，请先核对版本。')+B('核对版本','bpCompare',{},'soft')+'</div>'
+ if(s.stale)html+='<div class="bp-alert">'+para('标准、班级或问卷有更新。已保留原文，请核对本次采用的依据。')+B('更新依据','bpBasis',{},'soft')+'</div>'
+ return html
+}
+function heading(v,s){
+ const src=s.src
+ const scope=D.classScopes(v)
+ const change=scope.length>1?'<select aria-label="设计适用范围" data-bp="scope">'+opts(scope.map(x=>[x.id,x.name]),src.scope)+'</select>':tag('课程通用')
+ return '<div class="bp-title"><div><h1>'+e(v.draft.name)+'</h1>'+
+  '<div class="bp-meta"><span>课标 V'+src.edition+'</span><i></i><span>'+src.hours+' 学时</span><i></i><span>'+s.plan.rows.length+' 次课</span></div></div>'+
+  '<div class="bp-scope">'+change+'<small id="bp-status" role="status" class="'+(s.dirty?'bp-pending':'')+'">'+e(stamp(s))+'</small></div></div>'+warnings(v,s)
+}
+function evidence(v,s){
+ const {src}=s,a=src.survey,list=D.reportList(v,src.scope)
+ const choose=list.length?'<select aria-label="学情依据" data-bp="batch">'+opts([['','暂不引用问卷'],...list.map(x=>[x.id,x.title+' · V'+x.version])],src.basis.batch)+'</select>':''
+ const body=src.linked?(a?'<b>'+a.submitted+' / '+a.total+' 人已交</b>　<span>教师已核对 '+a.reviewed+' 份</span>':'可按课堂观察填写学生分析，也可关联本班问卷。'):'通用设计不引用任何班级的调研结果。可先写整体安排，建班后再按班调整。'
+ return '<section class="bp-evidence"><div class="bp-line"><strong>'+ic('kbSurvey')+(src.linked?'本班学情':'设计依据')+'</strong>'+choose+'</div>'+
+  '<div class="bp-line"><p>'+body+'</p>'+actions((a?B('查看汇总','bpFindings',{},'text'):src.linked?go('学情调研','inquiry','text'):go('课程标准','structure','text'))+
+  (src.linked&&v.designs.general?B('沿用通用设计','bpAdapt',{},'text'):'') )+'</div></section>'
+}
+const outlineLabels={aim:'目标达成证据',students:'学生分析',timing:'进程安排'}
+function overall(v,s){
+ const src=s.src
+ const body=D.outline.map(([k,label],i)=>{
+  const extra=k==='aim'?'<div class="bp-target">'+tag('同步课标 V'+src.edition)+para(src.target||'尚未填写课程目标。请在课程标准中维护技能、知识、素质和思政目标。')+go('编辑课程标准','structure','text','edit')+'</div>':''
+  const append=k==='students'&&src.survey?B('对照问卷建议','bpFindings',{},'soft','kbSurvey'):k==='timing'?B('查看授课计划','bpTab',{tab:'schedule'},'soft','bpPlan'):''
+  const lines=['students','content','assessment'].includes(k)?5:3
+  return '<section class="bp-section" id="bp-'+k+'"><div class="bp-line"><h2><em>'+num(i+1)+'</em>'+label+'</h2>'+append+'</div>'+extra+
+   value(outlineLabels[k]||label,'outline.'+k,s.plan.outline[k],2200,lines,'aria-label="'+(outlineLabels[k]||label)+'"')+'</section>'
+ }).join('')
+ return evidence(v,s)+'<article class="bp-outline">'+body+'</article>'+actions(B('继续编排授课计划','bpTab',{tab:'schedule'},'primary','arrow'))
+}
+function stats(s){
+ const a=D.total(s.plan),flags=a.hours!==s.src.hours||a.practice<0
+ return '<div class="bp-stats" id="bp-stats">'+[['已排学时',a.hours+' / '+s.src.hours],['授课周数',a.weeks+' 周'],['理论学时',a.theory],['实践学时',a.practice]].map(([t,n],i)=>'<div class="'+(flags&&i===0?'bp-pending':'')+'"><small>'+t+'</small><strong>'+n+'</strong></div>').join('')+'</div>'
+}
+const units=s=>select('选择课次','focus',s.plan.rows.map((r,i)=>[r.id,courseLabel(r,i)]),s.focus)
+function timetable(v,s){
+ const p=s.plan,r=itemOf(s),i=p.rows.indexOf(r)
+ const add=disable(B('添加课次','bpAdd',{},'soft','plus'),p.rows.length>=120)
+ const tools=actions(B('重新排课','bpReset',{},'text','bpPlan')+add)
+ const line=p.rows.map((t,j)=>'<button type="button" data-a="bpPick" data-p="'+e(JSON.stringify({id:t.id,tab:'schedule'}))+'" aria-pressed="'+(t.id===r.id)+'"><small>'+num(j+1)+'</small><span>第 '+e(t.week)+' 周</span><b>'+e(t.topic||'待命名')+'<small>'+e([t.project,t.variant].filter(Boolean).join(' · '))+'</small></b><span>'+e(t.hours)+'</span><span>'+e(t.theory)+'</span><span>'+(t.hours-t.theory)+'</span></button>').join('')
+ const table='<div class="bp-grid" aria-label="周次与任务"><div><span>课次</span><span>周次</span><span>任务 / 项目</span><span>学时</span><span>理论</span><span>实践</span></div><div class="bp-scroll">'+line+'</div></div>'
+ const movements=actions(act('上移课次','bpMove','qbUp',{dir:-1},!i)+act('下移课次','bpMove','qbDown',{dir:1},i===p.rows.length-1)+
+  act('复制课次','bpAdd','bpCopy',{duplicate:true},p.rows.length>=120)+act('删除课次','bpRemove','cross',{confirmText:'删除这次课及其单元设计？保存前可撤销。'},p.rows.length===1))
+ const data=(k,label,lines)=>value(label,'row.'+k,r[k],D.fieldLimits[k],lines)
+ const moduleNames=[['','暂不关联'],...s.src.modules.map(m=>[m.id,m.title])]
+ if(r.moduleId&&!s.src.modules.some(m=>m.id===r.moduleId))moduleNames.push([r.moduleId,'原模块已移除 · 请重选'])
+ return stats(s)+group('周次与任务',tools)+table+
+  '<section id="bp-details">'+group('第 '+num(i+1)+' 次课',movements)+units(s)+
+  '<div class="bp-hours">'+numeric('周次','row.week',r.week,1,80)+numeric('总学时','row.hours',r.hours,1,40)+numeric('理论学时','row.theory',r.theory,0,40)+
+  numeric('分钟 / 学时','minutes',p.minutes,30,50)+'</div>'+
+  sub('每学时分钟数适用于本课程设计的所有课次。实践学时按总学时减去理论学时计算。')+
+  pair(select('课标模块','row.moduleId',moduleNames,r.moduleId),data('project','项目名称'))+
+  pair(data('topic','任务主题'),data('variant','方案名（选填）'))+data('task','学习任务',2)+
+  data('outcome','预期成果',2)+pair(data('focus','教学重点',3),data('difficulty','教学难点',3))+
+  data('civic','思政要素',2)+pair(data('homework','课后任务',2),data('chapter','线上章节（选填）',2))+
+  actions(B('设计本次课','bpTab',{tab:'unit'},'primary','bpFlow'))+'</section>'
+}
+function stepList(s,u){
+ const time=D.minutesOf(s.plan,itemOf(s)),sum=u.flow.reduce((n,x)=>n+(+x.minutes||0),0)
+ const buttons=u.flow.map((x,i)=>'<button type="button" data-a="bpStage" data-p="'+e(JSON.stringify({i}))+'" aria-pressed="'+(s.step===i)+'"><small>'+num(i+1)+'</small><b>'+e(x.title||'未命名')+'</b><span>'+e(x.minutes||0)+' 分</span></button>').join('')
+ return group('授课流程',actions('<span id="bp-clock" class="'+(time===sum?'':'bp-pending')+'">'+sum+' / '+time+' 分钟</span>'+B('配平时间','bpBalance',{},'text','time'))) +
+ '<div class="bp-steps">'+buttons+disable(B('添加环节','bpPlusStep',{},'bp-insert','plus'),u.flow.length>=12)+'</div>'
+}
+function stage(v,s,u){
+ const i=s.step,x=u.flow[i],list=[['','暂不引用'],...available(v,s).map(r=>[r.id,r.title])]
+ if(x.resource&&!list.some(([id])=>id===x.resource))list.push([x.resource,'授权或范围已变化 · 请重新选择'])
+ const movement=actions(act('上移环节','bpMoveStep','qbUp',{dir:-1},!i)+act('下移环节','bpMoveStep','qbDown',{dir:1},i===u.flow.length-1)+
+  act('删除环节','bpRemoveStep','cross',{confirmText:'删除当前环节？保存前可撤销。'},u.flow.length===1))
+ const field=(k,label,lines=3)=>value(label,'step.'+k,x[k],D.stepsLimits[k],lines)
+ return '<section id="bp-stage">'+group('环节 '+num(i+1)+' / '+num(u.flow.length),movement)+
+  '<div class="bp-stage-id">'+field('title','环节名称',0)+numeric('时长（分钟）','step.minutes',x.minutes,1,2000)+'</div>'+
+  pair(select('活动类型','step.kind',D.assignmentTypes,x.kind),select('引用知识库资源','step.resource',list,x.resource))+
+  ((!x.resource&&list.length===1)?sub('暂无适用资源。可先设计活动，稍后在知识库核对授权。'):'')+
+  pair(field('teacher','教师活动'),field('student','学生活动'))+field('why','设计意图',2)+'</section>'
+}
+function unit(v,s){
+ const r=itemOf(s),u=unitOf(s),i=s.plan.rows.indexOf(r)
+ s.step=Math.min(s.step,u.flow.length-1)
+ const field=(k,label,n=3)=>value(label,'unit.'+k,u[k],D.unitLimits[k],n)
+ const info=[['第 '+r.week+' 周',r.hours+' 学时',r.project,r.variant].filter(Boolean).join(' · '),r.task].filter(Boolean).join('\n')
+ return '<div class="bp-unit-heading">'+units(s)+B('调整计划','bpTab',{tab:'schedule'},'text','bpPlan')+'</div>'+
+  '<div class="bp-brief">'+para(info)+sub('成果　'+(r.outcome||'待填写'))+(s.src.survey?.submitted?B('按本班学情调整','bpGuide',{},'text','kbSurvey'):'')+'</div>'+
+  stepList(s,u)+stage(v,s,u)+
+  details(s,'task','目标、任务与评价',field('goal','单元目标')+field('question','观察问题')+field('task','学生任务单')+field('rubric','评价依据')+field('professional','岗位与标准'),true)+
+  details(s,'practice','练习、反馈与课后迁移',select('练习方式','unit.mode',D.modes,u.mode)+field('practice','练习设计')+field('progression','递进路径')+field('feedback','反馈方式')+field('transfer','课后迁移'))+
+  details(s,'support','分层支持与课堂调整',pair(field('support','基础支持'),field('stretch','拓展挑战'))+field('adjustment','课堂调整'))+
+  details(s,'media','板书、资源与数字内容',field('board','板书设计')+field('materials','准备清单')+field('video','微课脚本')+field('storyboard','动画分镜')+field('online','线上学习'))+
+  details(s,'review','课后反思',field('reflection','实际完成、作品证据与下次调整',4))+
+  '<div class="bp-line">'+disable(B('上次课','bpPick',{id:s.plan.rows[i-1]?.id},'soft','qbUp'),!i)+B('转入备课','bpPreview',{},'primary','arrow')+
+  disable(B('下次课','bpPick',{id:s.plan.rows[i+1]?.id},'soft','qbDown'),i===s.plan.rows.length-1)+'</div>'
+}
+function checklist(v,s){
+ const flags=D.checks(s.src,s.plan),list=available(v,s)
+ for(const r of s.plan.rows)if(s.plan.units[r.id]?.flow?.some(x=>x.resource&&!list.some(y=>y.id===x.resource)))flags.push({id:r.id,msg:'第 '+r.week+' 周的资源授权已变化，请替换。'})
+ return '<div class="bp-checks">'+group('设计检查',tag(flags.length?flags.length+' 项待核对':'已通过',flags.length?'amber':'green'))+
+  (flags.length?flags.map(x=>'<div class="bp-check">'+para(x.msg)+B(x.id?'查看单元':'查看计划','bpPick',{id:x.id,tab:x.id?'unit':'schedule'},'text','arrow')+'</div>').join(''):
+  sub('学时与环节时间相符，课次已填写必要项目。请再核对教学内容和授权。'))+
+  actions(B('版本记录','bpHistory',{},'soft','time'))+'</div>'
+}
+function index(s){
+ const a=D.total(s.plan)
+ return '<div class="bp-index">'+group(s.tab==='overall'?'整体设计目录':'授课单元',tag(s.tab==='overall'?'9 项':s.plan.rows.length+' 次课'))+
+  (s.tab==='overall'?D.outline.map(([key,label],i)=>current(B(num(i+1)+'　'+label,'bpAnchor',{key}),s.anchor===key)).join('')+
+  '<hr>'+B('编排授课计划','bpTab',{tab:'schedule'},'text','bpPlan'):
+  sub(a.hours+' / '+s.src.hours+' 学时 · '+a.weeks+' 周')+
+  s.plan.rows.map((r,i)=>current(B(courseLabel(r,i),'bpPick',{id:r.id}),r.id===s.focus)).join(''))+'</div>'
+}
+function assist(s){
+ const hint={overall:'依据问卷分析学情，或检查与课标的衔接…',schedule:'按 16 周重新安排，或检查学时与任务…',unit:'配平时间、增加互评，或检查本节流程…'}[s.tab]
+ return '<div class="kb-assist bp-assist"><div class="kb-chat"><label>'+ic('ai')+'<input id="bp-ask" aria-label="课程设计助手" value="'+e(s.question)+'" maxlength="180" placeholder="'+e(hint)+'"></label><div>'+
+  tool('添加参考内容','bpInsert','plus')+B(s.tab==='overall'?'学情建议':s.tab==='schedule'?'核对学时':'检查流程','bpAsk',{kind:s.tab==='overall'?'survey':'check'},'text')+
+  '<span></span><small>本机规则 · 确认后写入</small>'+tool('生成建议','bpAsk','sendUp',{},'primary')+'</div></div></div>'
+}
+K.pages.design=v=>{
+ const s=state(v)
+ const tabs='<nav class="kb-tabs bp-tabs" aria-label="课程设计">'+tabNames.map(([tab,label,icon])=>current(B(label,'bpTab',{tab},'',icon),tab===s.tab)).join('')+'</nav>'
+ const content=s.tab==='overall'?overall(v,s):s.tab==='schedule'?timetable(v,s):unit(v,s)
+ const center='<div class="bp-page">'+heading(v,s)+content+'</div>'
+ const tools=B('导出','bpFiles',{},'','bpFile')+B('保存设计','bpSave',{},s.tab==='unit'?'':'primary','save2')+(s.tab==='unit'?B('转入备课','bpPreview',{},'primary','arrow'):'')
+ const undo=disable(B('撤销','bpUndo',{},'soft','undo'),!s.undo.length)
+ const history=B('版本记录','bpHistory',{},'soft','time')
+ if(!K.desktop.enabled(v.user))return tabs+'<div class="bp-touch">'+actions(tools)+'</div>'+center+
+  actions(undo+history+B('设计检查','bpAsk',{kind:'check'},'soft','tick'))+assist(s)
+ const panel=panels(['设计目录','设计检查'])+side(index(s))+side(checklist(v,s))+footer(undo+history)
+ return {tabs,tools,center,panel,panelTitle:'课程设计目录与检查',assist:assist(s),status:'　·　仅教师可见，转入备课需确认'}
+}
+function close(){if($('#modal').open)$('#modal').close()}
+function writeUnit(s){
+ const r=itemOf(s)
+ return s.plan.units[r.id]??={}
+}
+function flow(s){
+ const o=writeUnit(s)
+ return o.flow??=unitOf(s).flow
+}
+function edit(s,el){
+ const [field,k]=el.dataset.bp.split('.')
+ const val=el.type==='number'&&el.value!==''?Number(el.value):el.value
+ if(field==='outline'){s.plan.outline[k]=val;s.anchor=k}
+ else if(field==='row'){itemOf(s)[k]=val}
+ else if(field==='minutes')s.plan.minutes=val
+ else if(field==='unit')writeUnit(s)[k]=val
+ else if(field==='step')flow(s)[s.step][k]=val
+ else return
+ mark(s)
+}
+function updateIndicators(v,s){
+ if($('#bp-stats'))$('#bp-stats').outerHTML=stats(s)
+ if($('#bp-clock')){
+  const u=unitOf(s),required=D.minutesOf(s.plan,itemOf(s)),n=u.flow.reduce((t,x)=>t+(+x.minutes||0),0)
+  $('#bp-clock').textContent=n+' / '+required+' 分钟'
+  $('#bp-clock').classList.toggle('bp-pending',n!==required)
+  const step=$('.bp-steps [aria-pressed=true]')
+  if(step){step.querySelector('b').textContent=u.flow[s.step].title||'未命名';step.querySelector('span').textContent=(u.flow[s.step].minutes||0)+' 分'}
+ }
+ if($('.bp-index'))$('.bp-index').outerHTML=index(s)
+ if($('.bp-checks'))$('.bp-checks').outerHTML=checklist(v,s)
+ const button=$('[data-a=bpUndo]')
+ if(button)button.disabled=!s.undo.length
+ if($('.bp-scroll')){
+  const r=itemOf(s),cols=$('.bp-scroll [aria-pressed=true]').children
+  cols[1].textContent='第 '+r.week+' 周'
+  cols[2].firstChild.textContent=r.topic||'待命名'
+  cols[2].querySelector('small').textContent=[r.project,r.variant].filter(Boolean).join(' · ')
+  cols[3].textContent=r.hours;cols[4].textContent=r.theory;cols[5].textContent=r.hours-r.theory
+  $('[data-bp=focus]').selectedOptions[0].textContent=courseLabel(r,s.plan.rows.indexOf(r))
+ }
+}
+K.enhance.design=v=>{
+ const s=state(v),box=$('.bp-page'),ask=$('#bp-ask')
+ ask.oninput=()=>{s.question=ask.value}
+ ask.onkeydown=ev=>{if(!ev.isComposing&&ev.key==='Enter'){ev.preventDefault();H.bpAsk({})}}
+ for(const x of box.querySelectorAll('details[data-bp-open]'))x.ontoggle=()=>{
+  const k=x.dataset.bpOpen
+  s.open.delete(x.open?'!'+k:k);s.open.add(x.open?k:'!'+k)
+ }
+ let snapshot=true
+ box.addEventListener('focusin',ev=>{
+  snapshot=true
+  const x=ev.target.dataset.bp
+  if(x?.startsWith('outline.'))s.anchor=x.split('.')[1]
+ })
+ box.oninput=ev=>{
+  const el=ev.target
+  if(!el.dataset.bp||el.tagName==='SELECT')return
+  if(snapshot){remember(s);snapshot=false}
+  edit(s,el)
+  if(el.type==='number'||el.dataset.bp==='step.title'||el.dataset.bp==='row.topic')updateIndicators(v,s)
+  else if($('[data-a=bpUndo]'))$('[data-a=bpUndo]').disabled=false
+ }
+ box.onchange=ev=>{
+  const el=ev.target,k=el.dataset.bp
+  if(!k)return
+  if(k==='scope'){
+   if(!K.discard()){el.value=s.scope;return}
+   scopes.set(key(v,v.classId),el.value);repaint('top');return
+  }
+  if(k==='batch'){
+   const next=el.value;el.value=s.src.basis.batch
+   chooseBasis(v,s,next);return
+  }
+  if(k==='focus'){jumpTo(s,el.value,s.tab);return}
+  if(el.tagName==='SELECT'){remember(s);edit(s,el)}
+  updateIndicators(v,s)
+ }
+ if($('.bp-scroll')){const selected=$('.bp-scroll [aria-pressed=true]');$('.bp-scroll').scrollTop=selected.offsetTop-56}
+ if(s.merge){s.merge=false;chooseBasis(v,s,s.batch)}
+}
+H.bpTab=({tab})=>{
+ const s=state(),from=s.tab
+ s.tab=tab
+ repaint(from==='unit'&&tab==='schedule'?'#bp-details':'top')
+}
+H.bpPick=({id,tab})=>{close();const s=state();jumpTo(s,id,tab||s.tab)}
+H.bpStage=({i})=>{state().step=i;repaint()}
+H.bpAnchor=({key})=>{close();const s=state();s.anchor=key;s.tab='overall';repaint('#bp-'+key)}
+H.bpFromSurvey=async({cid,id})=>{
+ const q=K.view.campaigns.find(r=>r.id===id)
+ if(!q?.targets.includes(cid)||!['open','paused','closed'].includes(q.status))return K.fail('请先选择已发放问卷和教学班。')
+ if(!K.discard())return
+ route={scope:cid,batch:id};K.ctx.classId=cid;K.ctx.roomId=''
+ await K.jump('design',true)
+}
+H.bpUndo=()=>{
+ const s=state(),prev=s.undo.pop()
+ if(!prev)return
+ Object.assign(s,prev);mark(s);repaint()
+}
+function swapped(list,i,dir){
+ if(!list[i+dir])return
+ const other=list[i+dir];list[i+dir]=list[i];list[i]=other
+}
+function changed(s,fn,target){
+ remember(s);fn();mark(s);close();repaint(target)
+}
+H.bpMove=({dir})=>{
+ const s=state(),rows=s.plan.rows,i=rows.indexOf(itemOf(s))
+ if(!rows[i+dir])return
+ changed(s,()=>{
+  // Reorder the lesson in the timetable, keeping the original time slots.
+  const prev=rows[i].week;rows[i].week=rows[i+dir].week;rows[i+dir].week=prev
+  swapped(rows,i,dir)
+ },'#bp-details')
+}
+H.bpAdd=({duplicate})=>{
+ const s=state(),r=itemOf(s),rows=s.plan.rows
+ if(rows.length>=120)return K.fail('已达到 120 个课次。')
+ const i=rows.indexOf(r)+1,id=uid()
+ const week=duplicate?r.week:Math.min(80,(+r.week||1)+1,rows[i]?.week||80)
+ const a=duplicate?{...copy(r),id,variant:('副本 '+(r.variant||'')).trim().slice(0,80)}:
+  {...D.makeRow(s.src,s.src.modules.find(m=>m.id===r.moduleId),id,week,r.hours,r.theory),topic:'新任务'}
+ changed(s,()=>{
+  rows.splice(i,0,a)
+  if(duplicate&&s.plan.units[r.id])s.plan.units[id]=copy(s.plan.units[r.id])
+  s.tab='schedule';s.focus=id;s.step=0
+ },'#bp-details')
+}
+H.bpRemove=()=>{
+ const s=state(),rows=s.plan.rows,i=rows.indexOf(itemOf(s))
+ if(rows.length===1)return
+ changed(s,()=>{delete s.plan.units[s.focus];rows.splice(i,1);s.focus=(rows[i]||rows.at(-1)).id;s.step=0},'#bp-details')
+}
+H.bpReset=({count})=>{
+ const s=state()
+ show('重新安排授课计划',para('按课标模块的学时比例分配 '+s.src.hours+' 学时，每周生成一次课。')+
+  sub('将重建当前设计的授课计划和单元内容，保留整体设计、已建备课和发布记录。保存前可撤销。')+
+  form('bpGenerate',input('weeks','实际授课周数',count||s.src.weeks,'number'),'确认重新排课'))
+}
+H.bpGenerate=({weeks})=>{
+ const s=state(),w=M.number(weeks,1,Math.min(80,s.src.hours))
+ if(!Number.isInteger(w))return K.fail('请填写整数周数。')
+ const rows=D.detached({rows:D.schedule(s.src,w),units:{}},uid).rows
+ changed(s,()=>{s.plan.rows=rows;s.plan.units={};s.tab='schedule';s.focus=rows[0].id;s.step=0},'top')
+}
+H.bpMoveStep=({dir})=>{
+ const s=state()
+ if(!unitOf(s).flow[s.step+dir])return
+ changed(s,()=>{swapped(flow(s),s.step,dir);s.step+=dir})
+}
+H.bpRemoveStep=()=>{
+ const s=state()
+ if(unitOf(s).flow.length<=1)return
+ changed(s,()=>{const f=flow(s);f.splice(s.step,1);s.step=Math.max(0,s.step-1)})
+}
+H.bpPlusStep=({peer})=>{
+ const s=state(),u=unitOf(s)
+ if(u.flow.length>=12)return K.fail('每次课最多 12 个环节。')
+ const x={title:'新环节',kind:'其他活动',minutes:5,teacher:'',student:'',why:'',resource:''}
+ if(peer)Object.assign(x,{title:'互评修订',kind:'互评修订',teacher:'展示量规，邀请学生指出一处可观察的证据。',student:'交换阶段稿，提出一条建议并据此修订。',why:'用同伴反馈检查任务和作品是否一致。'})
+ changed(s,()=>{flow(s).splice(++s.step,0,x);s.tab='unit'},'#bp-stage')
+}
+H.bpBalance=()=>{
+ const s=state(),u=unitOf(s),mins=D.minutesOf(s.plan,itemOf(s))
+ if(!Number.isInteger(mins)||mins<u.flow.length||mins>2000)return K.fail('请先在授课计划中核对学时和分钟数。')
+ const before=u.flow.map(x=>x.minutes),after=D.splitTime(mins,before.map(n=>Math.max(1,(+n||1)-1)))
+ show('配平 '+mins+' 分钟',sub('按当前时长的比例调整，每个环节至少 1 分钟。活动、顺序和资源保持原样。')+
+  u.flow.map((x,i)=>row(x.title,'',tag(before[i]+' → '+after[i]+' 分钟'))).join('')+B('采用时间分配','bpApplyTime',{after},'primary'))
+}
+H.bpApplyTime=({after})=>{
+ const s=state()
+ changed(s,()=>{flow(s).forEach((x,i)=>x.minutes=after[i]);s.tab='unit'})
+}
+function chooseBasis(v,s,batch,showAll=false){
+ const src=D.source(v,s.scope,batch)
+ const facts=src.survey?D.findings(src.survey):[]
+ const intro=D.intro(src),basis=src.basis
+ const same=D.sameBasis(s.basis,basis)
+ const current=s.basis
+ const report=b=>'课标 V'+b.edition+' · '+b.hours+' 学时 · '+(b.survey?'《'+b.survey.title+'》V'+b.survey.version+' · '+b.survey.submitted+' 人已交':'未引用问卷')
+ const note=!same?row('原依据',report(current))+row('本次依据',report(basis)):''
+ const lost=s.plan.rows.filter(r=>r.moduleId&&!src.modules.some(m=>m.id===r.moduleId))
+ const text=lost.length?para('有 '+lost.length+' 次课的原模块已移除。采用新依据时会解除这些关联，保留任务和流程。','warn'):''
+ const desc=showAll&&facts.length?facts.map(x=>para(x)).join('')+group('教学建议','')+D.advice(src.survey).map(x=>para(x)).join(''):para(intro)
+ show(same?'学情建议':'核对设计依据',note+text+'<div class="bp-dialog">'+desc+'</div>'+
+  sub('仅使用当前班已提交答卷的汇总。不会带入姓名、开放题原文、个人作品或暂存答卷。')+
+  (s.plan.outline.students?'<details><summary>查看当前的学生分析</summary>'+para(s.plan.outline.students)+'</details>':'')+
+  actions(B(!same?'只更新依据，保留原文':'保留原文','bpUseBasis',{batch,keep:true},'soft')+
+   B('替换学生分析','bpUseBasis',{batch,keep:false},'primary')))
+}
+H.bpBasis=()=>{const s=state();chooseBasis(K.view,s,s.src.basis.batch)}
+H.bpFindings=()=>{const s=state();chooseBasis(K.view,s,s.src.basis.batch,true)}
+function unlinkRemoved(s,src){
+ for(const r of s.plan.rows)if(r.moduleId&&!src.modules.some(m=>m.id===r.moduleId))r.moduleId=''
+}
+H.bpUseBasis=({batch,keep})=>{
+ const s=state(),src=D.source(K.view,s.scope,batch)
+ if(keep&&D.sameBasis(s.basis,src.basis))return close()
+ changed(s,()=>{
+  unlinkRemoved(s,src);s.batch=batch;s.basis=src.basis;s.src=src
+  if(!keep){s.plan.outline.students=D.intro(src);s.tab='overall';s.anchor='students'}
+ },keep?'':'#bp-students')
+}
+H.bpAdapt=()=>{
+ const s=state(),base=K.view.designs.general
+ if(!s.src.linked||!base)return
+ show('沿用课程通用设计',para('将通用 V'+base.rev+' 的整体设计、授课计划和单元复制到「'+s.src.scopeName+'」，覆盖本页内容。')+
+  sub('学生分析按本班当前依据重新起草。请核对班级学时和参考模块，通用原稿不变。')+
+  B('复制到本班工作稿','bpCopyBase',{},'primary','bpCopy'))
+}
+H.bpCopyBase=()=>{
+ const s=state()
+ changed(s,()=>{
+  s.plan=D.detached(K.view.designs.general.plan,uid);s.plan.outline.students=D.intro(s.src)
+  unlinkRemoved(s,s.src);s.basis=s.src.basis;s.batch=s.basis.batch
+  s.focus=s.plan.rows[0].id;s.step=0;s.tab='overall'
+ },'top')
+}
+function versionSummary(entry){
+ const a=D.total(entry.plan)
+ return 'V'+entry.rev+' · '+day(entry.at)+' · '+entry.plan.rows.length+' 次课 · '+a.hours+' 学时 · 标准 V'+entry.basis.edition
+}
+H.bpHistory=()=>{
+ const s=state(),x=saved(K.view,s.scope)
+ show('设计版本记录',sub(s.src.scopeName+' · 保留最近三次保存。取回的内容先进入本页工作稿，再次保存会创建新版本。')+
+  (x?[x,...x.history].map(v=>row('设计 V'+v.rev,versionSummary(v),B('取回','bpRestore',{rev:v.rev,confirmText:'取回该版作为当前工作稿？尚未保存的修改可用撤销找回。'},'soft','undo'))).join(''):para('还没有保存的版本。')))
+}
+H.bpRestore=({rev})=>{
+ const s=state(),x=saved(K.view,s.scope),entry=[x,...x.history].find(y=>y.rev===rev)
+ changed(s,()=>{
+  s.plan=copy(entry.plan);s.batch=entry.basis.batch;s.basis=copy(entry.basis)
+  s.focus=s.plan.rows[0].id;s.tab='overall';s.step=0
+ },'top')
+}
+H.bpCompare=()=>{
+ const s=state(),entry=saved(K.view,s.scope)
+ const fields=D.outline.filter(([k])=>s.plan.outline[k]!==entry.plan.outline[k]).map(([k,label])=>'<details><summary>'+label+'</summary>'+row('本页',s.plan.outline[k])+row('另一设备',entry.plan.outline[k])+'</details>').join('')
+ const desc=p=>p.rows.map(courseLabel).join('\n')
+ const lessons=JSON.stringify([s.plan.minutes,s.plan.rows,s.plan.units])!==JSON.stringify([entry.plan.minutes,entry.plan.rows,entry.plan.units])
+ show('核对不同版本',para('另一设备已保存 '+versionSummary(entry))+
+  fields+(lessons?'<details><summary>授课计划或单元设计有变更</summary>'+row('本页课次',desc(s.plan))+row('另一设备课次',desc(entry.plan))+'</details>':'')+
+  sub('可以先导出本页内容。保留本页后仍须手动保存，新版会留在版本记录里。')+actions(B('改用已保存版','bpOther',{confirmText:'放弃本页改动，载入已保存版本？'},'soft')+B('保留本页待保存','bpKeep',{rev:entry.rev},'primary')))
+}
+H.bpOther=()=>{close();K.dropDesign();repaint('top')}
+H.bpKeep=({rev})=>{const s=state();s.rev=rev;mark(s);close();repaint('top')}
+function validated(v,s,exporting=false){
+ if(s.conflict&&!exporting)throw Error('请先核对另一台设备保存的版本。')
+ if(s.stale)throw Error('课标或调研信息已变化，请先更新依据。')
+ const p=D.parsePlan(s.plan,s.src),list=available(v,s)
+ for(const r of p.rows)for(const x of p.units[r.id]?.flow||[]){
+  if(x.resource&&!list.some(t=>t.id===x.resource))throw Error('第 '+r.week+' 周「'+x.title+'」的资料已不适用，请先替换或移除。')
+ }
+ return p
+}
+async function commit(prepare=false){
+ const s=state(),v=K.view,plan=validated(v,s)
+ const payload={scope:s.scope,rev:s.rev,batch:s.basis.batch,basis:s.basis,plan}
+ if(prepare)Object.assign(payload,{unit:s.focus,planId:v.planId,confirm:true})
+ if(s.saving)return
+ s.saving=true
+ try{
+  const result=await K.send(prepare?'design.prepare':'design.save',payload,prepare?'prep':'',prepare?'设计已保存，已建立新课次草稿':'课程设计已保存')
+  if(result?.designRev){
+   s.dirty=false
+   if(prepare)copies.delete(key(v,s.scope))
+  }
+ }finally{s.saving=false}
+}
+H.bpSave=()=>commit()
+H.bpPreview=()=>{
+ const s=state(),v=K.view,p=validated(v,s)
+ const lesson=D.toLesson(s.src,p,s.focus),r=itemOf(s),u=unitOf(s)
+ if(!r.topic.trim()||!r.task.trim()||!r.outcome.trim()||!u.goal.trim()||!lesson.prompt||!lesson.task)return K.fail('请补齐主题、学习任务、成果、目标、问题与学生任务单。')
+ if(u.flow.reduce((n,x)=>n+Number(x.minutes),0)!==lesson.minutes)return H.bpBalance()
+ show('确认转入备课',para(lesson.lesson)+'<div class="bp-dialog">'+row('课次流程 · '+lesson.minutes+' 分钟',lesson.flow.join('\n'))+
+  row('观察问题',lesson.prompt)+row('学生任务单',lesson.task)+
+  row('引用资源',lesson.resourceIds.map(id=>v.resources.find(r=>r.id===id).title).join('、')||'暂未引用')+'</div>'+
+  sub('将保存本次设计，并另建课次草稿。原草稿「'+v.draft.lesson+'」可在课次草稿中找回。教师活动、评价依据、学情分析保留在教师端。')+
+  sub('此操作不会发布。发布时再确认教学班和可见内容。')+actions(B('返回修改','close')+B('保存并新建备课草稿','bpConfirm',{rev:v.revision,unit:s.focus},'primary','arrow')))
+}
+H.bpConfirm=({rev,unit})=>{
+ if(rev!==K.view.revision||state().focus!==unit)return K.fail('数据已更新，请重新预览。')
+ return commit(true)
+}
+K.designPrep=v=>{
+ const a=v.unitOrigin
+ if(!a)return ''
+ return '<details class="bp-origin"><summary>来自单元设计 V'+a.rev+' · 第 '+a.week+' 周 · '+e(a.topic)+'</summary>'+
+  sub(a.label+' · 课标 V'+a.edition+' · 以下为转入时的教师参考，仅教师可见。')+row('单元目标',a.goal)+row('成果与评价',a.outcome+'\n'+a.rubric)+
+  a.flow.map(x=>row(x.title+' · '+x.minutes+' 分钟 · '+x.kind,'教师　'+x.teacher+'\n学生　'+x.student+'\n意图　'+x.why)).join('')+
+  (a.adjustment?'<details><summary>练习与分层支持</summary>'+row('练习设计',a.practice)+row('反馈方式',a.feedback)+row('基础支持',a.support)+row('拓展挑战',a.stretch)+row('课堂调整',a.adjustment)+'</details>':'')+
+  B('打开对应设计','bpOrigin',{},'soft','bpFlow')+'</details>'
+}
+H.bpOrigin=async()=>{
+ const a=K.view.unitOrigin
+ if(!K.discard())return
+ route={scope:a.scope,tab:'unit',id:a.id}
+ if(a.scope!=='general'){K.ctx.classId=a.scope;K.ctx.roomId=''}
+ await K.jump('design',true)
+ if(itemOf(state()).id!==a.id)K.note('原单元已重新编排。现显示最新授课计划，原流程仍保留在备课草稿中。')
+}
+H.bpFiles=()=>{
+ const s=state()
+ validated(K.view,s,true)
+ const choices=[['overall','九项设计 · 同步课标目标','Word'],['schedule','项目分配和周次安排','Word'],['excel','项目学时、周次明细两张表','Excel'],['unit',itemOf(s).topic,'Word'],['all','整体设计、授课计划、目录与 '+s.plan.rows.length+' 个单元','ZIP']]
+ show('导出可编辑文件',sub(s.src.scopeName+' · '+stamp(s)+'。文件可能包含班级汇总与教师手写内容，请按教学权限保管。')+
+  choices.map(([id,desc,label])=>row(F.names[id],desc,B(label,'bpDownload',{id},'soft','bpFile'))).join(''))
+}
+H.bpDownload=({id})=>{
+ const v=K.view,s=state(),p=validated(v,s,true)
+ const out=F.make(s.src,p,id,{unit:s.focus,label:stamp(s),resources:available(v,s)})
+ const a=document.createElement('a'),url=URL.createObjectURL(out.blob)
+ a.href=url;a.download=out.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ K.note('已生成 '+out.name)
+}
+H.bpGuide=()=>{
+ const s=state(),a=s.src.survey,r=itemOf(s),u=unitOf(s),items=D.guidance(s.src,r)
+ if(s.stale)return H.bpBasis()
+ if(!items.length)return H.bpFindings()
+ const fields=items.map(x=>{
+  const custom=Object.hasOwn(s.plan.units[r.id]||{},x.key)
+  return '<section class="bp-dialog">'+K.check(x.key,x.label+(custom?' · 已编辑':''),!custom)+sub(x.reason)+para(x.body)+
+   '<details><summary>对照当前内容</summary>'+para(u[x.key])+'</details></section>'
+ }).join('')
+ show('按本班学情调整',sub('《'+a.title+'》V'+a.version+' · 第 '+r.week+' 周 · '+r.topic)+
+  form('bpGuidance',fields+sub('仅替换勾选的教师参考。保留教学流程、资源和学生任务，不为学生分组或定级。'),'用于本次课',{lesson:r.id,revision:K.view.revision}))
+}
+H.bpGuidance=p=>{
+ const s=state(),r=itemOf(s)
+ if(p.revision!==K.view.revision||p.lesson!==r.id||s.stale)return K.fail('依据或单元已有更新，请重新核对。')
+ const picks=D.guidance(s.src,r).filter(x=>p[x.key]===true)
+ if(!picks.length)return K.fail('请至少选择一项建议。')
+ const reveal=x=>['practice','feedback'].includes(x.key)?'practice':'support'
+ const target=reveal(picks[0])
+ changed(s,()=>{
+  s.tab='unit'
+  const u=writeUnit(s)
+  for(const x of picks){u[x.key]=x.body;s.open.add(reveal(x))}
+ },'[data-bp-open="'+target+'"]')
+ K.note('已采用 '+picks.length+' 项建议，可继续修改。')
+}
+H.bpInsert=()=>{
+ const s=state()
+ show('添加教学内容',
+  row('课标目标','目标跟随本课程标准的执行版。',B('查看目标','bpAnchor',{key:'aim'},'soft','book'))+
+  row('调研依据','对照已交答卷的班级汇总。',B('学情建议','bpFindings',{},'soft','kbSurvey'))+
+  row('周次与任务','在选中课次后插入。',B('添加课次','bpAdd',{},'soft','plus'))+
+  row('互评活动','为本次课增加互评修订。',B('查看建议','bpAsk',{kind:'peer'},'soft','group'))+
+  row('知识库资源','按教学范围选择可用资源。',B('选择资源','bpResource',{},'soft','clip'))+
+  row('本次课 · '+itemOf(s).topic,'查看所有课次的检查结果。',B('设计检查','bpAsk',{kind:'check'},'soft','tick')))
+}
+H.bpResource=()=>{
+ const s=state();s.tab='unit';close();repaint('#bp-stage')
+ $('[data-bp="step.resource"]')?.focus({preventScroll:true})
+}
+H.bpAsk=({kind})=>{
+ const s=state(),raw=s.question.trim(),match=raw.match(/([0-9]{1,2})\s*周/)
+ const action=kind||(match&&/排|计划|调整|生成/.test(raw)?'schedule':
+  /学情|调研|问卷|能力|习惯|学习模式/.test(raw)?'survey':/互评|小组/.test(raw)?'peer':
+  /检查|核对|冲突|缺|纠错/.test(raw)?'check':/配平|时间|分配|分钟/.test(raw)?'balance':
+  /资源|资料|引用/.test(raw)?'resource':/目标/.test(raw)?'goal':'')
+ if(action==='survey')return s.tab==='unit'?H.bpGuide():H.bpFindings()
+ if(action==='schedule')return H.bpReset({count:+match[1]})
+ if(action==='check')return show('设计检查',checklist(K.view,s)+sub('仅核对时间、授权和填写缺口。教学内容和方法请自行确认。'))
+ if(action==='balance')return H.bpBalance()
+ if(action==='resource')return H.bpResource()
+ if(action==='goal')return H.bpAnchor({key:'aim'})
+ if(action==='peer')return show('建议增加互评修订',para('在「'+unitOf(s).flow[s.step].title+'」之后预留 5 分钟。教师展示评价依据，学生交换阶段稿，给出一条建议并修订。')+
+  sub('添加后请核对时间。')+B('添加互评环节','bpPlusStep',{peer:true},'primary','plus'))
+ show('课程设计助手',sub('本机规则支持学情汇总、课标目标、按周排课、配平时间、同伴互评、引用资源和设计检查。可以输入“按 12 周重新排课”或“检查课程设计”。')+
+  actions(B('学情建议','bpFindings',{},'soft')+B('检查设计','bpAsk',{kind:'check'},'soft')+B('添加内容','bpInsert',{},'soft','plus')))
+}
+})(globalThis.Kickoff,globalThis.CourseDesign,globalThis.CourseDesignFiles)
 
 </script>
 </body></html>

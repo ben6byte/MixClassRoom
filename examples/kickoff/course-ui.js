@@ -10,7 +10,7 @@ function tabs(page){
  const mode=(whole,label,icon)=>named(label,'cpView',{whole},'cp-tab',icon)
   .replace('<button ','<button data-standard-view="'+(whole?'full':'part')+'" '+(K.editor.whole()===whole?'aria-current="page" ':''))
  const content=page==='structure'?mode(false,'分节编辑','book')+mode(true,'完整课程标准','caPaper')+classes:
-  page==='prep'?navButton('structure','课程标准','book',false)+navButton('prep','课次备课','edit',true)+classes:
+  page==='prep'?navButton('structure','课程标准','book',false)+navButton('design','课程设计','layers',false)+navButton('prep','课次备课','edit',true)+classes:
   steps.map(([id,label,icon])=>navButton(id,label,icon,id===page||page==='course'&&id==='newCourse')).join('')
  return '<nav class="cp-tabs" aria-label="课程工作区">'+content+'</nav>'
 }

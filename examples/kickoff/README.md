@@ -1,16 +1,21 @@
 # 弥帧上课 · 教学工作台
 
-**[下载单文件试用版](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/main/examples/kickoff/MixClassRoom.html)**　·　[成员试用步骤和反馈模板](members/README.md)　·　[完整项目 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/main.zip)　·　[开发任务 #8](https://github.com/ben6byte/MixClassRoom/issues/8)　·　[本轮检查 #9](https://github.com/ben6byte/MixClassRoom/pull/9)
+**[下载单文件试用版](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/main/examples/kickoff/MixClassRoom.html)**　·　[成员试用步骤和反馈模板](members/README.md)　·　[完整项目 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/main.zip)　·　[课程设计 #10](https://github.com/ben6byte/MixClassRoom/issues/10)　·　[操作清单](COURSE-DESIGN.md)
 
 ## 在线联测
 
-**[打开师生登录页](https://mixclassroom-pilot-8v26.activeball131072.chatgpt.site)**　·　[问卷操作、身份与技术说明](members/pilot/README.md)
+**[打开师生登录页](https://47.98.34.27/)**　·　[问卷操作、身份与技术说明](members/pilot/README.md)
 
 请向试用组织者单独领取自己的邀请码。手机和电脑共用此网址，输入专属码进入相应首页，无需平台账号。试用数据与离线版分开。请勿在仓库、截图或反馈中保存邀请码。
 
 1. 在电脑用王老师的码进入《微电影编导》2401 班。选择「学情调研 → 新建问卷」，从空白或模板起步。在题型库添加、调整和复用问题。预览后保存草稿。
 2. 点「发放问卷」，选择教学班和发布方式。可立即发放或按北京时间排期，截止时间可选。发放后可暂停、恢复、结束或重新开放。
 3. 在另一台设备用李晨或林夏的码进入「我的学习 → 学情调研」。核对发放范围，暂存后换设备继续，确认后提交。教师在「回收分析」查看分题统计、个人答卷并核实。用同一台电脑时请分开浏览器或使用独立隐私窗口。
+
+4. 教师在回收分析中选班，点「用于课程设计」。也可直接进入「课程设计」先做通用稿。核对课标、学情依据与目标，调整周次和学时，先排授课流程再填活动、资源。保存后可在另一台设备继续。参见[课程设计试用清单](COURSE-DESIGN.md)。
+5. 从具体单元点「转入备课」，确认新建课次草稿。学生此时仍看不到新课次。教师在备课页预览、选班并明确发布后，学生核对课程更新。学生可以置顶或取消置顶个人自学和课程学习，默认按最近的学习活动排序。
+
+当前试用使用云站的受邀身份与独立数据库。早期托管站、本机演练与云站数据分开。不要用不同站点验证同步。
 
 ## 从首页开始
 
@@ -226,7 +231,8 @@ python3 tools/preview.py
 
 - 新入口见[图谱](atlas-ui.js)、[图谱与标准联动](atlas-standard.js)、[整份标准](standard-whole.js)、[课程知识库](library-ui.js)、[调研](inquiry.js)和[单文件启动](portable.cjs)。
 - 页面分工见 [入口](app.js)、[编辑冲突](editing.js)、[个性化与备课建议](workbench.js)、[批注](critique.js)、[教师](teacher.js)、[标准编制](standards.js)、[标准文件](standard-files.js)、[课堂与批改](classroom.js)、[设备检查](devices.js)、[学生](student.js)、[资源与投稿](resources.js)、[录音拍页](capture.js)、[样式](ui.css)。修改规则同时更新业务测试。先核对 Issue 分配，不同时改同一文件。
-- 本轮在仓库根目录运行 `node --test examples/kickoff/*.test.cjs examples/kickoff/members/*.test.mjs examples/kickoff/members/pilot/*.test.mjs`，169 项通过。复核直接打开、单文件、本机分角色、首页与页面直达链接。浏览器测试覆盖教师发放调研、学生填写、教师回收以及不同学生间的隔离。
+- 课程设计的[数据规则](blueprint.js)、[编辑与备课交接](design-ui.js)、[可编辑文件](design-files.js)、[业务测试](blueprint.test.cjs)和[云站构建测试](members/pilot/host.test.mjs)均包含在本目录。保存成功的设计可跨设备继续，尚未保存的课程设计内容只留在当前页面。刷新、关闭或更换设备前请先保存。
+- 问卷阶段在仓库根目录运行 `node --test examples/kickoff/*.test.cjs examples/kickoff/members/*.test.mjs examples/kickoff/members/pilot/*.test.mjs`，169 项通过。复核直接打开、单文件、本机分角色、首页与页面直达链接。浏览器测试覆盖教师发放调研、学生填写、教师回收以及不同学生间的隔离。
 - 历史测试记录包括 Node 业务 37 项、联动服务 6 项、采集与时间轴 11 项、标准与导出 9 项通过。Chrome 布局检查覆盖 25 种身份与页面组合、每种 5 个宽度。另实测教师、两名学生、大屏的 38 步流程。模拟摄像头与麦克风生成 1280×720 的双轨视频，真实教室光线和翻页效果待测。
 - 使用已有 [多端图册](../../docs/ui/lesson-043/review-043.pdf) 对照设计。详细手册单独保存在产品负责人本机。
 - 本地版本保留模拟身份。邀请制站点已验证云端发布与答卷回收，使用虚构账号，未接入校园统一身份或外部模型。不能放入真实教学材料。回退时切回主分支使用原有入口，示例未迁移原有数据。

@@ -300,7 +300,7 @@ test('十图 | 图谱助手可检查、提取上下游、修改单个字段和�
 })
 test('十图 | 独立单文件、服务端和导航入口按新顺序提供十图',()=>{
  const read=file=>readFileSync(require.resolve('./'+file),'utf8')
- assert.match(read('desktop.js'),/home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',prep:'备课工作台'/)
+ assert.match(read('desktop.js'),/home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',design:'课程设计',prep:'备课工作台'/)
  assert.doesNotMatch(read('desktop.js')+read('course-ui.js'),/课程与结构/)
  const html=read('index.html')
  for(const f of ['atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','atlas.css']){

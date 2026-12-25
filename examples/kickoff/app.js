@@ -22,7 +22,7 @@ const blank=(title,tip,buttons='')=>'<div class="blank">'+ic('layers')+'<h3>'+es
 const grid=(...bodies)=>'<div class="grid">'+bodies.join('')+'</div>'
 const duo=(a,b)=>'<div class="duo"><div>'+a+'</div><div>'+b+'</div></div>'
 const link=(title,url,icon='arrow')=>'<a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">'+ic(icon)+esc(title)+'</a>'
-const icons={knowledge:['课程知识库','library'],webmap:['资源网站图谱','kbGlobe'],inquiry:['学情调研','kbSurvey'],home:['首页','home'],graph:['课程图谱','atlasNet'],course:['课程信息','library'],newCourse:['新建课程','plus'],structure:['课程标准','book'],classes:['教学班','group'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
+const icons={knowledge:['课程知识库','library'],webmap:['资源网站图谱','kbGlobe'],inquiry:['学情调研','kbSurvey'],design:['课程设计','layers'],home:['首页','home'],graph:['课程图谱','atlasNet'],course:['课程信息','library'],newCourse:['新建课程','plus'],structure:['课程标准','book'],classes:['教学班','group'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
 const pages={},handlers={},after={},enhance={},K=globalThis.Kickoff={M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance}
 const portable=location.protocol==='file:'||!!document.querySelector('meta[name="mix-offline"]')
 const [pageHash,hashQuery='']=location.hash.slice(1).split('?')
@@ -115,10 +115,10 @@ async function remote(path,payload){
  }finally{clearTimeout(timer)}
 }
 function navigation(){
- return teacher()?['home','graph','course','newCourse','structure','classes','knowledge','inquiry','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
+ return teacher()?['home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
 }
 function nav(items,bottom=false){
- return items.filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry'].includes(page)).map(id=>{
+ return items.filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(page)).map(id=>{
   if(id==='quick')return btn(teacher()?'新建':'助学','quick',{},'mainBtn',teacher()?'plus':'ai')
   const [label,icon]=icons[id]
   return go(bottom&&id==='resource'?'知识':bottom&&id==='group'?'协作':label,id,page===id?'active':'',icon)
@@ -126,7 +126,7 @@ function nav(items,bottom=false){
 }
 function shell(content){
  const mobile=teacher()?['home','course','quick','resource','profile']:student()?['home','course','quick','group','profile']:['home','profile','guide']
- const authoring=teacher()&&['newCourse','course','structure','prep','graph','knowledge','inquiry'].includes(page)
+ const authoring=teacher()&&['newCourse','course','structure','prep','graph','knowledge','inquiry','design'].includes(page)
  const catalog=view.catalog,course=catalog.find(c=>c.id===view.course)
  const courses='<select data-switch="course" aria-label="选择课程">'+opts(catalog.map(c=>[c.id,c.name]),view.course)+'</select>'
  const classes=course.classes.length?'<select data-switch="classId" aria-label="选择教学班">'+opts(course.classes.map(k=>[k.id,k.name+' · '+k.term]),view.classId)+'</select>':''
@@ -134,14 +134,14 @@ function shell(content){
  const rooms=history.length>1?'<select data-switch="roomId" aria-label="选择课堂">'+opts(history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),view.roomId)+'</select>':''
  if(K.desktop?.enabled(user))return K.desktop.shell({page,content,view,courses,classes,rooms,shared,icons})
  return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
- '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(authoring?page==='knowledge'?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
+ '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(authoring?['knowledge','inquiry','design'].includes(page)?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
  btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><div id="editAlert"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
 }
 function redraw(top=false){
  dirty=changed=false
  K.dispose?.();K.dispose=null
  document.body.className=(user==='screen'?'projector ':'')+'page-'+page
- if(portable&&teacher()&&K.desktop&&!view.room?.active&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry'].includes(page)){
+ if(portable&&teacher()&&K.desktop&&!view.room?.active&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)){
   ctx.device=K.desktop.authorDevice(innerWidth,matchMedia('(pointer:coarse)').matches,manualDevice)
  }
  K.desktop?.prepare(user,page)
@@ -153,7 +153,7 @@ function redraw(top=false){
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
  K.authorChat?.mount(user,page)
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
@@ -213,7 +213,7 @@ async function refresh(top=false,poll=false){
   console.error(e)
  }
 }
-function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();dirty=false;return true}
+function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();K.dropDesign?.();dirty=false;return true}
 async function jump(next,force=false){
  if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
@@ -225,9 +225,9 @@ async function send(action,p={},next='',msg='已保存'){
  if(K.busy){note('请先结束当前采集或导出');return}
  const reason=K.edits.before(action,p);if(reason){fail(reason);return}
  saving=true
- // A survey action must not expose buttons for the previous revision while
+ // A survey or course design action must not expose buttons for the previous revision while
  // its write has landed and its readback is still in flight.
- const survey=action.startsWith('form.')
+ const survey=action.startsWith('form.')||action.startsWith('design.')
  const blockCancel=ev=>ev.preventDefault()
  const submitButton=survey&&modal.open?modal.querySelector('button[type=submit]'):null
  const priorLabel=submitButton?.textContent
@@ -246,7 +246,7 @@ async function send(action,p={},next='',msg='已保存'){
     catch(e){
      // Only retry ordinary data writes with exactly the same request ID.
      // Never replay an unconfirmed public action if the response was lost.
-     if(!e.unreachable||['control','publish','extendPublish','openWebsite','form.launch','form.manage','form.answer','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
+     if(!e.unreachable||['control','publish','extendPublish','openWebsite','form.launch','form.manage','form.answer','design.prepare','startInquiry','start','end','usePost','clearDisplay','archive','grade','assess','bindStandard'].includes(action))throw e
      return (await remote('change',payload)).result
     }
    }
@@ -313,7 +313,7 @@ Object.assign(handlers,{
  drawer:()=>show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
  switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
  as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},
- quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
+ quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
 })
 async function act(action,p,el){
  if(shared&&serviceState!=='ready'&&['as','chooseClass','attendActive','portfolio'].includes(action))return fail('请在恢复连接后再切换身份或课堂。')
@@ -344,7 +344,7 @@ document.addEventListener('change',async e=>{
  }
  if(field==='course')ctx.classId=''
  if(['course','classId'].includes(field))ctx.roomId=''
- const keepCourse=teacher()&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry'].includes(page)&&['course','classId'].includes(field)
+ const keepCourse=teacher()&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)&&['course','classId'].includes(field)
  await jump(field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse?page:'home'),true)
 })
 if(portable)window.addEventListener('hashchange',e=>{

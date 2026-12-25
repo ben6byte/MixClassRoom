@@ -23,14 +23,13 @@ export async function pilotSource(){
   .replace(/<script src="([^"]+)"><\/script>/g,(_,src)=>'<script nonce="%%NONCE%%">\n'+code(missing(new URL(src,'https://internal.invalid'+entry).pathname))+'\n</script>')
  if(!doc.includes('<!--member-access-->')||!doc.includes('%%NONCE%%')||/<script\s+src=|<link rel="stylesheet"|<a [^>]* onclick=/.test(doc))throw Error('请核对本次客户端清单')
  const gateway=(await read('access.mjs')).replace("import {api as classroom} from '../worker.mjs'",'const classroom=api')
- const model=['vocational.js','atlas.js','library-core.js','questionnaire.js','model.js','workflow.js'].filter(name=>a[entry+name]).map(name=>a[entry+name])
+ const model=['vocational.js','atlas.js','library-core.js','questionnaire.js','blueprint.js','model.js','workflow.js'].filter(name=>a[entry+name]).map(name=>a[entry+name])
  return [...model,await read('../worker.mjs'),gateway,
   'export default makePilot(globalThis.MixModel,'+JSON.stringify(login)+','+JSON.stringify(doc)+')'
  ].join('\n;\n')
 }
 const gate=await read('login.js')
-if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
- const dst=process.argv[2]
+export async function buildPilot(dst){
  if(!dst)throw Error('请提供独立的 Worker 工程路径')
  await mkdir(resolve(dst,'drizzle'),{recursive:true})
  await mkdir(resolve(dst,'worker'),{recursive:true})
@@ -39,3 +38,5 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   await copyFile(new URL(sql.startsWith('0000')?'../'+sql:sql,import.meta.url),resolve(dst,'drizzle',sql))
  }
 }
+
+if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1]))await buildPilot(process.argv[2])
