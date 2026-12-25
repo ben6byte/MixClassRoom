@@ -53,6 +53,11 @@ test('单文件按原顺序保留每段脚本，样式和素材内嵌，无外�
  }
 })
 
+test('成员下载文件与当前单文件构建完全一致，可按原文件名直接打开',()=>{
+ const delivered=readFileSync(join(__dirname,'MixClassRoom.html'),'utf8')
+ assert.ok(delivered===bundle(),'请先重新生成并核对 MixClassRoom.html，避免成员下载旧版')
+})
+
 test('单文件预览只提供当前页面，拒绝访问源码、上级路径、其他主机或提交数据',async t=>{
  const local=server()
  await new Promise((resolve,reject)=>local.once('error',reject).listen(0,'127.0.0.1',resolve))

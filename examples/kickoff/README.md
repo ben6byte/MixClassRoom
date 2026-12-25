@@ -1,16 +1,18 @@
 # 弥帧上课 · 教学工作台
 
-**[下载试用版](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/codex/8-kickoff.zip)**　·　[师生分窗口试用](members/README.md)　·　[开发任务 #8](https://github.com/ben6byte/MixClassRoom/issues/8)　·　[本轮改动与检查 #9](https://github.com/ben6byte/MixClassRoom/pull/9)
+**[下载单文件试用版](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/codex/8-kickoff/examples/kickoff/MixClassRoom.html)**　·　[成员试用步骤和反馈模板](members/README.md)　·　[完整项目 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/codex/8-kickoff.zip)　·　[开发任务 #8](https://github.com/ben6byte/MixClassRoom/issues/8)　·　[本轮检查 #9](https://github.com/ben6byte/MixClassRoom/pull/9)
 
 ## 从首页开始
 
-1. 用有仓库权限的 GitHub 账号下载上方压缩包，完整解压。保留文件夹结构，双击 `examples/kickoff/index.html`。GitHub 网页展示代码与说明，程序在自己的电脑上运行。
-2. 教师首先看到「教学工作台」。第一次试用可以直接打开《微电影编导》，也可以点右上角「新建课程」。默认专业为「AI微短剧创作 · 微专业」。
-3. 学生从「我的学习」进入「查看课程」。要对照师生画面，可按[分角色说明](members/README.md)启动同一台电脑上的多个窗口。教师和两名已入班学生可先试学情调研，无需先发布课次。
+1. 用有仓库访问权的 GitHub 账号登录，下载 **MixClassRoom.html**。如果浏览器显示源代码，请在[文件页](MixClassRoom.html)右上角点下载图标（Download raw file）。保留 `.html` 后缀，在电脑浏览器中打开。单文件无需安装软件或解压。
+2. 教师首先看到「教学工作台」。第一次试用可直接选《微电影编导》和 2401 班。也可以点右上角「新建课程」，默认专业为「AI微短剧创作 · 微专业」。
+3. 首页「教学工具」找到「多端演练」，点「选择」，在李晨右侧点「新窗口」。教师和学生两个窗口并排放置。教师先发放学情调研或发布课次，学生在「我的学习」点「学情调研」或「查看课程」。
+
+下载权限由 GitHub 控制。文件下载后可离线打开，没有二次身份校验，请勿外传或填入真实信息。不同电脑的试用记录各自保存。在同一浏览器内打开同一文件，若窗口之间无法同步，请用姓名按钮在原窗口切换身份。
 
 ![教师启动首页，左侧可进入图谱、标准、知识库和学情调研，右上方可新建课程](home.png)
 
-**双击后空白或无法保存时**，在解压后包含 `examples` 的目录打开终端，使用 Node.js 24 运行下面的命令。无需安装其他依赖。
+**双击后空白或无法保存时**，下载上方「完整项目 ZIP」并完整解压。可先双击 `examples/kickoff/index.html`，保留文件夹结构。也可以在包含 `examples` 的目录打开终端，使用 Node.js 24 运行下面的命令。无需安装其他依赖。
 
 ```sh
 node examples/kickoff/portable.cjs --serve
@@ -57,7 +59,7 @@ node examples/kickoff/portable.cjs --serve
 4. 点击标题右侧「保存标准」留在本页。「保存并备课」保存成功后进入备课，没有改动时直接进入。两处都不会发布课次。教学班在发布阶段选择。可试蓝白和红黑，折叠左栏或拖动分隔线。刷新前先保存草稿。
 5. 参考稿借鉴[教育部《影视编导专业教学标准（高等职业教育专科）》](https://www.moe.gov.cn/s78/A07/zcs_ztzl/2017_zt06/17zt06_bznr/bznr_zyjyzyjxbz/gdzyjy_zk/zk_xwcbdl/xwcbdl_gbysl/202502/P020250207549088054966.pdf#page=4)中典型工作任务与教学要求的对应方式，以及[职业院校专业人才培养方案制订与实施工作指导意见](https://www.moe.gov.cn/srcsite/A07/moe_953/201906/t20190618_386287.html)。11 节、四类目标、示例的 64 学时、4 学分与考核比例均为可改设计。示例岗位需经教师核对，不能代替企业调研或校内审批。
 
-需要独立 HTML 时，用 `node examples/kickoff/portable.cjs MixClassRoom.html` 在本机生成新文件。它内嵌代码、样式与示例插图，可单独双击，无需安装依赖。请保留在获准的成员范围内。浏览器如限制保存，页面会提示仅当前窗口可用。课程记录不会随文件复制。
+重新生成单文件时，用 `node examples/kickoff/portable.cjs MixClassRoom.html` 在本机生成新文件。它内嵌代码、样式与示例插图，可单独双击，无需安装依赖。维护者更新运行代码后，先在新文件中生成和验证，再将已核对的产物放入 `examples/kickoff/MixClassRoom.html`。桌面回归会检查该文件与源码一致。请保留在获准的成员范围内。浏览器如限制保存，页面会提示仅当前窗口可用。课程记录不会随文件复制。
 
 ## 师生在同一台电脑分开试用
 
@@ -214,7 +216,7 @@ python3 tools/preview.py
 
 - 新入口见[图谱](atlas-ui.js)、[图谱与标准联动](atlas-standard.js)、[整份标准](standard-whole.js)、[课程知识库](library-ui.js)、[调研](inquiry.js)和[单文件启动](portable.cjs)。
 - 页面分工见 [入口](app.js)、[编辑冲突](editing.js)、[个性化与备课建议](workbench.js)、[批注](critique.js)、[教师](teacher.js)、[标准编制](standards.js)、[标准文件](standard-files.js)、[课堂与批改](classroom.js)、[设备检查](devices.js)、[学生](student.js)、[资源与投稿](resources.js)、[录音拍页](capture.js)、[样式](ui.css)。修改规则同时更新业务测试。先核对 Issue 分配，不同时改同一文件。
-- 本轮在仓库根目录运行 `node --test examples/kickoff/*.test.cjs examples/kickoff/members/*.test.mjs`，155 项通过。复核直接打开、单文件、本机分角色、首页与页面直达链接。浏览器测试覆盖教师发放调研、学生填写、教师回收以及不同学生间的隔离。
+- 本轮在仓库根目录运行 `node --test examples/kickoff/*.test.cjs examples/kickoff/members/*.test.mjs`，156 项通过。复核直接打开、单文件、本机分角色、首页与页面直达链接。浏览器测试覆盖教师发放调研、学生填写、教师回收以及不同学生间的隔离。
 - 历史测试记录包括 Node 业务 37 项、联动服务 6 项、采集与时间轴 11 项、标准与导出 9 项通过。Chrome 布局检查覆盖 25 种身份与页面组合、每种 5 个宽度。另实测教师、两名学生、大屏的 38 步流程。模拟摄像头与麦克风生成 1280×720 的双轨视频，真实教室光线和翻页效果待测。
 - 使用已有 [多端图册](../../docs/ui/lesson-043/review-043.pdf) 对照设计。详细手册单独保存在产品负责人本机。
 - 本地身份切换、设备切换与模型提示均为演示。未接入真实账号、云端同步或外部模型。不能放入真实教学材料。回退时切回主分支使用原有入口，示例未迁移原有数据。
