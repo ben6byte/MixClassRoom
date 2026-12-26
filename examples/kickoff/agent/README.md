@@ -78,12 +78,34 @@ node examples/kickoff/agent/start.cjs 8796
 
 在「王老师 → 设置 → 大模型 API」中，可以在保存前或保存后点「测试连接」。为防止忘填根地址时误以为密钥已保存，界面会标明缺少的字段。测试不会自动保存表单。
 
-1. 填写服务商提供的根地址，包含所需版本路径，无需拼接具体的模型、对话或转写接口。按服务要求填写密钥。外部 HTTPS 服务请选择「允许外部服务，每次确认」。
+1. 点击服务商名称，或在「自定义 / 本机」填写带版本路径的根地址。无需拼接具体的模型、对话或转写接口。按服务要求填写密钥。外部 HTTPS 服务请选择「允许外部服务，每次确认」。
 2. 如果还不知道模型 ID，先留空，点「测试连接」读取服务的模型列表，选择一项填入。部分服务不支持读取列表，可以手动输入模型 ID。列表可读只说明列表接口可访问。
 3. 填入模型 ID 后再点「测试连接」。系统按选定协议发送固定短消息，检查是否返回有效文字，并报告响应时间及 HTTP 状态。测试不会携带课堂、资源或问卷。服务商可能收费，计入已保存的每日请求上限。
 4. 连接成功后点「保存模型设置」，再点「发送示例题测试」核实结构化问卷编辑能力。测试失败时，检查地址与接口路径、协议、密钥、模型权限、服务额度或代理设置。
 
 密钥仅由本机服务在内存中使用。更换根地址时不会复用之前的密钥。模型测试不会把服务商的原始响应、凭据、模型列表或测试记录写进课程和知识库。重启后需在本机界面重新输入密钥。
+
+### 选择服务商
+
+点击国内或国外的服务商，窗口会填入 API 根地址和接口协议。未停用时，首次选用外部预设会在表单中选中「允许外部服务，每次确认」。选择本身不会保存、联网或扣减次数。当前只保存一套生效的模型配置。
+
+| 地区 | 服务商与官方说明 | API 根地址 | 协议 |
+| --- | --- | --- | --- |
+| 国内 | [DeepSeek](https://api-docs.deepseek.com/zh-cn/) | `https://api.deepseek.com` | Chat Completions |
+| 国内 | [通义千问](https://help.aliyun.com/zh/model-studio/get-api-key) | `https://dashscope.aliyuncs.com/compatible-mode/v1` | Chat Completions |
+| 国内 | [智谱 GLM](https://docs.bigmodel.cn/cn/guide/develop/openai/introduction) | `https://open.bigmodel.cn/api/paas/v4` | Chat Completions |
+| 国内 | [Kimi](https://platform.moonshot.cn/docs/guide/start-using-kimi-api) | `https://api.moonshot.cn/v1` | Chat Completions |
+| 国内 | [豆包](https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh) | `https://ark.cn-beijing.volces.com/api/v3` | Chat Completions |
+| 国外 | [OpenAI](https://developers.openai.com/api/reference/resources/responses/methods/create) | `https://api.openai.com/v1` | Responses |
+| 国外 | [Gemini](https://ai.google.dev/gemini-api/docs/openai) | `https://generativelanguage.googleapis.com/v1beta/openai` | Chat Completions |
+| 国外 | [Claude](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) | `https://api.anthropic.com/v1` | Chat Completions |
+| 国外 | [Grok](https://docs.x.ai/developers/quickstart) | `https://api.grok.com/v1` | Responses |
+| 国外 | [Mistral](https://docs.mistral.ai/inference/conversations/chat-completion) | `https://api.mistral.ai/openai/v1` | Chat Completions |
+
+- 不清楚模型 ID 时，可先填密钥，再用「测试连接」读取列表。也可以点击「填入示例」，然后按服务商控制台中实际可用的文字模型修改。示例不代表已开通，也不保证支持列表、转写或视觉识别。
+- 通义千问、豆包使用北京地域通用地址。其他地域、专属业务空间、推理接入点或特定套餐请按服务商要求调整地址和模型 ID。Claude 使用 OpenAI 兼容接口，暂不支持额外工作区请求头。
+- 选择「自定义 / 本机」可自行填写兼容接口。切换服务时不转移密钥。保存新地址后，本机服务会清除旧地址的密钥。已停用模型 API 时，切换服务不会重新启用。
+- 开发回归用模拟响应验证地址、请求格式、确认和密钥隔离。只有实际调用成功才能认定这个账号的指定模型可用。
 
 ## 智能体设置
 

@@ -1,6 +1,106 @@
 'use strict'
 // Explicit service agreements. Tokens are write-only and never pass through the lesson edit buffer.
 ;(function(K,G){
+// Provider selection only edits the form. Model availability and billing depend on the teacher's account.
+const providers=[
+ {"region":"国内","label":"DeepSeek","name":"DeepSeek","base":"https://api.deepseek.com","format":"chat","example":"deepseek-flash","note":"使用开放平台 API 密钥。","docs":"https://api-docs.deepseek.com/zh-cn/"},
+ {"region":"国内","label":"通义千问","name":"阿里云百炼 · 通义千问","base":"https://dashscope.aliyuncs.com/compatible-mode/v1","format":"chat","example":"qwen-plus","note":"北京地域通用地址。其他地域或专属业务空间请按控制台改地址。","docs":"https://help.aliyun.com/zh/model-studio/get-api-key"},
+ {"region":"国内","label":"智谱 GLM","name":"智谱开放平台 · GLM","base":"https://open.bigmodel.cn/api/paas/v4","format":"chat","example":"glm-4.7-flash","note":"使用智谱国内通用接口，编程套餐请按控制台改地址。","docs":"https://docs.bigmodel.cn/cn/guide/develop/openai/introduction"},
+ {"region":"国内","label":"Kimi","name":"月之暗面 · Kimi","base":"https://api.moonshot.cn/v1","format":"chat","example":"kimi-k3.1-pro","note":"请使用中国大陆开放平台签发的密钥。","docs":"https://platform.moonshot.cn/docs/guide/start-using-kimi-api"},
+ {"region":"国内","label":"豆包","name":"火山方舟 · 豆包","base":"https://ark.cn-beijing.volces.com/api/v3","format":"chat","example":"doubao-seed-2-2-turbo-261215","note":"北京地域。请填写已开通的模型 ID 或推理接入点 ID。","docs":"https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh"},
+ {"region":"国外","label":"OpenAI","name":"OpenAI · GPT","base":"https://api.openai.com/v1","format":"responses","example":"gpt-6.1-terra","note":"使用 API 平台密钥，按项目可用模型选择 ID。","docs":"https://developers.openai.com/api/reference/resources/responses/methods/create"},
+ {"region":"国外","label":"Gemini","name":"Google · Gemini","base":"https://generativelanguage.googleapis.com/v1beta/openai","format":"chat","example":"gemini-helium","note":"使用 Gemini API 的 OpenAI 兼容接口。","docs":"https://ai.google.dev/gemini-api/docs/openai"},
+ {"region":"国外","label":"Claude","name":"Anthropic · Claude","base":"https://api.anthropic.com/v1","format":"chat","example":"claude-haiku-5-5","note":"使用兼容接口和单个工作区的密钥。暂不支持额外工作区请求头。","docs":"https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk"},
+ {"region":"国外","label":"Grok","name":"Grok","base":"https://api.grok.com/v1","format":"responses","example":"grok-4.7","note":"请按账号已开通的推理模型填写。","docs":"https://docs.x.ai/developers/quickstart"},
+ {"region":"国外","label":"Mistral","name":"Mistral AI","base":"https://api.mistral.ai/openai/v1","format":"chat","example":"mistral-small-latest","note":"使用 Mistral 的 OpenAI 兼容接口。","docs":"https://docs.mistral.ai/inference/conversations/chat-completion"}
+]
+const bare=value=>value.trim().replace(/\/+$/,'')
+const providerAt=value=>providers.find(x=>x.base===bare(value))
+if(typeof module==='object'&&module.exports){module.exports={providers,providerAt};return}
+function providerPanel(){
+ const button=(title,key,short=false)=>'<button type="button" data-service="'+key+'" title="'+E(title)+'" aria-pressed="false">'+E(short||title)+'</button>'
+ return '<div class="mxa-services" role="group" aria-label="选择 API 服务商">'+
+  ['国内','国外'].map(region=>'<div role="group" aria-label="'+region+'服务商"><strong>'+region+'</strong>'+
+   providers.filter(p=>p.region===region).map(p=>button(p.name,providers.indexOf(p),p.label)).join('')+'</div>').join('')+
+  '<div class="mxa-service-info">'+button('自定义 / 本机','custom')+'<div aria-live="polite" class="mxa-service-note"></div></div></div>'
+}
+function bindProviders(f){
+ const area=f.querySelector('.mxa-services'),info=area.querySelector('.mxa-service-note')
+ const fields=f.elements,base=fields.base,token=fields.token,initial=G.state.config.model
+ const initialPlaceholder=token.placeholder,initialName=fields.name.placeholder
+ const maskLabel=token.closest('label').querySelector('span'),initialSecret=maskLabel.textContent
+ const badge=f.closest('.mxa-prefs').querySelector('header > :last-child')
+ const updatePolicy=()=>{badge.textContent=modelTitle(fields.policy.value)}
+ fields.policy.addEventListener('change',updatePolicy)
+ const fieldsForService=['name','alternatives','vision','asr']
+ const cache=new Map()
+ const key=()=>bare(base.value)
+ const remember=()=>cache.set(key(),Object.fromEntries(['base','format','policy',...fieldsForService].map(k=>[k,fields[k].value])))
+ let tokenFor='',custom='',forceCustom=false
+ function refresh(){
+  const profile=forceCustom?undefined:providerAt(base.value)
+  for(const btn of area.querySelectorAll('button[data-service]')){
+   const isCustom=btn.dataset.service==='custom'
+   btn.setAttribute('aria-pressed',String(isCustom?!profile:profile===providers[Number(btn.dataset.service)]))
+  }
+  const switched=key()!==bare(initial.base)
+  updatePolicy()
+  maskLabel.textContent=switched&&G.state.hasModel?'密钥 · 需为当前地址单独填写':initialSecret
+  token.placeholder=switched?'仅使用当前服务的密钥，不沿用其他地址的密钥':initialPlaceholder
+  if(fields.clear){
+   fields.clear.closest('label').hidden=switched
+   if(switched)fields.clear.checked=false
+  }
+  fields.name.placeholder=profile?'例如 '+profile.example:initialName
+  info.innerHTML=profile?E(profile.note)+' <a href="'+E(profile.docs)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">官方说明 ↗</a>':
+   '填写兼容接口，或选择上方服务商自动填入地址。'
+  const fill=f.querySelector('.mxa-fill-example')
+  fill.hidden=!profile
+  if(profile){fill.title='填入 '+profile.example;fill.setAttribute('aria-label','填入示例模型 '+profile.example)}
+ }
+ function forgetKey(){
+  token.value='';tokenFor=''
+  if(fields.clear)fields.clear.checked=false
+ }
+ token.addEventListener('input',()=>{tokenFor=token.value?key():''})
+ base.addEventListener('input',()=>{
+  if(token.value&&tokenFor&&tokenFor!==key())forgetKey()
+  forceCustom=false
+  if(!providerAt(base.value))custom=key()
+  refresh()
+ })
+ base.addEventListener('change',()=>{if(token.value)tokenFor=key()})
+ area.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-service]')
+  if(!b)return
+  const isCustom=b.dataset.service==='custom',next=isCustom?null:providers[Number(b.dataset.service)]
+  if(!isCustom&&providerAt(base.value)===next&&!forceCustom)return
+  if(isCustom&&!providerAt(base.value)){base.focus();return}
+  const target=next?.base||custom
+  if(key()&&key()!==target&&token.value&&!confirm('切换服务商会清空输入框中尚未保存的密钥。继续切换？'))return
+  if(!providerAt(base.value))custom=key()
+  remember()
+  if(key()&&key()!==target)forgetKey()
+  if(token.value)tokenFor=target
+  const stored=cache.get(target)
+  base.value=target
+  fields.format.value=stored?.format||next?.format||'chat'
+  fields.policy.value=fields.policy.value==='off'?'off':stored?.policy||(next?'ask':'local')
+  for(const k of fieldsForService)fields[k].value=stored?.[k]||''
+  forceCustom=isCustom
+  refresh()
+  fields.format.dispatchEvent(new Event('input',{bubbles:true}))
+  if(isCustom)base.focus()
+ })
+ f.querySelector('.mxa-fill-example').onclick=()=>{
+  const item=providerAt(base.value)
+  if(!item)return
+  fields.name.value=item.example
+  fields.name.dispatchEvent(new Event('input',{bubbles:true}))
+  fields.name.focus()
+ }
+ refresh()
+}
 const {btn,esc:E,handlers:H,tag,note,fail,form,sub,check,input,area,select,para,row,$,submit}=K
 const {api,showBox,foot,tip,busy}=G,modal=$('#modal')
 const tabs=[['general','通用','tnGear'],['model','大模型 API','ai'],['voice','语音输入','qbMic'],['skill','Skill 教学技能','docs'],['mcp','MCP 工具','tune'],['network','本机与网络','panel']]
@@ -103,11 +203,11 @@ function models(s){
   '<details><summary>测试资料整理</summary>'+sub('用默认文字模型整理一句关于运动轴线的示例。')+
    btn('发送示例并测试','agTest',{},'soft')+'</details></section>':''
  return '<header><h3>大模型 API</h3>'+tag(modelTitle(m.policy))+'</header>'+
-  sub('学情调研与资料整理共用此连接。可以先测试，再保存。外部请求每次确认。')+
-  form('agSet',grid(select('policy','调用范围',[['local','仅允许本机模型'],['ask','允许外部服务，每次确认'],['off','停用模型 API']],m.policy),
+  sub('选服务商后自动填入地址和协议。模型 ID 留空时，先点「测试连接」读取列表，选好模型再保存。')+
+  form('agSet',providerPanel()+grid(select('policy','调用范围',[['local','仅允许本机模型'],['ask','允许外部服务，每次确认'],['off','停用模型 API']],m.policy),
    select('format','接口协议',[['chat','Chat Completions'],['responses','Responses']],m.format))+
    optional('base','API 根地址（含版本路径）',m.base,400,'https://服务域名/v1 或 http://127.0.0.1:端口/v1')+
-   grid(optional('name','默认文字模型 ID',m.name,96,'留空可测试读取模型列表'),optional('alternatives','其他文字模型 ID（选填）',(m.alternatives||[]).join(', '),1300,'同一服务，逗号分隔，最多 12 个'))+
+   grid('<div class="mxa-service-model">'+optional('name','默认文字模型 ID',m.name,96,'留空可测试读取模型列表')+'<button class="mxa-fill-example" type="button" hidden>填入示例</button></div>',optional('alternatives','其他文字模型 ID（选填）',(m.alternatives||[]).join(', '),1300,'同一服务，逗号分隔，最多 12 个'))+
    secret(s.hasModel)+
    '<details class="mxa-advanced"><summary>语音、视觉与调用上限</summary>'+
    grid(optional('asr','语音转写模型 ID（选填）',m.asr),optional('vision','视觉模型 ID（选填）',m.vision),
@@ -208,6 +308,7 @@ function render(which='model',history){
  if(details){
   details.addEventListener('invalid',()=>{details.open=true},true)
   watchConnection(details.closest('form'))
+  bindProviders(details.closest('form'))
  }
  modal.querySelector('.mxa-tabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
@@ -381,4 +482,4 @@ Object.assign(H,{
   await H.mbAgentSave({title:output.title,text})
  }
 })
-})(globalThis.Kickoff,globalThis.Kickoff.agent)
+})(globalThis.Kickoff,globalThis.Kickoff?.agent)

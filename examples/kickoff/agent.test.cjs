@@ -930,3 +930,67 @@ test('连接诊断区分鉴权、地址、限流和空响应，不回显服务�
  assert.match((await test(200,400)).error,/上限/)
  assert.equal(count,5)
 })
+
+test('国内外各五家预设保持独立，兼容根地址末尾的斜线，自定义地址不误匹配',()=>{
+ const {providers,providerAt}=require('./agent/settings.js')
+ assert.equal(providers.length,10)
+ for(const region of ['国内','国外'])assert.equal(providers.filter(p=>p.region===region).length,5)
+ assert.equal(new Set(providers.map(p=>p.base)).size,providers.length)
+ for(const p of providers){
+  assert.equal(providerAt(' '+p.base+'/ '),p)
+  assert.equal(providerAt(p.base+'/other'),undefined)
+  assert.equal(new URL(p.docs).protocol,'https:')
+  assert.equal(new URL(p.base).protocol,'https:')
+  assert.ok(p.example&&p.note)
+  const cfg=C.normalize(C.defaults(),'model',{...C.defaults().model,base:p.base,name:p.example,format:p.format,policy:'ask'})
+  assert.equal(cfg.model.base,p.base)
+  assert.equal(cfg.model.name,p.example)
+  assert.equal(cfg.model.format,p.format)
+  assert.ok(C.permitsModel(cfg.model))
+ }
+ assert.equal(providerAt('http://127.0.0.1:11434/v1'),undefined)
+ assert.equal(providerAt(''),undefined)
+})
+test('十个预设分别确认后按协议请求模型列表和文字测试，不带其他服务的密钥（模拟传输）',async()=>{
+ const {providers}=require('./agent/settings.js')
+ const {probe}=require('./agent/connection.cjs')
+ const urls=new Map([
+  ['DeepSeek','https://api.deepseek.com/chat/completions'],
+  ['通义千问','https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'],
+  ['智谱 GLM','https://open.bigmodel.cn/api/paas/v4/chat/completions'],
+  ['Kimi','https://api.moonshot.cn/v1/chat/completions'],
+  ['豆包','https://ark.cn-beijing.volces.com/api/v3/chat/completions'],
+  ['OpenAI','https://api.openai.com/v1/responses'],
+  ['Gemini','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'],
+  ['Claude','https://api.anthropic.com/v1/chat/completions'],
+  ['Grok','https://api.grok.com/v1/responses'],
+  ['Mistral','https://api.mistral.ai/openai/v1/chat/completions']
+ ])
+ const cfg=C.defaults()
+ let spent=0
+ for(const p of providers){
+  const sent=[]
+  const opts={signal:new AbortController().signal,spend:()=>spent++,transport:async(url,o)=>{
+   sent.push([url,o.method,o.headers.authorization,o.body?JSON.parse(o.body):null])
+   const body=o.method==='GET'?{data:[{id:p.example}]}:url.endsWith('/responses')?
+    {output:[{type:'message',content:[{type:'output_text',text:'OK'}]}]}:{choices:[{message:{content:'OK'}}]}
+   return {httpStatus:200,data:Buffer.from(JSON.stringify(body))}
+  }}
+  const args={address:p.base+'/',policy:'ask',name:p.example,format:p.format,consented:true,approved:true}
+  const run=patch=>probe({...args,...patch},cfg,'other-service-only',opts)
+  await assert.rejects(run({approved:false}),/确认/)
+  await assert.rejects(run({policy:'off'}),/停用/)
+  await assert.rejects(run({policy:'local'}),/外部接口/)
+  assert.deepEqual(sent,[])
+  const list=await run({name:''})
+  assert.deepEqual(list.models,[p.example])
+  assert.deepEqual(sent[0],[p.base+'/models','GET',undefined,null])
+  assert.equal((await run({token:'fixture-only'})).passed,true,p.label)
+  assert.deepEqual(sent[1].slice(0,3),[urls.get(p.label),'POST','Bearer fixture-only'])
+  const body=sent[1][3]
+  assert.equal(body.model,p.example)
+  assert.equal(body.messages?.[1].content??body.input[0].content[0].text,'OK')
+  assert.equal(sent.length,2)
+ }
+ assert.equal(spent,20)
+})
