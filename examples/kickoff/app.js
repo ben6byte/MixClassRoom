@@ -104,7 +104,7 @@ function disconnected(e){
 async function remote(path,payload){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000)
  try{
-  const response=await fetch('/local/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,context:ctx,...payload}),cache:'no-store',signal:controller.signal})
+  const response=await fetch('/local/'+path,{method:'POST',headers:{'Content-Type':'application/json',...K.agent?.headers()},body:JSON.stringify({user,context:ctx,...payload}),cache:'no-store',signal:controller.signal})
   const result=await response.json()
   if(!response.ok)throw Object.assign(Error(result.error||'本机服务无法完成操作'),{code:result.code})
   return result

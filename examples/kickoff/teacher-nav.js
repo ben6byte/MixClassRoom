@@ -243,13 +243,13 @@ const suggestionKinds=[
  {match:/评价|批阅|复盘|成绩/,title:'查看评价与复盘',page:'grade',text:'先查看课堂提交和反馈，再决定哪些改进记录需要带入备课。'},
  {match:/发布|上课|课堂/,title:'检查课堂准备',page:'activities',text:'先核对课次的发布版本、教学班与课堂设备。开始授课前请再次确认。'}
 ]
-pages.assistant=v=>section('AI助教',tag('本机规则 · 不外发资料'),
+pages.assistant=v=>section('AI助教',K.agent?.settingsBtn()||tag('本机规则 · 不外发资料'),
  '<section class="tn-ask"><div class="tn-spark">'+ic('ai')+'</div><h2>这节课想先准备什么？</h2>'+
  '<p>'+esc(v.draft.name)+'　/　'+esc(v.draft.lesson)+'</p>'+
  '<div class="tn-compose"><textarea data-tn-prompt aria-label="教学需求" maxlength="240" rows="3" placeholder="输入教学需求，例如帮我安排小组实践…"></textarea>'+
  '<div class="tn-send">'+btn('融合备课','fusion',{},'text','layers')+btn('获取建议','tnAsk',{},'primary','sendUp')+'</div></div>'+
  '<div class="tn-prompts">'+['完善课程标准','设计学情问卷','查找教学案例','设计教学单元'].map(q=>btn(q,'tnAsk',{q})).join('')+'</div>'+
- sub('根据关键词推荐工具和起步建议，未连接外部模型。草稿、任务和学生状态仅在你确认后改变。')+'</section>')
+ sub('此处依照本机关键词推荐工具和起步建议。草稿、任务和学生状态仅在你确认后改变。')+'</section>')
 handlers.tnAsk=({q})=>{
  const input=K.$('[data-tn-prompt]')
  if(!K.teacher()||!input)return

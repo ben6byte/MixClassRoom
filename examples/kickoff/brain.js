@@ -1,6 +1,6 @@
 'use strict'
-// A personal collection sits above the course navigation. Its only outbound
-// operations are the two reviewed text handoffs at the end of this module.
+// A personal collection sits above the course navigation. The optional local agent
+// accepts an explicitly selected copy. Ordinary saves stay in the browser.
 ;(function(K,B,L){
 const {$,btn,go,esc,day,show,tag,row,sub,para,input,area,form,opts,note,fail,teacher,student,handlers:H}=K
 Object.assign(paths,{
@@ -15,8 +15,9 @@ Object.assign(paths,{
 const symbols={note:'edit',link:'mbLink',image:'mbPhoto',file:'docs',recording:'mbWave'}
 const entry=page=>{
  const on=['brain','capture'].includes(page)
- return go('弥帧大脑','brain','mb-entry'+(on?' active':''),'mbBrain')
-  .replace('<button ','<button aria-label="弥帧大脑" title="弥帧大脑" '+(on?'aria-current="page" ':''))
+ const label=K.agent?.name()||'弥帧大脑'
+ return go(label,'brain','mb-entry'+(on?' active':''),'mbBrain')
+  .replace('<button ','<button aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(on?'aria-current="page" ':''))
 }
 // Decorative two-lobe line drawing with synapses, made only from SVG paths.
 function drawing(){
@@ -26,7 +27,7 @@ function drawing(){
   '<path d="'+joins+'" opacity=".52"/>'+dots.map(([x,y],i)=>'<circle fill="currentColor" stroke="none" cx="'+x+'" cy="'+y+'" r="'+(i%3?2.8:4.1)+'"/>').join('')
  return '<svg class="mb-drawing" aria-hidden="true" viewBox="0 0 390 202" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g opacity=".42"><ellipse cx="201" cy="103" rx="178" ry="55" transform="rotate(-15 201 103)"/><ellipse cx="201" cy="103" rx="167" ry="76" transform="rotate(16 201 103)"/></g><path d="M53 43v22m-11-11h22m269 69v30m-15-15h30m-42-120v16m-8-8h16" stroke-width="2"/><g transform="translate(103 26)">'+half+'<g transform="translate(200 0) scale(-1 1)">'+half+'</g></g></svg>'
 }
-const privacy=()=> (K.shared?'本机收集按当前试用身份和联测轮次分开。':'收集保存在当前浏览器，试用身份可切换。')+'请勿存入敏感资料。清除网站数据前，请备份原件。'
+const privacy=()=>K.agent?.enabled()?'个人收件箱保存在本浏览器。确认整理后，原件和教学草稿会另外存到本机服务。请勿在共享电脑存入敏感资料。':(K.shared?'本机收集按当前试用身份和联测轮次分开。':'收集保存在当前浏览器，试用身份可切换。')+'请勿存入敏感资料。清除网站数据前，请备份原件。'
 const target=()=>teacher()?'转入本课':'存为私人笔记'
 const kinds=Object.entries(B.kinds)
 function composer(){
@@ -59,8 +60,8 @@ function sourcePanel(v){
 K.pages.brain=v=>{
  if(!teacher()&&!student())return ''
  return '<div class="mb-page"><div class="mb-hero">'+drawing()+
-  '<div class="mb-heading"><h1>弥帧大脑</h1><span>'+ic('mbLock')+'个人空间</span></div><p>随手收集，跨课程整理和使用</p>'+
-  composer()+'</div><div class="mb-columns"><section class="mb-panel mb-inbox" aria-label="个人收件箱">'+
+  '<div class="mb-heading"><h1>'+esc(K.agent?.name()||'弥帧大脑')+'</h1><span>'+ic('mbLock')+'个人空间</span></div><p>随手收集，跨课程整理和使用</p>'+
+  composer()+(K.agent?.bar()||'')+'</div>'+(K.agent?.panel()||'')+'<div class="mb-columns"><section class="mb-panel mb-inbox" aria-label="个人收件箱">'+
   '<div class="mb-title"><h2>个人收件箱 <span id="mb-count"></span></h2><label class="mb-search">'+ic('magnify')+'<input id="mb-search" type="search" placeholder="搜索标题、内容、标签" aria-label="搜索个人收集"></label></div>'+
   '<div class="mb-filters"><div>'+[['','全部'],['todo','待整理'],['done','已整理']].map(([filter,t])=>btn(t,'mbFilter',{filter}).replace('<button ','<button data-mb-filter="'+filter+'" aria-pressed="'+!filter+'" ')).join('')+'</div>'+
   '<select id="mb-type" aria-label="按类型筛选">'+opts([['','全部类型'],...kinds])+'</select></div>'+
@@ -82,14 +83,14 @@ function guarded(){
 }
 function icon(kind){return '<i class="mb-type mb-'+kind+'">'+ic(symbols[kind])+'</i>'}
 function article(q){
- const label=[q.detail||B.kinds[q.kind],q.kind==='file'?q.format:'',q.sorted?'已整理':'待整理'].filter(Boolean).join(' · ')
+ const label=[({video:'示例短片',photo:'示例图片',article:'示例图文'})[q.sample]||q.detail||B.kinds[q.kind],q.kind==='file'?q.format:'',q.sorted?'已整理':'待整理'].filter(Boolean).join(' · ')
  const body=q.text.startsWith(q.title+'\n')?q.text.slice(q.title.length+1).trim():q.text
  const content=body&&body!==q.title?body:q.url||''
  return '<article class="mb-item">'+icon(q.kind)+'<div class="mb-summary"><button type="button" data-a="mbView" data-p="'+esc(JSON.stringify({id:q.id}))+'">'+esc(q.title)+'</button>'+
  (content?'<p>'+esc(content)+'</p>':'')+
  '<small>'+esc(label)+(q.tags.length?'　'+esc(q.tags.map(x=>'#'+x).join(' ')):'')+'　'+esc(day(q.at))+'</small></div>'+
  '<div class="mb-options">'+(q.kind==='recording'?btn('回放','mbOpen',{id:q.id},'text'):'')+
- btn(q.sorted?'详情':'整理',q.sorted?'mbView':'mbEdit',{id:q.id},'soft')+'</div></article>'
+ (K.agent?.intakeBtn(q)||'')+btn(q.sorted?'详情':'整理',q.sorted?'mbView':'mbEdit',{id:q.id},'soft')+'</div></article>'
 }
 function render(s){
  if(!visible(s))return
@@ -137,6 +138,7 @@ function clearPreview(s){
 K.enhance.brain=()=>{
  const root=$('.mb-page')
  if(!root)return
+ K.agent?.mount()
  const owner=B.scope(K),course=K.view.course
  const s=current={root,user:K.user,course,owner,store:B.open(owner),serial:0,items:[],filter:'',
   host:$('#mb-items'),status:$('#mb-status'),kind:$('#mb-type'),search:$('#mb-search'),text:$('#mb-note'),
@@ -200,12 +202,13 @@ async function write(s,operation,message,after){
  if(K.busy)return
  K.busy=s.root.inert=true
  try{
-  await operation()
+  const saved=await operation()
   if(!visible(s))return
   after?.()
   if(s.modal.open)s.modal.close()
   await refreshList(s)
   note(message)
+  return saved
  }catch(e){
   if(visible(s)){
    fail(e.name==='Error'?e.message:storageError(e))
@@ -217,7 +220,22 @@ Object.assign(H,{
  mbSave:async()=>{
   const s=guarded()
   if(!s.linkLine.hidden&&!s.url.value.trim())return fail('请填写网页地址，或先取消链接。')
-  await write(s,()=>s.store.add({text:s.text.value,url:s.url.value},s.file),'已存入本机个人收件箱',()=>{reset();clearFilters(s)})
+  const q=await write(s,()=>s.store.add({text:s.text.value,url:s.url.value},s.file),'已存入本机个人收件箱',()=>{reset();clearFilters(s)})
+  if(q)await K.agent?.intake(q,s.store,s.owner)
+ },
+ mbAgent:async p=>{
+  const s=guarded()
+  if(dirty())return fail('请先保存收集框里的资料。')
+  return K.agent?.intake(findItem(s,p),s.store,s.owner)
+ },
+ mbAgentSave:async p=>{
+  const s=guarded()
+  if(!K.agent||!teacher())return
+  if(dirty())return fail('请先保存收集框里的资料。')
+  const {title,text,sample}=p
+  const existing=sample&&s.items.find(x=>x.sample===sample)
+  const q=existing||await write(s,()=>s.store.add({title,text,sample}),'已存入个人收件箱',()=>clearFilters(s))
+  if(q)await K.agent.intake(q,s.store,s.owner,!!sample)
  },
  mbPick:({kind})=>{
   guarded()
@@ -246,9 +264,9 @@ Object.assign(H,{
    (q.url?'<a class="mb-url" href="'+esc(B.urlOf(q.url))+'" target="_blank" rel="noopener noreferrer">'+esc(q.url)+ic('arrow')+'</a>':'')+
    (q.fileName?'<div id="mb-preview">'+sub(q.fileName)+'</div>':'')+
    (q.tags.length?'<div class="actions">'+q.tags.map(t=>tag(t)).join('')+'</div>':'')+
-   '</div><div class="actions">'+btn('整理','mbEdit',key,'soft','edit')+btn(target(),'mbReview',key,'primary')+
+   '</div><div class="actions">'+(K.agent?.intakeBtn(q)||'')+btn('整理','mbEdit',key,'soft','edit')+btn(target(),'mbReview',key,'primary')+
     (q.kind==='recording'?btn('打开录音与原页','mbOpen',key):
-     btn('删除','mbDelete',{...key,confirmText:'删除这条本机收集及其附件？已另存的内容会保留。'},'danger'))+'</div>')
+     btn('删除','mbDelete',{...key,confirmText:'删除浏览器中的收集及附件？已另存的整理记录和知识库原件会保留。'},'danger'))+'</div>')
   if(!q.fileName)return
   const host=$('#mb-preview'),file=await s.store.file(q.id)
   if(!visible(s)||!s.modal.open||host!==$('#mb-preview'))return

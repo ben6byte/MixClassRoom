@@ -172,7 +172,7 @@ function overview(v,module,doc){
 function resources(v,x){
  return x.resources.map(id=>{
   const r=v.resources.find(a=>a.id===id)
-  return row(r?.title||'已移除的资料',available(r)?'仅本环节备课引用':'当前不可用',
+  return row(r?.title||'已移除的资料',available(r)?K.agent?.citation(r,x)||'仅本环节备课引用':'当前不可用',
    (available(r)?btn('查看','lfRead',{id},'text'):'')+btn('移除','lfUnlink',{id},'text'),'clip')
  }).join('')
 }
@@ -363,7 +363,8 @@ function restore(){
   K.desktop.progress()
   s.form.oninput=()=>queueMicrotask(K.desktop.progress)
  }
- C.available().then(on=>{if(state===s&&s.raw.isConnected)$('#lf-model').textContent=on?'本机模型':'本机模板'})
+ if(K.agent?.enabled())$('#lf-model').textContent='本机教学模板'
+ else C.available().then(on=>{if(state===s&&s.raw.isConnected)$('#lf-model').textContent=on?'本机模型':'本机模板'})
 }
 H.lfSave=()=>state.form.requestSubmit()
 H.lfTab=({id})=>{state.active=id;paint(state,{scroll:true})}
@@ -422,6 +423,7 @@ H.lfRead=({id})=>{
  const x=K.page==='live'?K.view.teachingStage:state&&stepOf(state)
  const r=K.view.resources.find(f=>f.id===id)
  if(!K.teacher()||!x?.resources.includes(id)||!available(r))return fail('此环节的资料已不可用。')
+ if(r.agent&&K.agent)return K.agent.reader(r,x.references?.find(q=>q.id===r.id))
  const url=CourseLibrary.safeURL(r.source)
  show(r.title,tag('仅教师查看')+(r.sample?sub('示例资料，仅含说明和示意。'):'')+
   para(r.content||'暂无文字说明')+sub(r.source||'')+(url?K.link('打开来源',url):''))

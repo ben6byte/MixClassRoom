@@ -9,6 +9,7 @@ function grant(item,p,c,k,at){
  const keep=!!item.classId&&item.classId!==k?.id&&p.rebind!==true
  if(keep){k=c.classes.find(q=>q.id===item.classId);p={...p,scope:item.scope,expiry:item.expiry}}
  const scope=one(p.scope||(p.study===true?'course':'private'),['private','course','class','people'])
+ ok(!item.agent||scope==='private','大脑原件只获准教师备课，请保持私有。')
  const members=keep?[...item.people]:scope==='people'?students.filter(id=>p['user_'+id]===true&&k?.members.includes(id)):[]
  if(['class','people'].includes(scope))ok(k,'请先选择教学班')
  if(scope==='people')ok(members.length,'请至少选一位本班学生')
@@ -119,6 +120,7 @@ M.extend(ctx=>{
  case 'clip':{
   teacher();const item=get(c.resources,p.id)
   ok(item.status==='ready'&&active(item,at),'请核对原件授权')
+  ok(!item.agent,'请通过「引用到备课」选择原件片段。')
   const start=number(p.start,0,item.content.length-1),end=number(p.end,start+1,item.content.length)
   ok(Number.isInteger(start)&&Number.isInteger(end),'请使用完整的起止位置')
   const kind=one(p.kind,['引用片段','保存摘录','改编片段'])
@@ -128,6 +130,7 @@ M.extend(ctx=>{
  case 'revokeResource':teacher();get(c.resources,p.id).revoked=true;break
  case 'link':{
   teacher();const item=get(c.resources,p.id);const has=d.resourceIds.includes(item.id)
+  ok(has||!item.agent,'请将此私有资料引用到备课环节。')
   ok(has||(item.status==='ready'&&active(item,at)),'请先确认入库及授权')
   d.resourceIds=has?d.resourceIds.filter(id=>id!==item.id):[...d.resourceIds,item.id];break}
  case 'review':teacher();ok(r,'请先选择一节课');c.reviews.push({id:uid('rev'),room:r.id,note:need(p.note,1600),at});break

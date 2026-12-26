@@ -305,7 +305,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  case 'create':{
   teacher();const next=makeCourse(uid('c'),need(data.name,90))
   if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=normalizeDraft(copy(src.draft));next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''
-   if(next.draft.lessonFlow)for(const step of next.draft.lessonFlow.steps){step.resources=[];step.display=''}
+   if(next.draft.lessonFlow)for(const step of next.draft.lessonFlow.steps){step.resources=[];delete step.references;step.display=''}
   }
   for(const key of ['major','type'])if(data[key])next.draft[key]=need(data[key],90)
   if(data.hours)next.draft.hours=number(data.hours,1,2000)

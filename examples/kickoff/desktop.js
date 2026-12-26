@@ -96,7 +96,7 @@ function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const actions=content.tools??(prep?
   named('保存草稿','dcSave',{},'dc-save','save2')+named('发布课次','preview',{},'primary','send'):
   (hub?tool('快捷操作','quick','plus',{},'tn-quick'):named('快捷操作','quick',{},'primary','plus')))
- const status=K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
+ const status=K.agent?.enabled()?'本机智能体':K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
  const top='<header class="dc-top">'+tool('收起左栏','dcFold','lpanel')+
  '<div class="dc-location">'+context+'</div><div class="dc-tools">'+
  (hub?'<small class="tn-mode">'+status+'</small>':'')+

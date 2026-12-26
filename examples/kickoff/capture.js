@@ -208,6 +208,12 @@ const emptyQuad=()=>[[.04,.06],[.96,.06],[.96,.94],[.04,.94]]
 const timer=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let requested
 K.localRecordings={
+ async audio(item,owner){
+  if(owner!==MixBrainStore.scope(K)||!K.teacher())throw Error('请重新核对当前身份。')
+  const db=recordingDB(),q=(await storeProject(db,'list')).find(p=>p.id===item.recordId)
+  if(!q?.audio||item.rev!==(q.revision||0)||db!==recordingDB())throw Error('录音项目有更新，请重新打开。')
+  return new File([q.audio],item.title+'.'+audioSuffix(q.audio.type),{type:q.audio.type})
+ },
  async list(){
   const items=await storeProject(recordingDB(),'list')
   return items.map(p=>({key:p.id,title:p.title||'录音 · '+day(p.at),at:p.at,rev:p.revision||0,brain:p.brain,

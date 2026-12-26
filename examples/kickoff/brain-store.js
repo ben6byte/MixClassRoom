@@ -52,7 +52,7 @@ function make(input,file,at=new Date().toISOString(),id=newId()){
  if(!file&&!text&&!url)throw Error('请填写内容或粘贴公开网页链接。')
  const info=file?classify(file):{kind:url?'link':'note',format:url?'网页':'文本'}
  const title=clean(input.title,90)||String(info.fileName||text.split('\n')[0]||(url&&new URL(url).hostname)).slice(0,64)
- return {id,...info,title,text,url,at,updated:at,rev:1,sorted:false,tags:[]}
+ return {id,...info,title,text,url,at,updated:at,rev:1,sorted:false,tags:[],...(['video','article','photo'].includes(input.sample)?{sample:input.sample}:{})}
 }
 function organize(item,p,at=new Date().toISOString()){
  const title=clean(p.title,item.kind==='recording'?70:90),text=clean(p.text,3500)

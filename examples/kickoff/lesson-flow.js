@@ -64,6 +64,21 @@ function parse(raw){
   for(const [k,n] of Object.entries(fields))step[k]=word(x[k],n)
   ensure(Array.isArray(x.resources)&&x.resources.length<=20&&x.resources.every(id=>typeof id==='string'&&id&&id.length<=120),name+'的备课资料无效，请重新选择。')
   step.resources=[...new Set(x.resources)]
+  if(x.references!==undefined){
+   ensure(Array.isArray(x.references)&&x.references.length<=20,'备课引用数量无效。')
+   const seen=new Set()
+   for(const q of x.references){
+    if(!step.resources.includes(q?.id))continue
+    ensure(!seen.has(q.id)&&Number.isInteger(q.segment)&&q.segment>=0,'请核对知识点引用。')
+    seen.add(q.id)
+    const ref={id:q.id,segment:q.segment,usage:word(q.usage,90),question:word(q.question,320)}
+    if(q.start!=null||q.end!=null){
+     ensure(Number.isFinite(q.start)&&Number.isFinite(q.end)&&q.start>=0&&q.start<q.end,'请核对备课片段起止秒数。')
+     Object.assign(ref,{start:q.start,end:q.end})
+    }
+    ;(step.references??=[]).push(ref)
+   }
+  }
   return step
  })
  return {method:value.method,grouped:!!value.grouped,rounds:box(Math.trunc(+value.rounds||1),1,6),steps}
@@ -217,7 +232,7 @@ function compare(old,proposal){
   matches.push({from,to:i})
   s.id=from.id
   if(hasContent(from))s.title=from.title
-  for(const key of [...Object.keys(fields),'resources']){
+  for(const key of [...Object.keys(fields),'resources','references']){
    if(key==='kind'&&from[key]==='其他活动')continue
    if(from[key]?.length)s[key]=copy(from[key])
   }
@@ -235,6 +250,12 @@ function checkResources(doc,prior,files,active){
   const old=prior?.steps.find(x=>x.id===s.id)
   for(const id of s.resources){
    const f=files.find(x=>x.id===id)
+   const ref=s.references?.find(q=>q.id===id)
+   if(ref){
+    const unchanged=JSON.stringify(old?.references?.find(q=>q.id===id))===JSON.stringify(ref)
+    ensure(f?.agent?.segments?.[ref.segment]&&ref.usage&&(ref.end==null||ref.end<=f.agent.duration),'请核对「'+s.title+'」的知识点和来源片段。')
+    ensure(unchanged||f.status==='ready'&&active(f),'引用的资料授权已变化，请移除或重新核对。')
+   }
    ensure(old?.resources.includes(id)||f?.status==='ready'&&active(f),'环节「'+s.title+'」中的资料已失效或尚未入库，请核对。')
   }
  }

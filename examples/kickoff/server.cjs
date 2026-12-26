@@ -10,11 +10,12 @@ const assets=new Set(['index.html','ui.css','atlas.css','library.css','forms.css
 const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.pdf':'application/pdf'}
 const existing=new Set(['/prototype/index.html','/examples/student/index.html','/docs/ui/lesson-043/index.html','/docs/ui/lesson-043/review-043.pdf'])
 const root=path.resolve(__dirname,'../..')
-function server(){
- const runId=require('node:crypto').randomUUID()
- let state=M.init({vocational:true,explore:true,lessonSamples:true})
+function server(agent=null){
+ const runId=agent?.runId||require('node:crypto').randomUUID()
+ let state=agent?.restore()||M.init({vocational:true,explore:true,lessonSamples:true})
  const receipts=new Map()
- return http.createServer(async function(req,res){
+ agent?.attach(()=>state)
+ const service=http.createServer(async function(req,res){
   const port=req.socket.localPort
   const reply=(code,data)=>{
    res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'})
@@ -28,6 +29,11 @@ function server(){
   if(!['localhost:'+port,'127.0.0.1:'+port].includes(host))return reply(403,{error:'仅限本机访问'})
   if(req.headers.origin&&req.headers.origin!=='http://'+host)return reply(403,{error:'请使用同一站点打开'})
   const route=req.url.split('?')[0]
+  if(agent){
+   try{if(await agent.route(req,res,route,reply))return}
+   catch{return reply(500,{error:'本机服务文件不可用。'})}
+   if(req.method==='POST'&&!agent.allowed(req))return reply(403,{error:'请从同一台电脑重新进入本机课堂。'})
+  }
   if(req.method==='GET'||req.method==='HEAD'){
    if(['/',dir,dir+'index.html'].includes(route)&&!new URL(req.url,'http://'+host).searchParams.has('shared')){
     const u=new URL(req.url,'http://'+host)
@@ -42,7 +48,8 @@ function server(){
    try{
     const filename=path.join(root,pathname)
     if(fs.realpathSync(filename)!==filename)throw Error()
-    const file=await fs.promises.readFile(filename)
+    let file=await fs.promises.readFile(filename)
+    if(agent&&pathname===dir+'index.html')file=agent.inject(file)
     res.writeHead(200,{'Content-Type':mime[extension],'Content-Length':file.length})
     return res.end(req.method==='HEAD'?undefined:file)
    }catch{return reply(404,{error:'文件不可用'})}
@@ -74,7 +81,7 @@ function server(){
    }
    if(context.revision!==state.revision&&!(context.runId===runId&&M.answerMerge(action,context,state.revision)))return reply(409,{error:'同一示例已有新版本，请刷新并比较改动'})
    M.ok(data&&typeof data==='object'&&!Array.isArray(data),'请检查输入格式')
-   const next=M.update(state,user,action,data,context)
+   const next=agent?agent.change(state,user,action,data,context):M.update(state,user,action,data,context)
    const response={revision:next.state.revision,result:next.result}
    state=next.state
    receipts.set(key,{body,response})
@@ -85,6 +92,8 @@ function server(){
    return reply(400,{error:e.message})
   }
  })
+ if(agent)service.once('close',agent.close)
+ return service
 }
 if(require.main===module){
  const port=Number(process.argv[2]||8766)

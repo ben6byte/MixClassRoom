@@ -3700,6 +3700,21 @@ function parse(raw){
   for(const [k,n] of Object.entries(fields))step[k]=word(x[k],n)
   ensure(Array.isArray(x.resources)&&x.resources.length<=20&&x.resources.every(id=>typeof id==='string'&&id&&id.length<=120),name+'的备课资料无效，请重新选择。')
   step.resources=[...new Set(x.resources)]
+  if(x.references!==undefined){
+   ensure(Array.isArray(x.references)&&x.references.length<=20,'备课引用数量无效。')
+   const seen=new Set()
+   for(const q of x.references){
+    if(!step.resources.includes(q?.id))continue
+    ensure(!seen.has(q.id)&&Number.isInteger(q.segment)&&q.segment>=0,'请核对知识点引用。')
+    seen.add(q.id)
+    const ref={id:q.id,segment:q.segment,usage:word(q.usage,90),question:word(q.question,320)}
+    if(q.start!=null||q.end!=null){
+     ensure(Number.isFinite(q.start)&&Number.isFinite(q.end)&&q.start>=0&&q.start<q.end,'请核对备课片段起止秒数。')
+     Object.assign(ref,{start:q.start,end:q.end})
+    }
+    ;(step.references??=[]).push(ref)
+   }
+  }
   return step
  })
  return {method:value.method,grouped:!!value.grouped,rounds:box(Math.trunc(+value.rounds||1),1,6),steps}
@@ -3853,7 +3868,7 @@ function compare(old,proposal){
   matches.push({from,to:i})
   s.id=from.id
   if(hasContent(from))s.title=from.title
-  for(const key of [...Object.keys(fields),'resources']){
+  for(const key of [...Object.keys(fields),'resources','references']){
    if(key==='kind'&&from[key]==='其他活动')continue
    if(from[key]?.length)s[key]=copy(from[key])
   }
@@ -3871,6 +3886,12 @@ function checkResources(doc,prior,files,active){
   const old=prior?.steps.find(x=>x.id===s.id)
   for(const id of s.resources){
    const f=files.find(x=>x.id===id)
+   const ref=s.references?.find(q=>q.id===id)
+   if(ref){
+    const unchanged=JSON.stringify(old?.references?.find(q=>q.id===id))===JSON.stringify(ref)
+    ensure(f?.agent?.segments?.[ref.segment]&&ref.usage&&(ref.end==null||ref.end<=f.agent.duration),'请核对「'+s.title+'」的知识点和来源片段。')
+    ensure(unchanged||f.status==='ready'&&active(f),'引用的资料授权已变化，请移除或重新核对。')
+   }
    ensure(old?.resources.includes(id)||f?.status==='ready'&&active(f),'环节「'+s.title+'」中的资料已失效或尚未入库，请核对。')
   }
  }
@@ -4670,7 +4691,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  case 'create':{
   teacher();const next=makeCourse(uid('c'),need(data.name,90))
   if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=normalizeDraft(copy(src.draft));next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''
-   if(next.draft.lessonFlow)for(const step of next.draft.lessonFlow.steps){step.resources=[];step.display=''}
+   if(next.draft.lessonFlow)for(const step of next.draft.lessonFlow.steps){step.resources=[];delete step.references;step.display=''}
   }
   for(const key of ['major','type'])if(data[key])next.draft[key]=need(data[key],90)
   if(data.hours)next.draft.hours=number(data.hours,1,2000)
@@ -4917,6 +4938,7 @@ function grant(item,p,c,k,at){
  const keep=!!item.classId&&item.classId!==k?.id&&p.rebind!==true
  if(keep){k=c.classes.find(q=>q.id===item.classId);p={...p,scope:item.scope,expiry:item.expiry}}
  const scope=one(p.scope||(p.study===true?'course':'private'),['private','course','class','people'])
+ ok(!item.agent||scope==='private','大脑原件只获准教师备课，请保持私有。')
  const members=keep?[...item.people]:scope==='people'?students.filter(id=>p['user_'+id]===true&&k?.members.includes(id)):[]
  if(['class','people'].includes(scope))ok(k,'请先选择教学班')
  if(scope==='people')ok(members.length,'请至少选一位本班学生')
@@ -5027,6 +5049,7 @@ M.extend(ctx=>{
  case 'clip':{
   teacher();const item=get(c.resources,p.id)
   ok(item.status==='ready'&&active(item,at),'请核对原件授权')
+  ok(!item.agent,'请通过「引用到备课」选择原件片段。')
   const start=number(p.start,0,item.content.length-1),end=number(p.end,start+1,item.content.length)
   ok(Number.isInteger(start)&&Number.isInteger(end),'请使用完整的起止位置')
   const kind=one(p.kind,['引用片段','保存摘录','改编片段'])
@@ -5036,6 +5059,7 @@ M.extend(ctx=>{
  case 'revokeResource':teacher();get(c.resources,p.id).revoked=true;break
  case 'link':{
   teacher();const item=get(c.resources,p.id);const has=d.resourceIds.includes(item.id)
+  ok(has||!item.agent,'请将此私有资料引用到备课环节。')
   ok(has||(item.status==='ready'&&active(item,at)),'请先确认入库及授权')
   d.resourceIds=has?d.resourceIds.filter(id=>id!==item.id):[...d.resourceIds,item.id];break}
  case 'review':teacher();ok(r,'请先选择一节课');c.reviews.push({id:uid('rev'),room:r.id,note:need(p.note,1600),at});break
@@ -5342,7 +5366,7 @@ function disconnected(e){
 async function remote(path,payload){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000)
  try{
-  const response=await fetch('/local/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,context:ctx,...payload}),cache:'no-store',signal:controller.signal})
+  const response=await fetch('/local/'+path,{method:'POST',headers:{'Content-Type':'application/json',...K.agent?.headers()},body:JSON.stringify({user,context:ctx,...payload}),cache:'no-store',signal:controller.signal})
   const result=await response.json()
   if(!response.ok)throw Object.assign(Error(result.error||'本机服务无法完成操作'),{code:result.code})
   return result
@@ -7004,9 +7028,10 @@ handlers.organize=({id})=>{
  show('整理与确认入库',row(q.title,q.source)+para(q.content)+form('archive',
  select('shelf','知识库',v.shelves,q.shelf)+input('tags','标签 · 顿号分隔',(q.tags?.length?q.tags:suggested).join('、'),'text',260,false)+sub('标签由本地关键词匹配，可编辑。')+K.kb.fields(q)+
  (owner&&owner.id!==v.classId?para('原授权属于 '+owner.name+'。未勾选重新授权时，保留原班级、学生范围与期限，仅调整知识库和标签。','warn')+check('rebind','明确改用以下范围重新授权'):'')+
- select('scope','学生可见范围',Object.entries(scopes),q.scope||(q.study?'course':'private'))+
- (k?'<details '+(q.scope==='people'?'open':'')+'><summary>指定学生 · '+esc(k.name)+'</summary>'+k.members.map(id=>check('user_'+id,who(id),q.people?.includes(id))).join('')+'</details>':'')+
- input('expiry','授权到期日（北京时间）',q.expiry,'date',10,false)+sub('按班或个人授权将绑定当前班。旧发布版本受原范围及最新范围共同限制。'),'确认入库',{id})+
+ select('scope','学生可见范围',q.agent?[['private','仅教师私有']]:Object.entries(scopes),q.scope||(q.study?'course':'private'))+
+ (q.agent?sub('原件仅获准用于教师备课，不随课程发布。'):'')+
+ (k&&!q.agent?'<details '+(q.scope==='people'?'open':'')+'><summary>指定学生 · '+esc(k.name)+'</summary>'+k.members.map(id=>check('user_'+id,who(id),q.people?.includes(id))).join('')+'</details>':'')+
+ input('expiry','授权到期日（北京时间）',q.expiry,'date',10,false)+(q.agent?'':sub('按班或个人授权将绑定当前班。旧发布版本受原范围及最新范围共同限制。')),'确认入库',{id})+
  (q.audit?.length?'<details><summary>授权变更</summary>'+q.audit.map(change=>row(day(change.at),scopes[change.scope]+' · '+(change.expiry||'未设置到期日'))).join('')+'</details>':''))
 }
 handlers.archive=p=>send('archive',K.kb.parse(p),'','入库与授权设置已保存')
@@ -7035,8 +7060,9 @@ pages.materials=v=>{
  card('个人收集',sub('在弥帧大脑里记录灵感、关注来源、保存文件或录音拍页。'),go('弥帧大脑','brain','soft','mbBrain')),
  card('我的知识库',btn('新增知识库','newShelfDialog',{},'soft','plus')+form('findResources',select('shelf','知识库',[['','全部知识库'],...v.shelves])+input('term','查找标题、正文、来源和标签','','text',180,false),'筛选')+v.resources.filter(a=>a.status==='ready').map(a=>{
   const valid=M.active(a,now()),linked=v.draft.resourceIds.includes(a.id)
-  return '<article class="libFile" data-shelf="'+esc(a.shelf||'个人知识库')+'"><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':(a.classId?((v.classes.find(k=>k.id===a.classId)?.name||'')+' · '+(a.scope==='people'?'指定学生':'全班')):scopes[a.scope]||(a.study?'可供学生自学':'仅供教师')),valid?'green':'amber')+'</header>'+sub((a.shelf||'个人知识库')+' · '+(a.tags||[]).join('、'))+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub('在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)||r.body.clips?.some(q=>q.sourceId===a.id)).length+' 个课次版本引用')+
-  (valid?btn('选择片段','extract',{id:a.id}):'')+(linked||valid?btn(linked?'断开草稿引用':'引用到草稿','link',{id:a.id},'soft'):'')+(!a.revoked?btn('授权','organize',{id:a.id})+btn('撤回','revokeResource',{id:a.id,confirmText:'撤回会停止已发布版本的学生访问，确认继续？'},'danger text'):'')+'</article>'
+  return '<article class="libFile" data-shelf="'+esc(a.shelf||'个人知识库')+'"><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':(a.classId?((v.classes.find(k=>k.id===a.classId)?.name||'')+' · '+(a.scope==='people'?'指定学生':'全班')):scopes[a.scope]||(a.study?'可供学生自学':'仅供教师')),valid?'green':'amber')+'</header>'+sub((a.shelf||'个人知识库')+' · '+(a.tags||[]).join('、'))+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub(a.agent&&K.agent?'已在 '+K.agent.citations(a).length+' 个教学环节引用 · 仅教师':'在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)||r.body.clips?.some(q=>q.sourceId===a.id)).length+' 个课次版本引用')+
+  (a.agent&&K.agent?(valid?btn('查看原件与出处','agRead',{id:a.id})+btn('引用到备课','agPlace',{id:a.id},'soft'):''):
+   (valid?btn('选择片段','extract',{id:a.id}):'')+(linked||valid?btn(linked?'断开草稿引用':'引用到草稿','link',{id:a.id},'soft'):''))+(!a.revoked?btn('授权','organize',{id:a.id})+btn('撤回','revokeResource',{id:a.id,confirmText:a.agent?'撤回后备课环节将无法再打开这份原件，确认继续？':'撤回会停止已发布版本的学生访问，确认继续？'},'danger text'):'')+'</article>'
  }).join('')||sub('确认后可引用到备课。'))+card('草稿中的片段',(v.draft.clips||[]).map(q=>{const f=v.resources.find(a=>a.id===q.sourceId);return row(f.title+' · '+q.kind,M.active(f,now())?q.body||f.content.slice(q.start,q.end):'授权失效，请移除引用。',btn('移除','unlinkClip',{id:q.id},'text'))}).join('')||sub('从入库资料中选择片段。'))+card('师生共建',go('审核学生投稿','share')))
 }
 handlers.writeNote=({id,text})=>{
@@ -7277,7 +7303,7 @@ function make(input,file,at=new Date().toISOString(),id=newId()){
  if(!file&&!text&&!url)throw Error('请填写内容或粘贴公开网页链接。')
  const info=file?classify(file):{kind:url?'link':'note',format:url?'网页':'文本'}
  const title=clean(input.title,90)||String(info.fileName||text.split('\n')[0]||(url&&new URL(url).hostname)).slice(0,64)
- return {id,...info,title,text,url,at,updated:at,rev:1,sorted:false,tags:[]}
+ return {id,...info,title,text,url,at,updated:at,rev:1,sorted:false,tags:[],...(['video','article','photo'].includes(input.sample)?{sample:input.sample}:{})}
 }
 function organize(item,p,at=new Date().toISOString()){
  const title=clean(p.title,item.kind==='recording'?70:90),text=clean(p.text,3500)
@@ -7566,6 +7592,12 @@ const emptyQuad=()=>[[.04,.06],[.96,.06],[.96,.94],[.04,.94]]
 const timer=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let requested
 K.localRecordings={
+ async audio(item,owner){
+  if(owner!==MixBrainStore.scope(K)||!K.teacher())throw Error('请重新核对当前身份。')
+  const db=recordingDB(),q=(await storeProject(db,'list')).find(p=>p.id===item.recordId)
+  if(!q?.audio||item.rev!==(q.revision||0)||db!==recordingDB())throw Error('录音项目有更新，请重新打开。')
+  return new File([q.audio],item.title+'.'+audioSuffix(q.audio.type),{type:q.audio.type})
+ },
  async list(){
   const items=await storeProject(recordingDB(),'list')
   return items.map(p=>({key:p.id,title:p.title||'录音 · '+day(p.at),at:p.at,rev:p.revision||0,brain:p.brain,
@@ -8102,7 +8134,7 @@ function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const actions=content.tools??(prep?
   named('保存草稿','dcSave',{},'dc-save','save2')+named('发布课次','preview',{},'primary','send'):
   (hub?tool('快捷操作','quick','plus',{},'tn-quick'):named('快捷操作','quick',{},'primary','plus')))
- const status=K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
+ const status=K.agent?.enabled()?'本机智能体':K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
  const top='<header class="dc-top">'+tool('收起左栏','dcFold','lpanel')+
  '<div class="dc-location">'+context+'</div><div class="dc-tools">'+
  (hub?'<small class="tn-mode">'+status+'</small>':'')+
@@ -11033,7 +11065,7 @@ function resourceLine(v,{f,valid,path},inbox){
  const a=linked(v,f)
  return '<div class="kb-line '+(S.selected===f.id?'kb-current':'')+'">'+
   press(line('kbChoose',{id:f.id},'kb-pick',ico(fmt(f))+'<span class="kb-info"><b>'+E(f.title)+'</b><small>'+E([fmt(f),useOf(f),inbox?'待确认':path.length>1?'图谱关联':f.sample?'示例':f.shelf].join('　·　'))+'</small></span>'),S.selected===f.id)+
-  (inbox?btn('整理入库','organize',{id:f.id},'soft'):(!valid&&!a?tag('已失效','amber'):btn(a?'已引用':'引用','kbLink',{id:f.id,remove:a},a?'kb-yes':'soft',a?'check':'clip')))+
+  (inbox?btn('整理入库','organize',{id:f.id},'soft'):(!valid&&!a?tag('已失效','amber'):f.agent&&K.agent?btn('引用','agPlace',{id:f.id},'soft','clip'):btn(a?'已引用':'引用','kbLink',{id:f.id,remove:a},a?'kb-yes':'soft',a?'check':'clip')))+
   '</div>'
 }
 
@@ -11050,17 +11082,23 @@ function detail(v,g,entry,inbox){
   nodes.map(id=>{const n=A.get(g,id);return n?line('kbJumpNode',{id},'kb-related',ic(graphIcons[n.kind])+'<span><small>'+E(A.by[n.kind].label)+'</small>'+E(n.title)+'</span>'+ic('next')):sub('原节点已移除，请重新关联。')}).join('')+
   (!nodes.length?sub('尚未关联，在全部资料中仍可找到。'):'')+
   (inbox?'':sub((f.expiry?'有效至 '+f.expiry:'未设到期日')+' · '+(f.shelf||'个人知识库'))+
-   (valid?btn('选取文字片段','extract',{id:f.id},'soft','text'):'')+(f.revoked?'':btn('使用授权','organize',{id:f.id},'text','shield')))+
-  '<div class="kb-footer">'+(inbox?btn('整理并确认入库','organize',{id:f.id},'primary'):a||valid?btn(a?'移除草稿引用':'引用到备课','kbLink',{id:f.id,remove:a},a?'':'primary',a?'cross':'clip'):'')+'</div></div>'
+   (valid&&f.agent&&K.agent?btn('查看原件与出处','agRead',{id:f.id},'soft','mbSource'):valid?btn('选取文字片段','extract',{id:f.id},'soft','text'):'')+(f.revoked?'':btn('使用授权','organize',{id:f.id},'text','shield')))+
+  '<div class="kb-footer">'+(inbox?btn('整理并确认入库','organize',{id:f.id},'primary'):valid&&f.agent&&K.agent?btn('引用到备课','agPlace',{id:f.id},'primary','clip'):a||valid?btn(a?'移除草稿引用':'引用到备课','kbLink',{id:f.id,remove:a},a?'':'primary',a?'cross':'clip'):'')+'</div></div>'
 }
 function references(v,entry){
  const f=entry?.f
+ const stepRefs=(v.draft.lessonFlow?.steps||[]).flatMap(s=>s.resources.flatMap(id=>{
+  const x=v.resources.find(r=>r.id===id)
+  return x?.agent&&K.agent?[K.row(x.title,s.code+' · '+s.title,K.agent.alive(x)?btn('查看','agRead',{id},'text'):tag('授权失效','amber'))]:[]
+ })).join('')
  const record=f?v.releases.filter(a=>a.body.resourceIds.includes(f.id)||a.body.clips?.some(b=>b.sourceId===f.id)):[]
  return '<div class="kb-detail"><h2>当前备课</h2>'+sub(v.draft.lesson)+
  v.draft.resourceIds.map(id=>{const f=v.resources.find(a=>a.id===id);return f?K.row(f.title,K.M.active(f,new Date().toISOString())?fmt(f):'授权已失效',btn('移除','kbLink',{id,remove:true},'text')):''}).join('')+
  (v.draft.clips||[]).map(q=>K.row(v.resources.find(z=>z.id===q.sourceId)?.title,q.kind)).join('')+
- (!v.draft.resourceIds.length&&!v.draft.clips?.length?sub('当前草稿暂无引用。'):'')+go('去备课工作台','prep','soft','arrow')+
- (f?'<h3>已发布的引用</h3>'+sub(f.title)+(record.map(a=>K.row(a.body.lesson,'V'+a.n+' · '+a.className)).join('')||sub('尚未在已发布的课次中使用。')):'')+'</div>'
+ (stepRefs?'<h3>环节引用 · 仅教师</h3>'+stepRefs:'')+
+ (!stepRefs&&!v.draft.resourceIds.length&&!v.draft.clips?.length?sub('当前草稿暂无引用。'):'')+go('去备课工作台','prep','soft','arrow')+
+ (f?.agent&&K.agent?'<h3>这份资料的全部备课引用</h3>'+sub(f.title)+
+  (K.agent.citations(f).map(c=>K.row(c.lesson,c.step.code+' · '+c.step.title,K.agent.alive(f)?btn('调整','agPlace',{id:f.id,planId:c.planId,stepId:c.step.id},'text'):'')).join('')||sub('尚未引用到教学环节。')):f?'<h3>已发布的引用</h3>'+sub(f.title)+(record.map(a=>K.row(a.body.lesson,'V'+a.n+' · '+a.className)).join('')||sub('尚未在已发布的课次中使用。')):'')+'</div>'
 }
 function library(v){
  const inbox=S.tab==='inbox',chosen=mapped(v)
@@ -11381,11 +11419,11 @@ Object.assign(H,{
   return draw({...next,result:'在本课找到 '+n+' 条可引用资料。'+(n?'选择条目后可引用到备课。':'可以缩短关键词或更换格式。')})
  }
 })
-K.kb={route,fields,parse,external,async openTab(tab){
+K.kb={route,fields,parse,external,async openTab(tab,selected=''){
  const teacher=K.teacher()
  const allowed=teacher?['browse','sites','search','inbox','all']:K.student()?['sites','search']:[]
  if(!allowed.includes(tab)||(!teacher&&tab==='search'&&!getSites(K.view).length)||!K.discard())return
- Object.assign(state(K.view),{tab,selected:'',result:'',sendTo:[]})
+ Object.assign(state(K.view),{tab,selected,result:'',sendTo:[],...(selected?{node:'',unit:'',format:'',purpose:'',text:'',readyOnly:false}:{})})
  await K.jump(teacher?'knowledge':'webmap',true)
 }}
 })(globalThis.Kickoff,globalThis.CourseAtlas,globalThis.CourseLibrary)
@@ -13418,13 +13456,13 @@ const suggestionKinds=[
  {match:/评价|批阅|复盘|成绩/,title:'查看评价与复盘',page:'grade',text:'先查看课堂提交和反馈，再决定哪些改进记录需要带入备课。'},
  {match:/发布|上课|课堂/,title:'检查课堂准备',page:'activities',text:'先核对课次的发布版本、教学班与课堂设备。开始授课前请再次确认。'}
 ]
-pages.assistant=v=>section('AI助教',tag('本机规则 · 不外发资料'),
+pages.assistant=v=>section('AI助教',K.agent?.settingsBtn()||tag('本机规则 · 不外发资料'),
  '<section class="tn-ask"><div class="tn-spark">'+ic('ai')+'</div><h2>这节课想先准备什么？</h2>'+
  '<p>'+esc(v.draft.name)+'　/　'+esc(v.draft.lesson)+'</p>'+
  '<div class="tn-compose"><textarea data-tn-prompt aria-label="教学需求" maxlength="240" rows="3" placeholder="输入教学需求，例如帮我安排小组实践…"></textarea>'+
  '<div class="tn-send">'+btn('融合备课','fusion',{},'text','layers')+btn('获取建议','tnAsk',{},'primary','sendUp')+'</div></div>'+
  '<div class="tn-prompts">'+['完善课程标准','设计学情问卷','查找教学案例','设计教学单元'].map(q=>btn(q,'tnAsk',{q})).join('')+'</div>'+
- sub('根据关键词推荐工具和起步建议，未连接外部模型。草稿、任务和学生状态仅在你确认后改变。')+'</section>')
+ sub('此处依照本机关键词推荐工具和起步建议。草稿、任务和学生状态仅在你确认后改变。')+'</section>')
 handlers.tnAsk=({q})=>{
  const input=K.$('[data-tn-prompt]')
  if(!K.teacher()||!input)return
@@ -13517,8 +13555,8 @@ K.teacherNav={...spec,menu,drawer,phone,home,keepInput}
 </script>
 <script>
 'use strict'
-// A personal collection sits above the course navigation. Its only outbound
-// operations are the two reviewed text handoffs at the end of this module.
+// A personal collection sits above the course navigation. The optional local agent
+// accepts an explicitly selected copy. Ordinary saves stay in the browser.
 ;(function(K,B,L){
 const {$,btn,go,esc,day,show,tag,row,sub,para,input,area,form,opts,note,fail,teacher,student,handlers:H}=K
 Object.assign(paths,{
@@ -13533,8 +13571,9 @@ Object.assign(paths,{
 const symbols={note:'edit',link:'mbLink',image:'mbPhoto',file:'docs',recording:'mbWave'}
 const entry=page=>{
  const on=['brain','capture'].includes(page)
- return go('弥帧大脑','brain','mb-entry'+(on?' active':''),'mbBrain')
-  .replace('<button ','<button aria-label="弥帧大脑" title="弥帧大脑" '+(on?'aria-current="page" ':''))
+ const label=K.agent?.name()||'弥帧大脑'
+ return go(label,'brain','mb-entry'+(on?' active':''),'mbBrain')
+  .replace('<button ','<button aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(on?'aria-current="page" ':''))
 }
 // Decorative two-lobe line drawing with synapses, made only from SVG paths.
 function drawing(){
@@ -13544,7 +13583,7 @@ function drawing(){
   '<path d="'+joins+'" opacity=".52"/>'+dots.map(([x,y],i)=>'<circle fill="currentColor" stroke="none" cx="'+x+'" cy="'+y+'" r="'+(i%3?2.8:4.1)+'"/>').join('')
  return '<svg class="mb-drawing" aria-hidden="true" viewBox="0 0 390 202" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g opacity=".42"><ellipse cx="201" cy="103" rx="178" ry="55" transform="rotate(-15 201 103)"/><ellipse cx="201" cy="103" rx="167" ry="76" transform="rotate(16 201 103)"/></g><path d="M53 43v22m-11-11h22m269 69v30m-15-15h30m-42-120v16m-8-8h16" stroke-width="2"/><g transform="translate(103 26)">'+half+'<g transform="translate(200 0) scale(-1 1)">'+half+'</g></g></svg>'
 }
-const privacy=()=> (K.shared?'本机收集按当前试用身份和联测轮次分开。':'收集保存在当前浏览器，试用身份可切换。')+'请勿存入敏感资料。清除网站数据前，请备份原件。'
+const privacy=()=>K.agent?.enabled()?'个人收件箱保存在本浏览器。确认整理后，原件和教学草稿会另外存到本机服务。请勿在共享电脑存入敏感资料。':(K.shared?'本机收集按当前试用身份和联测轮次分开。':'收集保存在当前浏览器，试用身份可切换。')+'请勿存入敏感资料。清除网站数据前，请备份原件。'
 const target=()=>teacher()?'转入本课':'存为私人笔记'
 const kinds=Object.entries(B.kinds)
 function composer(){
@@ -13577,8 +13616,8 @@ function sourcePanel(v){
 K.pages.brain=v=>{
  if(!teacher()&&!student())return ''
  return '<div class="mb-page"><div class="mb-hero">'+drawing()+
-  '<div class="mb-heading"><h1>弥帧大脑</h1><span>'+ic('mbLock')+'个人空间</span></div><p>随手收集，跨课程整理和使用</p>'+
-  composer()+'</div><div class="mb-columns"><section class="mb-panel mb-inbox" aria-label="个人收件箱">'+
+  '<div class="mb-heading"><h1>'+esc(K.agent?.name()||'弥帧大脑')+'</h1><span>'+ic('mbLock')+'个人空间</span></div><p>随手收集，跨课程整理和使用</p>'+
+  composer()+(K.agent?.bar()||'')+'</div>'+(K.agent?.panel()||'')+'<div class="mb-columns"><section class="mb-panel mb-inbox" aria-label="个人收件箱">'+
   '<div class="mb-title"><h2>个人收件箱 <span id="mb-count"></span></h2><label class="mb-search">'+ic('magnify')+'<input id="mb-search" type="search" placeholder="搜索标题、内容、标签" aria-label="搜索个人收集"></label></div>'+
   '<div class="mb-filters"><div>'+[['','全部'],['todo','待整理'],['done','已整理']].map(([filter,t])=>btn(t,'mbFilter',{filter}).replace('<button ','<button data-mb-filter="'+filter+'" aria-pressed="'+!filter+'" ')).join('')+'</div>'+
   '<select id="mb-type" aria-label="按类型筛选">'+opts([['','全部类型'],...kinds])+'</select></div>'+
@@ -13600,14 +13639,14 @@ function guarded(){
 }
 function icon(kind){return '<i class="mb-type mb-'+kind+'">'+ic(symbols[kind])+'</i>'}
 function article(q){
- const label=[q.detail||B.kinds[q.kind],q.kind==='file'?q.format:'',q.sorted?'已整理':'待整理'].filter(Boolean).join(' · ')
+ const label=[({video:'示例短片',photo:'示例图片',article:'示例图文'})[q.sample]||q.detail||B.kinds[q.kind],q.kind==='file'?q.format:'',q.sorted?'已整理':'待整理'].filter(Boolean).join(' · ')
  const body=q.text.startsWith(q.title+'\n')?q.text.slice(q.title.length+1).trim():q.text
  const content=body&&body!==q.title?body:q.url||''
  return '<article class="mb-item">'+icon(q.kind)+'<div class="mb-summary"><button type="button" data-a="mbView" data-p="'+esc(JSON.stringify({id:q.id}))+'">'+esc(q.title)+'</button>'+
  (content?'<p>'+esc(content)+'</p>':'')+
  '<small>'+esc(label)+(q.tags.length?'　'+esc(q.tags.map(x=>'#'+x).join(' ')):'')+'　'+esc(day(q.at))+'</small></div>'+
  '<div class="mb-options">'+(q.kind==='recording'?btn('回放','mbOpen',{id:q.id},'text'):'')+
- btn(q.sorted?'详情':'整理',q.sorted?'mbView':'mbEdit',{id:q.id},'soft')+'</div></article>'
+ (K.agent?.intakeBtn(q)||'')+btn(q.sorted?'详情':'整理',q.sorted?'mbView':'mbEdit',{id:q.id},'soft')+'</div></article>'
 }
 function render(s){
  if(!visible(s))return
@@ -13655,6 +13694,7 @@ function clearPreview(s){
 K.enhance.brain=()=>{
  const root=$('.mb-page')
  if(!root)return
+ K.agent?.mount()
  const owner=B.scope(K),course=K.view.course
  const s=current={root,user:K.user,course,owner,store:B.open(owner),serial:0,items:[],filter:'',
   host:$('#mb-items'),status:$('#mb-status'),kind:$('#mb-type'),search:$('#mb-search'),text:$('#mb-note'),
@@ -13718,12 +13758,13 @@ async function write(s,operation,message,after){
  if(K.busy)return
  K.busy=s.root.inert=true
  try{
-  await operation()
+  const saved=await operation()
   if(!visible(s))return
   after?.()
   if(s.modal.open)s.modal.close()
   await refreshList(s)
   note(message)
+  return saved
  }catch(e){
   if(visible(s)){
    fail(e.name==='Error'?e.message:storageError(e))
@@ -13735,7 +13776,22 @@ Object.assign(H,{
  mbSave:async()=>{
   const s=guarded()
   if(!s.linkLine.hidden&&!s.url.value.trim())return fail('请填写网页地址，或先取消链接。')
-  await write(s,()=>s.store.add({text:s.text.value,url:s.url.value},s.file),'已存入本机个人收件箱',()=>{reset();clearFilters(s)})
+  const q=await write(s,()=>s.store.add({text:s.text.value,url:s.url.value},s.file),'已存入本机个人收件箱',()=>{reset();clearFilters(s)})
+  if(q)await K.agent?.intake(q,s.store,s.owner)
+ },
+ mbAgent:async p=>{
+  const s=guarded()
+  if(dirty())return fail('请先保存收集框里的资料。')
+  return K.agent?.intake(findItem(s,p),s.store,s.owner)
+ },
+ mbAgentSave:async p=>{
+  const s=guarded()
+  if(!K.agent||!teacher())return
+  if(dirty())return fail('请先保存收集框里的资料。')
+  const {title,text,sample}=p
+  const existing=sample&&s.items.find(x=>x.sample===sample)
+  const q=existing||await write(s,()=>s.store.add({title,text,sample}),'已存入个人收件箱',()=>clearFilters(s))
+  if(q)await K.agent.intake(q,s.store,s.owner,!!sample)
  },
  mbPick:({kind})=>{
   guarded()
@@ -13764,9 +13820,9 @@ Object.assign(H,{
    (q.url?'<a class="mb-url" href="'+esc(B.urlOf(q.url))+'" target="_blank" rel="noopener noreferrer">'+esc(q.url)+ic('arrow')+'</a>':'')+
    (q.fileName?'<div id="mb-preview">'+sub(q.fileName)+'</div>':'')+
    (q.tags.length?'<div class="actions">'+q.tags.map(t=>tag(t)).join('')+'</div>':'')+
-   '</div><div class="actions">'+btn('整理','mbEdit',key,'soft','edit')+btn(target(),'mbReview',key,'primary')+
+   '</div><div class="actions">'+(K.agent?.intakeBtn(q)||'')+btn('整理','mbEdit',key,'soft','edit')+btn(target(),'mbReview',key,'primary')+
     (q.kind==='recording'?btn('打开录音与原页','mbOpen',key):
-     btn('删除','mbDelete',{...key,confirmText:'删除这条本机收集及其附件？已另存的内容会保留。'},'danger'))+'</div>')
+     btn('删除','mbDelete',{...key,confirmText:'删除浏览器中的收集及附件？已另存的整理记录和知识库原件会保留。'},'danger'))+'</div>')
   if(!q.fileName)return
   const host=$('#mb-preview'),file=await s.store.file(q.id)
   if(!visible(s)||!s.modal.open||host!==$('#mb-preview'))return
@@ -14033,7 +14089,7 @@ function overview(v,module,doc){
 function resources(v,x){
  return x.resources.map(id=>{
   const r=v.resources.find(a=>a.id===id)
-  return row(r?.title||'已移除的资料',available(r)?'仅本环节备课引用':'当前不可用',
+  return row(r?.title||'已移除的资料',available(r)?K.agent?.citation(r,x)||'仅本环节备课引用':'当前不可用',
    (available(r)?btn('查看','lfRead',{id},'text'):'')+btn('移除','lfUnlink',{id},'text'),'clip')
  }).join('')
 }
@@ -14224,7 +14280,8 @@ function restore(){
   K.desktop.progress()
   s.form.oninput=()=>queueMicrotask(K.desktop.progress)
  }
- C.available().then(on=>{if(state===s&&s.raw.isConnected)$('#lf-model').textContent=on?'本机模型':'本机模板'})
+ if(K.agent?.enabled())$('#lf-model').textContent='本机教学模板'
+ else C.available().then(on=>{if(state===s&&s.raw.isConnected)$('#lf-model').textContent=on?'本机模型':'本机模板'})
 }
 H.lfSave=()=>state.form.requestSubmit()
 H.lfTab=({id})=>{state.active=id;paint(state,{scroll:true})}
@@ -14283,6 +14340,7 @@ H.lfRead=({id})=>{
  const x=K.page==='live'?K.view.teachingStage:state&&stepOf(state)
  const r=K.view.resources.find(f=>f.id===id)
  if(!K.teacher()||!x?.resources.includes(id)||!available(r))return fail('此环节的资料已不可用。')
+ if(r.agent&&K.agent)return K.agent.reader(r,x.references?.find(q=>q.id===r.id))
  const url=CourseLibrary.safeURL(r.source)
  show(r.title,tag('仅教师查看')+(r.sample?sub('示例资料，仅含说明和示意。'):'')+
   para(r.content||'暂无文字说明')+sub(r.source||'')+(url?K.link('打开来源',url):''))
