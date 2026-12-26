@@ -27,8 +27,8 @@ function drawing(){
   '<path d="'+joins+'" opacity=".52"/>'+dots.map(([x,y],i)=>'<circle fill="currentColor" stroke="none" cx="'+x+'" cy="'+y+'" r="'+(i%3?2.8:4.1)+'"/>').join('')
  return '<svg class="mb-drawing" aria-hidden="true" viewBox="0 0 390 202" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g opacity=".42"><ellipse cx="201" cy="103" rx="178" ry="55" transform="rotate(-15 201 103)"/><ellipse cx="201" cy="103" rx="167" ry="76" transform="rotate(16 201 103)"/></g><path d="M53 43v22m-11-11h22m269 69v30m-15-15h30m-42-120v16m-8-8h16" stroke-width="2"/><g transform="translate(103 26)">'+half+'<g transform="translate(200 0) scale(-1 1)">'+half+'</g></g></svg>'
 }
-const privacy=()=>K.agent?.enabled()?'个人收件箱保存在本浏览器。确认整理后，原件和教学草稿会另外存到本机服务。请勿在共享电脑存入敏感资料。':(K.shared?'本机收集按当前试用身份和联测轮次分开。':'收集保存在当前浏览器，试用身份可切换。')+'请勿存入敏感资料。清除网站数据前，请备份原件。'
-const target=()=>teacher()?'转入本课':'存为私人笔记'
+const privacy=()=>K.agent?.enabled()?'个人收件箱保存在本浏览器。入库后，原件、审核记录和教学草稿保存在本机服务。请勿在共享电脑存入敏感资料。':(K.shared?'本机收集按当前试用身份和联测轮次分开。':'收集保存在当前浏览器，试用身份可切换。')+'请勿存入敏感资料。清除网站数据前，请备份原件。'
+const target=()=>teacher()?(K.agent?.enabled()?'仅转文字':'转入本课'):'存为私人笔记'
 const kinds=Object.entries(B.kinds)
 function composer(){
  return '<section class="mb-compose" aria-label="快速收集"><textarea id="mb-note" rows="3" maxlength="3500" aria-label="随手记" placeholder="记下灵感、摘录，或粘贴一个网页链接…"></textarea>'+

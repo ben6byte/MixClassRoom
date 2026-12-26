@@ -117,18 +117,24 @@ function filters(v,isWebsite=false){
 const fmt=f=>f.format||'文本'
 const useOf=f=>f.purpose||'未标用途'
 const linked=(v,f)=>quoted(v).includes(f.id)
+const reviewLink=f=>btn(f.agent.stage==='ready'?(f.agent.deferred?'继续复核':'人工审核'):'查看进度','agOpen',{id:f.agent.jobId},'soft')
+const reviewStatus=f=>f.agent.deferred?'存疑待复核':f.agent.stage==='ready'?'待人工审核':f.agent.storedAt?'原件已入库':'来源已保存'
 const fBadge=(v,f,valid)=>!valid?tag('授权失效','amber'):linked(v,f)?tag('本课已引用','green'):tag(f.study?'允许自学':'仅教师',f.study?'green':'')
 function resourceLine(v,{f,valid,path},inbox){
  const a=linked(v,f)
  return '<div class="kb-line '+(S.selected===f.id?'kb-current':'')+'">'+
-  press(line('kbChoose',{id:f.id},'kb-pick',ico(fmt(f))+'<span class="kb-info"><b>'+E(f.title)+'</b><small>'+E([fmt(f),useOf(f),inbox?'待确认':path.length>1?'图谱关联':f.sample?'示例':f.shelf].join('　·　'))+'</small></span>'),S.selected===f.id)+
-  (inbox?btn('整理入库','organize',{id:f.id},'soft'):(!valid&&!a?tag('已失效','amber'):f.agent&&K.agent?btn('引用','agPlace',{id:f.id},'soft','clip'):btn(a?'已引用':'引用','kbLink',{id:f.id,remove:a},a?'kb-yes':'soft',a?'check':'clip')))+
+  press(line('kbChoose',{id:f.id},'kb-pick',ico(fmt(f))+'<span class="kb-info"><b>'+E(f.title)+'</b><small>'+E([fmt(f),useOf(f),f.status==='stored'?reviewStatus(f):inbox?'待确认':path.length>1?'图谱关联':f.sample?'示例':f.shelf].join('　·　'))+'</small></span>'),S.selected===f.id)+
+  (f.status==='stored'?reviewLink(f):inbox?btn('整理入库','organize',{id:f.id},'soft'):(!valid&&!a?tag('已失效','amber'):f.agent&&K.agent?btn('引用','agPlace',{id:f.id},'soft','clip'):btn(a?'已引用':'引用','kbLink',{id:f.id,remove:a},a?'kb-yes':'soft',a?'check':'clip')))+
   '</div>'
 }
 
 function detail(v,g,entry,inbox){
  if(!entry)return K.blank('未选择资料',inbox?'收集后可以在此核对来源。':'选择一个条目，核对来源和引用范围。')
  const {f,path,valid}=entry,nodes=f.nodeIds||[],a=linked(v,f)
+ if(f.status==='stored')return '<div class="kb-detail"><h2>'+E(f.title)+'</h2><div class="kb-badges">'+tag(fmt(f))+tag(reviewStatus(f),'amber')+tag('仅教师')+'</div>'+
+  '<p>'+E(f.content)+'</p><small>'+E(f.source)+'</small><h3>自动关联</h3>'+
+  (f.agent.stale?sub('图谱或审核经验已变化，打开审核时将重新匹配。'):nodes.map(id=>tag(A.get(g,id)?.title||'原节点已移除')).join('')||sub('暂未关联节点。'))+
+  sub('审核通过后即可用于备课。')+'<div class="kb-footer">'+reviewLink(f)+'</div></div>'
  const art=f.art==='axis'?axis(true):['photo','movie','compare'].includes(f.art)?film(f.art==='compare'):''
  const route=path.length>1?'<div class="kb-route">'+path.map(id=>E(A.get(g,id).title)).join('  ›  ')+'</div>':''
  return '<div class="kb-detail">'+(art?'<figure class="kb-cover">'+art+'<small>教学示意</small></figure>':'')+
@@ -388,6 +394,7 @@ Object.assign(H,{
  },
  kbAssignDialog({id}){
   const f=K.view.resources.find(a=>a.id===id)
+  if(f.agent?.accepted&&K.agent?.enabled())return H.agRecheck({id})
   show('关联图谱与格式',readonly(form('kbAssignForm',K.para(f.title)+fields(f),'保存关联',{id})))
  },
  kbAssignForm(p){return send('kbAssign',parse(p),'','已更新关联，原件和已发布课次不变')},
@@ -482,5 +489,6 @@ K.kb={route,fields,parse,external,async openTab(tab,selected=''){
  if(!allowed.includes(tab)||(!teacher&&tab==='search'&&!getSites(K.view).length)||!K.discard())return
  Object.assign(state(K.view),{tab,selected,result:'',sendTo:[],...(selected?{node:'',unit:'',format:'',purpose:'',text:'',readyOnly:false}:{})})
  await K.jump(teacher?'knowledge':'webmap',true)
+ if(teacher&&selected&&S?.selected===selected&&K.page==='knowledge')detailAfter()
 }}
 })(globalThis.Kickoff,globalThis.CourseAtlas,globalThis.CourseLibrary)

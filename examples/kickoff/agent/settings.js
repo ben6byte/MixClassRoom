@@ -42,7 +42,7 @@ const pickSkill=s=>Object.fromEntries(skillKeys.map(k=>[k,s[k]]))
 function skills(s,old){
  const k=old||s.config.skill,h=s.config.history
  return '<header><h3>从原件提取教学知识</h3>'+tag('当前 V'+s.config.skill.version)+'</header>'+
-  sub('采用可编辑的教学步骤。技能可以整理内容、建议节点和拟定课堂追问，入库和引用由教师决定。')+
+  sub('采用可编辑的教学步骤。原件入库后，技能可以整理内容、自动关联节点和拟定课堂追问。审核与引用由教师决定。')+
   '<div class="mxa-presets">'+presets.map((p,i)=>btn(p.name,'agPreset',{i},'soft')).join('')+
     btn('导入配置','agImportSkill',{},'text')+btn('导出当前版本','agExportSkill',{},'text')+
     '<input id="mxa-import" type="file" accept=".json" hidden></div>'+
@@ -51,7 +51,8 @@ function skills(s,old){
    check('enabled','生成知识点候选（关闭后手动选原文）',k.enabled)+
    check('ocr','本机识别图片和无字幕画面中的文字',k.ocr)+
    check('extraFrames','有字幕时也抽帧识别文字，最多 12 帧',k.extraFrames)+
-   check('link','对照课程图谱并推荐关联节点',k.link)+
+   check('link','提取后自动关联课程图谱，交由教师审核',k.link)+
+   sub((s.capabilities.semantic?'本机中文语义模型已就绪':'当前使用本机关键词匹配')+'。审核记忆只在本课程使用，可在大脑首页查看或暂停。')+
    optional('focus','优先关注（本机摘录也生效）',k.focus,160,'例如，镜头衔接、视线方向、机位变化')+
    area('instructions','发给文字模型的整理要求',k.instructions,1400,true,3)+
    area('question','备课追问模板，用 {知识点} 代入所选要点',k.question,220,true,2)+
@@ -84,8 +85,8 @@ function network(s){
  const c=s.capabilities
  return '<h3>本机空间</h3>'+form('agSet',input('alias','入口名称',s.config.alias,'text',14),'保存名称',{part:'alias'})+
   '<div class="mxa-context">'+tag('音视频 '+(c.ffmpeg?'就绪':'不可用'))+tag('文字识别 '+(c.building?'准备中':c.ocr?'就绪':'不可用'))+
-   tag('PDF '+(c.pdf?'就绪':'未就绪'))+tag('本机语音 '+(c.languages.join('、')||'暂未检测到'))+'</div>'+
-  sub('个人收件箱在此浏览器中。你确认整理的副本、原件、知识和备课草稿由本机服务保存。仅供这台电脑上的单人测试。')+
+   tag('PDF '+(c.pdf?'就绪':'未就绪'))+tag('图谱 '+(c.building?'准备中':c.semantic?'本机语义模型':'关键词匹配'))+tag('本机语音 '+(c.languages.join('、')||'暂未检测到'))+'</div>'+
+  sub('个人收件箱在此浏览器中。你确认整理的副本、原件、知识、审核记录和备课草稿由本机服务保存。仅供这台电脑上的单人测试。')+
   '<h3>网络代理兼容</h3>'+sub('默认仅访问可验证的公网 HTTPS 地址。如可信本机代理把域名解析到 198.18 或 198.19 地址段，可单独填写确切域名。不会放行内网，仍需验证证书。')+
   form('agSet',area('hosts','允许使用代理映射的域名，每行一个',s.config.proxyHosts.join('\n'),2400,false,4)+
    sub('最多 16 个域名，不接受通配符。删除条目并保存可取消兼容。')+actions('保存网络设置'),'',{part:'network'})

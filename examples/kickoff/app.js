@@ -197,6 +197,8 @@ async function refresh(top=false,poll=false){
   if(poll&&student()&&view?.course===next.course&&view.classId===next.classId)K.surveyNotice?.(view,next)
   if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
   if(poll&&user!=='screen'&&(dirty||modal.open||saving||K.busy)){
+   // Background intake is independent of the editable classroom revision.
+   if(!recovered&&K.agent?.enabled()&&view?.revision===next.revision&&!audienceChanged(next))return
    if(!saving&&!K.busy&&audienceChanged(next)&&view.roomId===next.roomId){
     if(view.room?.questionId!==next.room?.questionId)K.edits.keepPreviousQuestion()
     view=next;K.view=view;redraw()

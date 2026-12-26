@@ -43,7 +43,7 @@ async function buildNative(dir){
 }
 function createReaders(dir,{native=true}={}){
  let binary
- const capabilities={ffmpeg:!!tools.ffmpeg&&!!tools.ffprobe,ocr:false,pdf:false,languages:[],building:false}
+ const capabilities={ffmpeg:!!tools.ffmpeg&&!!tools.ffprobe,ocr:false,pdf:false,semantic:false,languages:[],building:false}
  const run=async(args,signal,timeout)=>JSON.parse(await cmd(binary,args,signal,timeout))
  capabilities.building=native&&!!tools.swiftc&&process.platform==='darwin'
  const setup=(async()=>{
@@ -51,6 +51,7 @@ function createReaders(dir,{native=true}={}){
   try{
    binary=await buildNative(dir)
    capabilities.ocr=capabilities.pdf=!!binary
+   if(binary)capabilities.semantic=await run(['embedding'],undefined,20000).catch(()=>false)
    if(binary)capabilities.languages=await run(['languages'],undefined,20000)
   }catch{/* Other extraction methods stay available. No automatic asset downloads. */}
   finally{capabilities.building=false}
@@ -150,6 +151,16 @@ function createReaders(dir,{native=true}={}){
   }
   return {duration,lines:lines.sort((a,b)=>(a.start??Infinity)-(b.start??Infinity)),notes}
  }
- return {capabilities,setup,images,pdf,av}
+ async function match(lines,nodes,signal){
+  await setup
+  if(!capabilities.semantic||!lines.length||!nodes.length)return []
+  const tmp=await fsp.mkdtemp(path.join(dir,'match-'))
+  try{
+   const input=path.join(tmp,'batch.json')
+   await fsp.writeFile(input,JSON.stringify([lines,nodes]),{mode:0o600})
+   return await run(['match',input],signal,20000).catch(()=>[])
+  }finally{await fsp.rm(tmp,{recursive:true,force:true})}
+ }
+ return {capabilities,setup,images,pdf,av,match}
 }
 module.exports={createReaders,tools,cmd}

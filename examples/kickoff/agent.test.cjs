@@ -49,7 +49,7 @@ async function fixture(t,root=temp(t),options={}){
  }
  return {origin,token,html,stop,send,call,wait,get,change}
 }
-const accept=j=>({job:j.id,title:j.title,purpose:'知识讲解',confirm:true,ticket:j.ticket,entries:j.points,graph:j.graph,nodeIds:['knowledge1','skill1']})
+const accept=j=>({job:j.id,title:j.title,purpose:'知识讲解',confirm:true,ticket:j.ticket,entries:j.points,graph:j.graph,memory:j.memory})
 const place=id=>({id,planId:'c1-base',stepId:'s2',segment:0,usage:'仅教师镜头比较',question:'机位问题私有'})
 test('端点和下载分开校验，拒绝内网、临时口令和非本机伪代理',()=>{
  for(const ip of ['0.0.0.0','10.0.0.1','100.64.2.3','127.0.0.1','169.254.169.254','172.16.0.9','192.168.1.1','198.18.9.1','::1','::ffff:127.0.0.1','fc00::a','fe80::1','2001:db8::1','2002:7f00:1::1'])assert.ok(!N.validIP(ip),ip)
@@ -100,16 +100,25 @@ test('真实收集与确认仅写一次，跨课次引用可撤回，发布版�
  assert.equal((await s.call('state')).jobs.length,0)
  const a=await s.call('start',sample),j=await s.wait(a.id)
  assert.equal(j.status,'ready');assert.ok(j.points.length)
- assert.equal((await s.get()).resources.some(f=>f.agent),false)
+ const pending=(await s.get()).resources.find(f=>f.agent?.jobId===j.id)
+ assert.equal(pending.status,'stored');assert.equal(pending.scope,'private')
+ assert.ok(pending.agent.storedAt);assert.deepEqual(pending.nodeIds,j.autoIds)
+ assert.ok(j.autoIds.includes('knowledge1')&&j.autoIds.includes('skill1'))
+ await s.change('agentPlace',place(pending.id),400)
+ await s.change('archive',{id:pending.id,scope:'private'},400)
+ await s.change('kbAssign',{id:pending.id,nodeIds:[],purpose:'知识讲解',format:'文本'},400)
+ for(const role of ['li','screen'])assert.doesNotMatch(JSON.stringify(await s.get(role)),/影像原件|jobId/)
  assert.equal((await s.call('start',{...sample,brain:'card2'})).duplicate,true)
  const content=await s.send('content',{id:j.id,ticket:j.ticket,index:0})
  assert.equal(await content.text(),sample.remark);assert.match(content.headers.get('content-disposition'),/attachment/)
  const data=accept(j)
- for(const extra of [{confirm:false},{nodeIds:[]},{nodeIds:['invalid']},{graph:'stale'},{ticket:'invalid'},{entries:[{index:999,point:'无依据'}]}])
+ for(const extra of [{confirm:false},{memory:'stale'},{nodeIds:['invalid']},{graph:'stale'},{ticket:'invalid'},{entries:[{index:999,point:'无依据'}]}])
   await s.change('agentApprove',{...data,...extra},400)
  assert.equal((await s.get()).revision,0)
  const approved=await s.change('agentApprove',data)
  const id=approved.result.id,f=(await s.get()).resources.find(r=>r.id===id)
+ assert.equal(pending.id,id);assert.deepEqual(f.nodeIds,j.autoIds)
+ assert.equal((await s.get()).resources.filter(x=>x.agent?.jobId===j.id).length,1)
  assert.ok(f.agent&&f.agent.segments[0].quote===j.lines[0].text)
  assert.equal(f.scope,'private');assert.equal(f.status,'ready');assert.equal(f.shelf,'个人知识库')
  await s.change('agentApprove',data,400)
@@ -369,4 +378,174 @@ test('代理兼容仅授予明确指明的单次来源，不改变长期配置',
  const fresh=await a.wait((await a.call('start',{...p,resume:first.id,ticket:first.ticket,allowProxy:first.proxyHost})).id)
  assert.equal(fresh.status,'ready')
  assert.deepEqual((await a.call('state')).config.proxyHosts,[])
+})
+
+const retrieve=async(s,remark,opts={})=>s.wait((await s.call('start',{...sample,remark,...opts})).id)
+const trail=(s,course='c1')=>s.call('memory',{course})
+const subject='观察运动轴线与方向连续性。选择机位与复剪动作，先核对原片，排除镜像。'
+const checked=(j,extra={})=>({...accept(j),reviewMethod:'回看片段',reviewNote:'判断前先核实原片。',...extra})
+test('原件落盘先于提取，待审状态能查到但无法引用，暂存跨重启，不覆盖原件',async t=>{
+ const root=temp(t),start=Promise.withResolvers(),hold=Promise.withResolvers()
+ const readers={...dummy,pdf:async file=>{
+  assert.ok(fs.existsSync(file))
+  start.resolve()
+  await hold.promise
+  return X.plain(subject,'PDF')
+ }}
+ const s=await fixture(t,root,{readers,transport:async url=>({headers:{'content-type':'application/pdf'},data:Buffer.from('%PDF-1.6\n%123'),url})})
+ const request=await s.call('start',{...sample,remark:'',url:'https://material.example.com/demo.pdf'})
+ await start.promise
+ const v=await s.get(),stored=v.resources.find(f=>f.agent?.jobId===request.id)
+ assert.equal(stored.status,'stored');assert.ok(stored.agent.storedAt)
+ assert.equal(stored.format,'PDF');assert.deepEqual(stored.nodeIds,[])
+ assert.equal(L.query(v,{all:true}).list.find(x=>x.f.id===stored.id).valid,false)
+ assert.ok(!L.query(v,{readyOnly:true,all:true}).list.some(x=>x.f.id===stored.id))
+ hold.resolve()
+ const j=await s.wait(request.id)
+ assert.equal(j.graphMethod,'本机关键词匹配')
+ assert.ok(L.query(await s.get(),{kind:'knowledge',node:'knowledge1'}).list.some(x=>x.f.id===stored.id))
+ const edits=checked(j,{nodeIds:[],entries:[{index:0,point:'复查方向变化'}],viewed:[0]})
+ await s.change('agentDefer',edits)
+ const memo=await trail(s)
+ assert.equal(memo.items[0].status,'存疑待复核');assert.equal(memo.methods.length,0)
+ await s.change('agentPlace',place(stored.id),400)
+ await s.stop()
+ const second=await fixture(t,root)
+ const restored=await second.call('job',{id:j.id})
+ assert.equal(restored.deferred.entries[0].point,'复查方向变化')
+ assert.equal(restored.deferred.manual,true);assert.deepEqual(restored.deferred.nodeIds,[])
+ const id=(await second.change('agentApprove',{...edits,memory:restored.memory})).result.id
+ assert.equal(id,stored.id)
+ const f=(await second.get()).resources.find(x=>x.id===id)
+ assert.deepEqual(f.nodeIds,[]);assert.equal(f.agent.segments[0].quote,subject)
+ await second.change('agentPlace',place(id))
+ assert.equal((await trail(second)).items[1].status,'已有新审核')
+})
+test('未命中可以通过，强语义分也不能凭标题、生成文字或以往审核给无关原文贴标签',async t=>{
+ const s=await fixture(t,undefined,{readers:{...dummy,match:async(q,n)=>q.map(()=>n.map(()=>.99))}})
+ const item=await retrieve(s,'明天上午九点集合，请带水和雨伞。',{title:subject,goal:subject})
+ assert.deepEqual(item.autoIds,[])
+ const id=(await s.change('agentApprove',accept(item))).result.id
+ await s.change('agentPlace',place(id))
+ assert.equal((await trail(s)).items[0].status,'仅记录通过')
+ const x=await retrieve(s,subject)
+ assert.ok(x.autoIds.includes('skill1')&&x.autoIds.length<=3)
+ assert.ok(x.matched.every(m=>x.lines[m.index]&&m.reason))
+ const mod=await s.call('settings',{part:'skill',revision:0,data:{...(await s.call('state')).config.skill,link:false}})
+ const off=await retrieve(s,subject+'检查动作。',{revision:mod.config.revision})
+ assert.deepEqual(off.autoIds,[]);assert.equal(off.graphMethod,'自动关联已关闭')
+})
+test('单次审核不产生方法，重复复核只算一份，分歧不加权，排除或停用后旧建议不能提交',async t=>{
+ const s=await fixture(t)
+ const first=await retrieve(s,subject+'街道。')
+ const id=(await s.change('agentApprove',checked(first))).result.id
+ const change={id,nodeIds:first.autoIds,purpose:'知识讲解',format:'文本',reviewMethod:'回看片段',reviewNote:'只供本机教师复核。',recheck:true}
+ await s.change('kbAssign',change)
+ const second=await retrieve(s,subject+'商店。')
+ assert.equal(second.hints.length,0)
+ assert.ok(second.matched.every(m=>!m.history))
+ const before=(await trail(s)).items
+ assert.equal(before.length,2);assert.equal(before[1].status,'已有新审核')
+ await s.change('agentApprove',checked(second,{nodeIds:second.autoIds.filter(x=>x!=='skill1')}))
+ const third=await retrieve(s,subject+'操场。')
+ assert.deepEqual(third.hints,[{method:'回看片段',count:2}])
+ const conflict=third.matched.find(m=>m.id==='skill1')
+ assert.equal(conflict.conflict,true)
+ assert.match(conflict.history,/1 份保留，1 份移除/)
+ assert.deepEqual(conflict.examples.map(x=>x.kept),[false,true])
+ assert.equal(conflict.examples[1].note,'只供本机教师复核。')
+ const knowledge=third.matched.find(m=>m.id==='knowledge1')
+ assert.match(knowledge.history,/2 份/)
+ const note=(await trail(s)).items[0]
+ await s.change('agentMemory',{review:before[1].id,exclude:true},400)
+ await s.change('agentMemory',{review:note.id,exclude:true,reason:'误把比较镜头当作演示。'})
+ await s.change('agentApprove',accept(third),400)
+ const again=await s.call('job',{id:third.id})
+ assert.deepEqual(again.hints,[]);assert.ok(again.matched.every(m=>!m.history&&!m.examples.length))
+ assert.equal((await trail(s)).items[0].changes[0].reason,'误把比较镜头当作演示。')
+ await s.change('agentMemory',{review:note.id,exclude:false})
+ await s.change('agentMemory',{pause:true})
+ assert.equal((await trail(s)).paused,true)
+ const stopped=await s.call('job',{id:third.id})
+ assert.deepEqual(stopped.hints,[]);assert.ok(stopped.matched.every(m=>!m.history))
+ await s.change('agentMemory',{pause:false})
+ const resumed=await s.call('job',{id:third.id})
+ assert.ok(resumed.matched.find(m=>m.id==='skill1').conflict)
+ await s.change('agentApprove',checked(resumed,{excludeMemory:true}))
+ assert.equal((await trail(s)).items[0].status,'不参与参考')
+ const other=(await s.change('create',{name:'镜头语言'})).result.course
+ assert.equal((await trail(s,other)).items.length,0)
+ const independent=await retrieve(s,subject+'操场。',{course:other})
+ assert.deepEqual(independent.hints,[])
+ await s.change('agentMemory',{review:note.id,exclude:true},400,{course:other,classId:''})
+ assert.equal((await s.send('memory',{user:'li',course:'c1'})).status,400)
+ for(const role of ['li','screen','admin','teacher'])assert.doesNotMatch(JSON.stringify(await s.get(role)),/只供本机教师复核|误把比较镜头|agentReviews/)
+ await s.change('revokeResource',{id})
+ assert.equal((await trail(s)).items.find(e=>e.id===before[0].id).status,'原件不可用')
+})
+
+test('复核可改写知识点和节点，保留原件出处和既有课次，不把旧结论重复计入',async t=>{
+ const root=temp(t),s=await fixture(t,root)
+ const j=await retrieve(s,subject)
+ const id=(await s.change('agentApprove',checked(j))).result.id
+ await s.change('agentPlace',place(id))
+ await s.change('publish',{})
+ const earlier=await s.get()
+ const original=earlier.resources.find(f=>f.id===id).agent.segments[0]
+ const patch={id,ticket:j.ticket,graph:j.graph,nodeIds:[],format:'文本',purpose:'知识讲解',
+  points:['原片中先核对镜像，再画出运动轴线。'],reviewMethod:'对照课程标准',reviewNote:'重新核实方向变化。',viewed:[-1,0,0,78]}
+ for(const extra of [{points:[]},{points:['']},{ticket:''},{graph:'legacy'},{nodeIds:['missing']}]){
+  await s.change('agentCorrect',{...patch,...extra},400)
+ }
+ assert.equal((await s.get()).revision,earlier.revision)
+ await s.change('agentCorrect',patch)
+ const after=await s.get(),f=after.resources.find(x=>x.id===id)
+ assert.deepEqual(f.nodeIds,[])
+ assert.deepEqual(f.agent.segments[0],{...original,point:patch.points[0]})
+ assert.deepEqual(after.releases,earlier.releases);assert.deepEqual(after.draft,earlier.draft)
+ const e=(await trail(s)).items[0]
+ assert.deepEqual(e.viewed,[0])
+ assert.equal(e.points.changes[0].before,original.point)
+ assert.equal(e.points.changes[0].after,patch.points[0])
+ assert.deepEqual(e.operations,['定位原文','改写知识点','调整图谱关联'])
+ await s.change('agentMemory',{review:e.id,exclude:true})
+ await s.stop()
+ const a=await fixture(t,root)
+ const history=await trail(a)
+ assert.equal(history.items[0].status,'不参与参考')
+ assert.equal(history.items[1].status,'已有新审核')
+ assert.deepEqual(history.methods,[])
+ assert.equal((await a.get()).resources.find(x=>x.id===id).agent.segments[0].point,patch.points[0])
+})
+test('相同内容、同一原件不累计，过时方法与变化的节点停止影响排序，当前原文始终决定资格',async()=>{
+ const memory=require('./agent/memory.cjs'),assoc=require('./agent/association.cjs')
+ const c=init().courses[0],now='2026-06-02T12:00:00Z'
+ c.atlas=L.graph(c)
+ const add=(suffix,key,remark,at)=>{
+  const j={id:suffix,assets:[{key}],lines:X.plain(remark),points:[],autoIds:[],format:'文本',course:c.id}
+  const f={id:'r'+suffix,nodeIds:['knowledge1'],agent:{segments:[],accepted:at,assetKey:key}}
+  c.resources.push(f)
+  memory.record(c,j,f,[],{reviewMethod:'对照课程标准'},at,'approve')
+  return j
+ }
+ add('1','a',subject+'上街！',now)
+ add('2','b',subject+'上街。',now)
+ add('3','b',subject+'不同注解。',now)
+ assert.equal(memory.summarize(c,now).methods[0].count,1)
+ add('4','c',subject+'公园。',now)
+ const j={id:'5',course:c.id,assets:[{key:'d'}],lines:X.plain(subject+'教室。'),suggest:true}
+ const votes=memory.experience(c,j,now)
+ assert.equal(votes.votes.get('knowledge1').yes,2)
+ const base=[{id:'skill1',score:1.03,strong:true},{id:'knowledge1',score:1,strong:true}]
+ assert.deepEqual(assoc.decide(j,c,base,now).autoIds,['knowledge1','skill1'])
+ assert.equal(base[1].score,1)
+ assert.deepEqual(assoc.decide(j,c,[{id:'knowledge1',score:1,strong:false}],now).autoIds,[])
+ assert.deepEqual(assoc.decide(j,c,[],now).autoIds,[])
+ assert.deepEqual(memory.experience(c,j,'2027-01-20T12:00:00Z').hints,[])
+ assert.deepEqual(assoc.decide(j,c,base,'2026-11-20T12:00:00Z').autoIds,['skill1','knowledge1'])
+ const before=memory.nodeVersion(c)
+ c.atlas.nodes.find(n=>n.id==='knowledge1').fields.action='分析剧本人物动机'
+ assert.notEqual(memory.nodeVersion(c),before)
+ assert.equal(memory.experience(c,j,now).votes.size,0)
+ assert.equal(memory.summarize(c,now).items[0].status,'图谱已变化')
 })

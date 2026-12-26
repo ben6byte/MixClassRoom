@@ -143,4 +143,4 @@ function validatePoints(raw,allowed){
  if(!points.length)throw Error('模型的依据编号无效，请用本地摘录或重新整理。')
  return points
 }
-module.exports={hash,text,space,decode,plain,article,detect,readText,subtitles,rank,recommendations,validatePoints,core}
+module.exports={hash,text,space,decode,plain,article,detect,readText,subtitles,rank,recommendations,validatePoints,core,units}

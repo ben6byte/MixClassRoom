@@ -1,18 +1,19 @@
 'use strict'
 const fs=require('node:fs'),fsp=fs.promises,path=require('node:path')
 const {randomUUID}=require('node:crypto')
-const {hash,text,space,plain,article,rank,recommendations,readText,subtitles}=require('./extract.cjs')
+const {hash,text,space,plain,article,rank,readText,subtitles}=require('./extract.cjs')
 const {request,sourceURL}=require('./net.cjs')
 const {modelClient,permitsModel}=require('./connect.cjs')
-const L=require('../library-core.js')
+const {nodeVersion,version,identity,latest,history}=require('./memory.cjs')
+const {associate,decide}=require('./association.cjs')
 const maxBytes=100*1024*1024
 const types={image:'图片',audio:'音频',article:'网页',pdf:'PDF',video:'视频',text:'文本'}
-const nodeVersion=c=>hash(JSON.stringify(L.graph(c).nodes.map(n=>[n.id,n.kind,n.title])))
+const approved=(c,j)=>c?.resources.some(f=>f.agent?.jobId===j.id&&f.agent.accepted)
 const publicJob=r=>({id:r.id,brain:r.brain,sample:r.sample,rev:r.rev,course:r.course,title:r.title,source:r.source,status:r.status,
- stage:r.stage,updated:r.updated,format:r.format,size:r.assets?.reduce((s,a)=>s+a.size,0)||0,count:r.points?.length||0,calls:r.calls||0,skill:r.skill,version:r.version})
+ stage:r.stage,updated:r.updated,storedAt:r.storedAt,autoCount:r.autoIds?.length||0,format:r.format,size:r.assets?.reduce((s,a)=>s+a.size,0)||0,count:r.points?.length||0,calls:r.calls||0,skill:r.skill,version:r.version})
 function details(r){
  return {...publicJob(r),assets:r.assets.map(({kind,mime,ext,size,caption})=>({kind,mime,ext,size,caption})),duration:r.duration,points:r.points||[],notes:r.notes||[],lines:r.lines||[],
-  matched:r.matched||[],suggest:r.suggest,method:r.method,question:r.question,ticket:r.ticket,graph:r.graph,goal:r.goal,hasFile:!!r.assets.length,
+  matched:r.matched||[],autoIds:r.autoIds||[],graphMethod:r.graphMethod,hints:r.hints||[],memory:r.memory,suggest:r.suggest,method:r.method,question:r.question,ticket:r.ticket,graph:r.graph,goal:r.goal,hasFile:!!r.assets.length,
   author:r.author||'',captions:r.captions||'',title:r.title,url:r.url||'',remark:r.remark||'',sample:r.sample||'',target:r.target,licence:r.licence,proxyHost:r.proxyHost||''}
 }
 function tasks({root,store,secrets,readers,samples,transport=request,port,getCourse}){
@@ -25,7 +26,49 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   controllers.get(id)?.abort()
   store.record({...r,status:'paused',stage:'已暂停，保留已取得的原件。'})
  }
- const snapshot=()=>store.jobs().map(publicJob)
+ const snapshot=()=>store.jobs().map(r=>{
+  const c=getCourse(r.course)
+  return {...publicJob(r),deferred:c&&latest(c,r.id)?.action==='defer'}
+ })
+ // The SQLite job is the private intake record before approval. Project it into
+ // the library for its teacher only. A published lesson never sees this list.
+ function pending(c){
+  const graph=nodeVersion(c),memory=version(c)
+  return store.jobs().filter(j=>j.course===c.id&&!approved(c,j)).map(j=>{
+   const fresh=j.status==='ready'&&j.graph===graph&&!!j.grounded
+   const ids=fresh&&j.memory!==memory&&j.suggest?decide(j,c,j.grounded).autoIds:j.autoIds
+   return {id:identity(j),title:j.title,source:j.source,added:j.intakeAt||j.updated,content:j.points?.map(x=>x.point).join('\n')||j.stage,
+    format:j.format||types[j.assets[0]?.kind]||'其他',purpose:j.format==='视频'?'示范案例':'知识讲解',shelf:'个人知识库',status:'stored',
+    tags:[],nodeIds:fresh?ids||[]:[],scope:'private',study:false,expiry:'',
+    agent:{jobId:j.id,storedAt:j.storedAt,stage:j.status,stale:j.status==='ready'&&!fresh,deferred:latest(c,j.id)?.action==='defer'}}
+  })
+ }
+ const indexing=new Map()
+ async function review(r){
+  const c=getCourse(r.course)
+  if(r.status!=='ready'||!c)return details(r)
+  if(approved(c,r))return {...details(r),currentGraph:nodeVersion(c),hints:[]}
+  if(r.graph!==nodeVersion(c)||r.memory!==version(c)||!r.grounded){
+   // Coalesce readers of a stale result. Never restore a forgotten/retried task.
+   const key=r.ticket
+   if(!indexing.has(key))indexing.set(key,(async()=>{
+    const fresh=await associate(r,getCourse,readers)
+    const copy=store.job(r.id)
+    if(copy?.ticket!==key||copy.status!=='ready')throw Error('资料有更新，请重新打开。')
+    if(approved(getCourse(r.course),r))return copy
+    return store.record({...copy,...fresh})
+   })().finally(()=>indexing.delete(key)))
+   r=await indexing.get(key)
+  }
+  const last=latest(getCourse(r.course),r.id)
+  const deferred=last?.action==='defer'&&last.draft?.ticket===r.ticket?last.draft:undefined
+  // Resolve examples on demand. Never persist another material's rationale
+  // inside a job or send it to a media reader, model or tool.
+  const examples=new Map(history(getCourse(r.course)).filter(x=>x.status==='可供参考').map(x=>[x.e.id,x.e]))
+  const matched=(r.matched||[]).map(m=>({...m,examples:(m.reviews||[]).map(id=>examples.get(id)).filter(Boolean)
+   .map(e=>({title:e.title,kept:e.after.includes(m.id),method:e.method,note:e.note}))}))
+  return {...details(r),matched,deferred}
+ }
  function start(p,asset){
   if(p.licence!==true)throw Error('未获许可时请选择「仅收藏」，不会下载或分析。')
   const cfg=store.config(),skill=cfg.skill
@@ -51,16 +94,16 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   const old=prev||store.find(key)
   if(old&&runnable(old))return publicJob(old)
   if(old&&!p.resume&&['ready','manual'].includes(old.status))return {...publicJob(old),duplicate:true}
-  if(old&&c.resources.some(f=>f.agent?.jobId===old.id))throw Error('资料已确认入库，原文和证据已经固定。')
+  if(old&&approved(c,old))throw Error('资料已确认入库，原文和证据已经固定。')
   if(old&&p.resume&&p.ticket!==old.ticket)throw Error('任务已有新版本，请重新打开。')
   // A completed or cancelled job may be retried while its scratch files are still being removed.
   // The FIFO worker runs the next attempt only after cleanup, and retains its new controller.
   if(queue.length>=6)throw Error('已有多份资料在整理中，请稍后再试。')
   const main=old?.assets?.[0]||asset
   const link=old?.url||url
-  const data={id:old?.id||randomUUID(),key,brain:old?.brain||brain,course:c.id,rev:old?.rev+1||1,ticket:randomUUID(),graph:nodeVersion(c),
+  const data={id:old?.id||randomUUID(),key,intakeAt:old?.intakeAt||new Date().toISOString(),storedAt:old?.storedAt,brain:old?.brain||brain,course:c.id,rev:old?.rev+1||1,ticket:randomUUID(),graph:nodeVersion(c),
    source:old?.source||link||originLink||(sample||old?.sample?'弥帧示例 · '+title:'本机原件 · '+title),title,url:link,sample:old?.sample||sample,target:old?.target||target,
-   assets:main?[main]:[],remark:remarks,captions:text(p.captions,90000),author:space(p.author,90),status:'queued',stage:'等待整理',
+   assets:main?[main]:[],remark:remarks,captions:text(p.captions,90000),author:space(p.author,90),status:'queued',stage:'来源已收录，等待整理',
    model:p.model===true,licence:'本人确认可下载、分析和教师备课',calls:0,skill:skill.name,version:skill.version,question:skill.question,
    goal:space(p.goal,180),notes:[],lines:[],points:[],matched:[],suggest:skill.link}
   store.record(data)
@@ -126,6 +169,7 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
     add(raw.data,raw.headers['content-type']||'',new URL(raw.url).pathname,{origin:raw.url,charset:raw.headers['content-type']||''})
    }else add(Buffer.from(r.remark),'text/plain',r.title)
   }
+  progress('原件已入库，正在提取内容')
   let main=r.assets[0],body=store.fileOf(main.key),lines=[]
   if(main.kind==='article'){
    const parsed=article(readText(fs.readFileSync(body),main.charset),main.origin||'')
@@ -204,20 +248,16 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
    r.points=preferred.length?rank(preferred.map(e=>e.l),focus,skill.points).map(x=>({...x,index:preferred[x.index].i})):rank(r.lines,focus,skill.points)
   }
   else r.method='手动选择原文'
-  if(skill.link){
-   progress('对照本课程图谱')
-   const c=getCourse(r.course)
-   r.matched=recommendations(L.graph(c).nodes,r.points.map(x=>r.lines[x.index].text).join(' ')).filter(x=>x.score>.9)
-   r.graph=nodeVersion(c)
-  }
+  if(skill.link)progress('正在自动关联本课程图谱')
+  Object.assign(r,await associate(r,getCourse,readers,signal))
   signal.throwIfAborted()
-  r.status='ready';r.stage='等待教师核对';store.record(r)
+  r.status='ready';r.stage='已入库，待人工审核';store.record(r)
  }
  function forget(id){
   const r=store.job(id)
   if(!r||runnable(r)||controllers.has(id))throw Error('请先暂停处理，再移除。')
   store.forget(id)
  }
- return {start,cancel,snapshot,forget,busy:()=>!!controllers.size,stop(){for(const c of controllers.values())c.abort()}}
+ return {start,cancel,snapshot,pending,review,forget,busy:()=>!!controllers.size,stop(){for(const c of controllers.values())c.abort()}}
 }
 module.exports={tasks,publicJob,details,nodeVersion,maxBytes}

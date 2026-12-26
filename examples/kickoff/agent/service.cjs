@@ -4,13 +4,13 @@ const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node
 const {storage}=require('./store.cjs')
 const {modelClient,mcpClient,normalize,credential,permitsModel}=require('./connect.cjs')
 const {request}=require('./net.cjs')
-const {recommendations}=require('./extract.cjs')
+const memory=require('./memory.cjs')
 const {createReaders}=require('./media.cjs')
 const {buildSamples}=require('./samples.cjs')
 const {demoServer}=require('./lab.cjs')
-const {tasks,maxBytes,details,nodeVersion}=require('./tasks.cjs')
+const {tasks,maxBytes}=require('./tasks.cjs')
 const {updateAgent}=require('./actions.cjs')
-const L=require('../library-core.js')
+
 const M=require('../model.js')
 const {ok,need}=M
 const base='/examples/kickoff/'
@@ -100,6 +100,11 @@ function localAgent(root,options={}){
  }
  async function api(op,p,bytes,res){
   if(op==='state')return ready()
+  if(op==='memory'){
+   const c=getCourse(p.course)
+   ok(c,'请先进入课程。')
+   return memory.summarize(c)
+  }
   if(op==='settings')return settings(p,current(p))
   if(['model-test','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p))
   if(op==='mcp-allow'){
@@ -129,15 +134,7 @@ function localAgent(root,options={}){
    ok(p.ticket===r.ticket,'请重新打开再移除。')
    queue.forget(id);return ready()
   }
-  if(op==='job'){
-   const out=details(r),c=getCourse(r.course)
-   if(c&&r.status==='ready'&&r.graph!==nodeVersion(c)){
-    out.graph=nodeVersion(c)
-    out.matched=r.suggest?recommendations(L.graph(c).nodes,r.points.map(x=>x.point).join(' ')).filter(x=>x.score>.9):[]
-    out.notes=[...out.notes,'课程图谱已更新，已按最新节点重新核对。']
-   }
-   return out
-  }
+  if(op==='job')return queue.review(r)
   if(op==='content'){
    const a=r.assets[p.index]
    ok(p.ticket===r.ticket&&Number.isSafeInteger(p.index)&&a,'原件有变化，请重新打开。')
@@ -175,6 +172,19 @@ function localAgent(root,options={}){
    .replace('</body>','<script src="./agent/ui.js"></script><script src="./agent/review.js"></script><script src="./agent/settings.js"></script></body>'))
  const change=(state,user,action,p,context)=>{
   const next=typeof action==='string'&&action.startsWith('agent')?updateAgent(state,user,action,p,context,store):M.update(state,user,action,p,context)
+  if(user==='teacher'&&['kbAssign','archive'].includes(action)&&Array.isArray(p.nodeIds)){
+   const c=next.state.courses.find(x=>x.id===context.course)
+   const f=c?.resources.find(x=>x.id===p.id)
+   if(f?.agent?.accepted){
+    const prior=state.courses.find(x=>x.id===c.id).resources.find(x=>x.id===f.id).nodeIds||[]
+    const j=store.job(f.agent.jobId)
+    if(j&&(!memory.same(prior,f.nodeIds)||p.reviewMethod||p.reviewNote||p.recheck===true)){
+     ok(!p.graph||p.graph===memory.nodeVersion(c),'图谱已变化，请重新审核。')
+     f.agent.graph=memory.nodeVersion(c)
+     memory.record(c,j,f,prior,p,new Date().toISOString(),'correct',f.agent.segments)
+    }
+   }
+  }
   store.set('room',next.state)
   return next
  }
@@ -185,6 +195,10 @@ function localAgent(root,options={}){
   secrets.model=secrets.mcp=''
   store.close()
  }
- return {route,inject,allowed,change,restore:()=>store.get('room'),attach:fn=>{getState=fn},runId:store.runId,close}
+ function library(view){
+  const c=getCourse(view.course)
+  if(c&&view.resources)view.resources=[...queue.pending(c),...view.resources]
+ }
+ return {route,inject,allowed,change,library,restore:()=>store.get('room'),attach:fn=>{getState=fn},runId:store.runId,close}
 }
 module.exports={localAgent}

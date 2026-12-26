@@ -104,12 +104,13 @@ function query(v,{kind='knowledge',unit='',node='',format='',purpose='',text='',
  const words=text.trim().toLowerCase().split(/\s+/)
  const list=[]
  for(const f of v.resources){
-  if(f.status!=='ready'||format&&(f.format||'文本')!==format||purpose&&f.purpose!==purpose)continue
+  const pending=f.status==='stored'&&f.agent?.jobId
+  if(f.status!=='ready'&&!pending||format&&(f.format||'文本')!==format||purpose&&f.purpose!==purpose)continue
   const ids=f.nodeIds||[],path=ids.map(id=>ways.get(id)).filter(Boolean).sort((a,b)=>a.length-b.length)[0]
   if(!all&&!path)continue
   const source=[f.title,f.source,f.content,...f.tags||[],f.format,f.purpose,...ids.map(id=>A.get(g,id)?.title)].join(' ').toLowerCase()
   if(words.some(t=>!source.includes(t)))continue
-  const valid=!f.revoked&&(!f.expiry||f.expiry>=new Date(Date.parse(time)+28800000).toISOString().slice(0,10))
+  const valid=!pending&&!f.revoked&&(!f.expiry||f.expiry>=new Date(Date.parse(time)+28800000).toISOString().slice(0,10))
   if(!valid&&readyOnly)continue
   list.push({f,path:path||[],valid})
  }

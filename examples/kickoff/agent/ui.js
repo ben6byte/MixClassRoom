@@ -9,7 +9,7 @@ const enabled=()=>K.shared&&K.teacher()&&K.user==='teacher'
 const name=()=>enabled()?state?.config.alias||meta.dataset.alias||'弥帧大脑':'弥帧大脑'
 const pending=x=>['queued','running'].includes(x.status)
 const files=()=>K.view?.resources||[]
-const linked=id=>files().find(f=>f.agent?.jobId===id)
+const linked=id=>files().find(f=>f.agent?.jobId===id&&f.agent.accepted)
 const alive=f=>f?.agent&&f.status==='ready'&&K.M.active(f,new Date().toISOString())
 const kb=id=>{const f=files().find(f=>f.id===id);if(!alive(f))throw Error('资料已失效或当前课程未收录。');return f}
 const size=n=>Number(n)>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil((+n||0)/1024)+' KB'
@@ -45,7 +45,7 @@ async function busy(el,text,fn){
 const settingsBtn=()=>enabled()?btn('智能体设置','agConfig',{},'soft','edit'):''
 const bar=()=>enabled()?'<div class="mxa-bar"><span>试一试</span>'+
  btn('16 秒短片','agExample',{sample:'video'},'','play')+btn('图文','agExample',{sample:'article'},'','docs')+
- btn('图片','agExample',{sample:'photo'},'','mbPhoto')+'<div class="mxa-spacer"></div><span id="mxa-tools"></span>'+settingsBtn()+'</div>':''
+ btn('图片','agExample',{sample:'photo'},'','mbPhoto')+'<div class="mxa-spacer"></div><span id="mxa-tools"></span>'+btn('审核记忆','agMemory',{},'soft','mbSource')+settingsBtn()+'</div>':''
 const panel=()=>enabled()?'<section class="mxa-jobs" id="mxa-jobs" aria-live="polite" hidden></section>':''
 function draw(){
  const host=$('#mxa-jobs')
@@ -59,12 +59,16 @@ function draw(){
   let label=r.stage,style='soft'
   if(f){
    const count=citations(f).length
-   label=alive(f)?'已入库 · '+f.nodeIds.length+' 个图谱节点'+(count?' · '+count+' 处引用':''):'授权已失效'
+   label=alive(f)?'已审核 · '+(f.nodeIds.length?f.nodeIds.length+' 个图谱节点':'未关联节点')+(count?' · '+count+' 处引用':''):'授权已失效'
    if(alive(f))actions.push(btn('看原件','agRead',{id:f.id},'text'),btn('引用到备课','agPlace',{id:f.id},'soft','clip'))
   }else if(working)actions.push(btn('进度','agOpen',{id:r.id},'text'),btn('暂停','agCancel',{id:r.id},'soft'))
   else {
-   if(r.status==='ready'){label=r.count?'待确认 · '+r.count+' 个候选知识点':'待手动整理';style='primary'}
-   actions.push(btn(r.status==='ready'?'核对与关联':r.status==='paused'?'继续整理':'查看与补充','agOpen',{id:r.id},style))
+   if(r.status==='ready'){
+    const f=files().find(x=>x.agent?.jobId===r.id)
+    label=(r.deferred?'存疑待复核':'已入库 · 待审核')+' · '+r.count+' 个要点 · '+(f?.agent.stale?'待更新关联':(f?.nodeIds?.length??r.autoCount)?'自动关联 '+(f?.nodeIds?.length??r.autoCount)+' 个节点':'暂无关联')
+    style='primary'
+   }else if(!working)label=(r.storedAt?'原件已入库 · ':'来源已保存 · ')+r.stage
+   actions.push(btn(r.status==='ready'?(r.deferred?'继续复核':'人工审核'):r.status==='paused'?'继续整理':'查看与补充','agOpen',{id:r.id},style))
   }
   return '<div class="mxa-job'+(working?' is-active':'')+'"><i>'+ic(r.format==='视频'?'play':r.format==='图片'?'mbPhoto':'docs')+'</i><div><b>'+E(r.title)+'</b>'+
    '<small>'+E([r.format,label,r.size?size(r.size):'',day(r.updated)].filter(Boolean).join(' · '))+'</small></div><div class="actions">'+actions.join('')+'</div></div>'
@@ -109,7 +113,12 @@ function mount(){
  host.wake=()=>{clearTimeout(host.timer);poll()}
  host.wake()
 }
-const intakeBtn=q=>enabled()?btn(state?.jobs.some(j=>j.course===K.view.course&&(j.brain===q.id||q.sample&&j.sample===q.sample)&&linked(j.id))?'查看知识':'提取知识','mbAgent',{id:q.id,rev:q.rev},'text','mbBrain'):''
+function intakeBtn(q){
+ if(!enabled())return ''
+ const j=state?.jobs.find(j=>j.course===K.view.course&&(j.brain===q.id||q.sample&&j.sample===q.sample))
+ const label=!j?'入库整理':linked(j.id)?'查看知识':j.status==='ready'?(j.deferred?'继续复核':'人工审核'):'查看进度'
+ return btn(label,'mbAgent',{id:q.id,rev:q.rev},'text','mbBrain')
+}
 const names={video:'转角书屋 · 先查镜像再判断越轴',article:'镜头里的方向连续性',photo:'运动轴线 · 机位笔记'}
 async function intake(q,store,owner,quick){
  if(!enabled())return
@@ -140,7 +149,7 @@ function collect(){
   area('captions','可粘贴 SRT、VTT 或原文说明',job?.captions||'',90000,false,4)+
   '<input type="file" accept=".srt,.vtt,.txt" aria-label="读取字幕文件" id="mxa-srt">'+sub('带时间码的字幕优先使用。没有文字或讲解的画面可以补充说明。')+'</details>':''
  showBox(job?'继续整理':'已收进大脑',tag(K.view.draft.name)+tag(skill.name+' V'+skill.version)+
-  (job?tip(job.stage):sub('先保存到个人收件箱。你可以只收藏，也可以继续提取知识。'))+
+  (job?tip(job.stage):sub('已存入个人收件箱。入库后会提取知识，'+(skill.link?'自动关联本课程图谱，':'')+'待你审核通过后才能用于备课。'))+
   '<p class="mxa-source">'+E(local)+'</p>'+
   form('agStart',input('title','原件标题',title,'text',90)+
    (url&&!attached&&!job?select('target','网页采集方式',[['article','图文或文件直链'],['video','下载正文中的首个视频']],'article')+sub('仅下载允许保存的 HTTPS 原件。登录页、加密播放、受限平台请改用已授权文件。'):'')+
@@ -150,7 +159,7 @@ function collect(){
    check('proxy','我使用可信代理，仅本次允许 '+job.proxyHost+' 的 198.18 或 198.19 映射'):'')+
    check('licence','我有权保存、分析原件并用于教师备课',!!sample)+
    sub('本机默认处理。每份最多 100 MB，音视频最长 '+model.minutes+' 分钟。原件另存于本机服务。')+
-   foot(btn(job?'暂不处理':'仅收藏','close',{},'text')+(job?removeBtn(job):'')+K.submit(job?'重新整理':url&&!attached?'下载并提取':'开始提取','mbBrain')),
+   foot(btn(job?'暂不处理':'仅收藏','close',{},'text')+(job?removeBtn(job):'')+K.submit(job?'重新整理':url&&!attached?'下载入库并整理':'入库并整理','mbBrain')),
    '',{revision}), 'mxa-intake')
  const pick=$('#mxa-srt')
  if(pick)pick.onchange=async()=>{
@@ -189,7 +198,7 @@ async function launch(p){
 function waiting(j){
  showBox('正在整理',tag(j.skill+' V'+j.version)+para(j.title)+
   '<div class="mxa-working"><span></span><strong id="mxa-wait" role="status" data-id="'+E(j.id)+'">'+E(j.stage)+'</strong></div>'+
-  sub('可以关闭，稍后从本课整理记录继续核对。不会自动入库或发布。')+
+  sub('原件先存入个人知识库，再提取内容。可在后台整理，审核通过前不能引用或发布。')+
   foot(btn('暂停','agCancel',{id:j.id},'text')+btn('后台整理','close',{},'soft')))
 }
 function removeBtn(j){return btn('移除记录','agForget',{id:j.id,ticket:j.ticket,confirmText:'移除这份整理记录和未被引用的本机原件？浏览器收件箱会保留。'},'text')}

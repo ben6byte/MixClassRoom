@@ -21,11 +21,19 @@ function storage(root){
  const find=k=>JSON.parse(db.prepare('SELECT v FROM jobs WHERE k=?').get(k)?.v??'null')
  function record(r){
   r.updated=new Date().toISOString()
+  r.intakeAt??=r.updated
+  if(r.assets?.length)r.storedAt??=r.updated
   db.prepare('INSERT INTO jobs(id,k,v,stamp) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET v=excluded.v,stamp=excluded.stamp').run(r.id,r.key,JSON.stringify(r),Date.now())
   return r
  }
  function jobs(){return db.prepare('SELECT v FROM jobs ORDER BY stamp DESC').all().map(r=>JSON.parse(r.v))}
  for(const r of jobs()){
+  r.intakeAt??=r.updated
+  if(r.assets?.length&&!r.storedAt){
+   r.storedAt=r.updated
+   // Backfill metadata without moving old jobs to the top of the inbox.
+   db.prepare('UPDATE jobs SET v=? WHERE id=?').run(JSON.stringify(r),r.id)
+  }
   if(['queued','running'].includes(r.status))record({...r,status:'paused',stage:'上次服务中断，请手动继续。'})
  }
  const fileOf=key=>{

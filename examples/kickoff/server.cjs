@@ -70,6 +70,7 @@ function server(agent=null){
    if(context.runId&&context.runId!==runId)return reply(409,{code:'newRun',error:'本机课堂服务已重启。请重新进入，本轮输入不会自动提交。'})
    if(route==='/local/view'){
     const result=M.stateFor(state,user,context.course,context.classId,context.roomId)
+    if(user==='teacher')agent?.library(result)
     return reply(200,{...result,runId})
    }
    const id=M.need(requestId,100)
