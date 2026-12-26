@@ -31,9 +31,20 @@ function savedModel(s){
  const name=profile?.label||'自定义 / 本机'
  const date=m.savedAt?new Date(m.savedAt):null
  const when=date&&Number.isFinite(date.getTime())?date.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''
+ const extra=m.alternatives?.length?'<div class="mxa-alt"><span>其他模型</span>'+E(m.alternatives.join('、'))+'</div>':''
+ const show=s.hasModel&&s.modelAccess?.viewer?btn('查看完整密钥','agViewModelKey',{},'text','agShowKey'):''
  return '<section class="mxa-saved-model" aria-label="已保存的 API 配置">'+
-  '<div><span>已保存</span><strong>'+E(name)+'</strong><b>'+E(m.name||'待选择文字模型')+'</b>'+
-  '<small>'+E(status)+'</small></div><div><span>'+E(m.base)+'</span>'+(when?'<time>'+E(when)+' 保存</time>':'')+'</div></section>'
+  '<div class="mxa-model-name"><span>已保存</span><strong>'+E(name)+'</strong><b>'+E(m.name||'待选择文字模型')+'</b>'+
+  (when?'<time>'+E(when)+' 保存</time>':'')+'</div>'+
+  '<div class="mxa-endpoint"><span>API 地址</span><code>'+E(m.base)+'</code></div>'+extra+
+  '<div class="mxa-key-state"><span>API 密钥</span>'+(s.hasModel?'<b aria-hidden="true">••••••••</b>':'')+
+  '<small>'+E(status)+'</small>'+show+'</div></section>'
+}
+function generalSettings(s){
+ return '<div class="mxa-api-heading"><h3>大模型 API</h3>'+
+  btn(s.config.model.base?'管理配置':'配置 API','agConfig',{tab:'model'},'soft','ai')+'</div>'+
+  (s.config.model.base?savedModel(s):sub('还没有保存模型配置。可从国内、国外服务商或自定义接口中选择。'))+
+  K.teacherNav.preferences()
 }
 function modelSecret(s){
  const locked=s.modelAccess?.locked,stored=s.modelAccess?.remembered
@@ -125,8 +136,8 @@ const tabs=[['general','通用','tnGear'],['model','大模型 API','ai'],['voice
 const local='local:teaching'
 const modelTitle=x=>x==='local'?'限本机模型':x==='ask'?'逐次确认':'已停用'
 const toolUrl=cfg=>cfg.url===local?'本机示例 · 教学卡片':cfg.url
-let found,panel,rev,output,probe
-Object.assign(paths,{tnLink:'M9 15l6-6M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2'})
+let found,panel,rev,output,probe,viewing
+Object.assign(paths,{agShowKey:'M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7-10-7-10-7ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',tnLink:'M9 15l6-6M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2'})
 function cancelProbe(){
  if(probe){probe.controller.abort();probe.release();probe=null}
 }
@@ -338,11 +349,12 @@ function network(s){
    sub('最多 16 个域名，不接受通配符。删除条目并保存可取消兼容。')+actions('保存网络设置'),'',{part:'network'})
 }
 function render(which='model',history){
+ viewing?.abort()
  cancelProbe()
  panel=which
  const s=G.state
  rev=s.config.revision
- const body={general:K.teacherNav.preferences,model:models,voice,skill:skills,mcp:tools,network}[which]
+ const body={general:generalSettings,model:models,voice,skill:skills,mcp:tools,network}[which]
  showBox('设置','<nav class="mxa-tabs" aria-label="设置分类">'+tabs.map(([tab,t,icon])=>btn(t,'agConfig',{tab},tab===which?'soft':'text',icon)
   .replace('<button ','<button aria-pressed="'+(tab===which)+'" ')).join('')+'</nav>'+
   '<div class="mxa-prefs">'+body(s,history)+'<div role="status" id="mxa-result"></div></div>','mxa-config mxa-settings')
@@ -387,6 +399,23 @@ Object.assign(H,{
   if(!tabs.some(([k])=>k===tab))return
   found=null
   await G.refresh();render(tab)
+ },
+ async agViewModelKey(_,el){
+  const cfg=current()
+  if(!G.state.hasModel||!G.state.modelAccess?.viewer)return fail('请先在本机保存模型密钥。')
+  if(!confirm('在本机查看 '+(providerAt(cfg.model.base)?.label||'已保存服务')+' 的完整 API 密钥？\n请先停止投屏和录屏。通过 Mac 身份验证后，本机窗口最多显示 20 秒。'))return
+  const controller=new AbortController(),cancel=()=>controller.abort()
+  viewing=controller
+  modal.addEventListener('close',cancel,{once:true})
+  try{
+   await busy(el,'请在 Mac 完成验证…',async()=>{
+    await api('model-view',{consented:true,address:cfg.model.base,revision:rev},null,controller.signal)
+   })
+  }catch(e){if(!controller.signal.aborted)fail(e.message)}
+  finally{
+   modal.removeEventListener('close',cancel)
+   if(viewing===controller)viewing=null
+  }
  },
  async agRestoreModel(_,el){
   const f=el.form

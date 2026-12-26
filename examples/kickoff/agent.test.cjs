@@ -1136,3 +1136,53 @@ test('钥匙串锁定时不裸发请求，只有教师能恢复当前配置，�
  assert.equal((await b.call('model-probe',probe)).passed,true)
  assert.equal(calls,1)
 })
+
+test('教师可请求在本机查看当前配置，需明确确认，不向网页返回已保存密钥',async t=>{
+ const root=temp(t),value='only-test-'+randomUUID(),seen=[]
+ const data={...C.defaults().model,base:'https://api.example.com/v1',name:'trial',policy:'ask'}
+ const viewModelKey=async(read,signal)=>{
+  signal.throwIfAborted()
+  seen.push(read()===value)
+  return value // A helper's return value must never become an HTTP response.
+ }
+ const a=await fixture(t,root,{viewModelKey,transport:()=>assert.fail('不应访问模型')})
+ const args={address:data.base,consented:true,revision:1}
+ await a.call('model-view',{...args,revision:0},400)
+ const state=await a.call('settings',{part:'model',data,token:value,revision:0})
+ assert.equal(state.modelAccess.viewer,true)
+ for(const patch of [{revision:0},{user:'student'},{user:'screen'},{address:data.base+'/other'},{consented:false}]){
+  await a.call('model-view',{...args,...patch},400)
+ }
+ assert.deepEqual(seen,[])
+ const result=await a.call('model-view',args)
+ assert.deepEqual(result,{closed:true})
+ assert.deepEqual(seen,[true])
+ assert.deepEqual(await a.call('state'),state)
+ assert.ok(!JSON.stringify([result,state]).includes(value))
+ await a.call('settings',{part:'model',revision:1,data,clear:true})
+ await a.call('model-view',{...args,revision:2},400)
+ assert.deepEqual(seen,[true])
+})
+test('取消本机查看、验证失败或查看期间变更设置，均不泄露密钥或使用过期配置',async t=>{
+ const value='local-'+randomUUID()
+ const data={...C.defaults().model,base:'https://api.example.com/v1',name:'trial'}
+ let attempt=0,notify,allow
+ const started=new Promise(resolve=>notify=resolve),session=new Promise(resolve=>allow=resolve)
+ const a=await fixture(t,temp(t),{viewModelKey:async(read,signal)=>{
+  if(!attempt++)throw Error(value)
+  notify()
+  await session
+  assert.ok(signal.aborted)
+  assert.throws(()=>read())
+ }})
+ await a.call('settings',{part:'model',data,token:value,revision:0})
+ const args={address:data.base,consented:true,revision:1}
+ const refused=await a.call('model-view',args,400)
+ assert.ok(!JSON.stringify(refused).includes(value))
+ const pending=a.call('model-view',args,400)
+ await started
+ await a.call('model-view',args,400)
+ await a.call('settings',{part:'model',revision:1,data,clear:true})
+ allow()
+ assert.ok(!JSON.stringify(await pending).includes(value))
+})

@@ -36,13 +36,13 @@ function localAgent(root,options={}){
  const store=storage(root),readers=options.readers||createReaders(root),token=randomUUID()
  const secrets={model:'',mcp:''},transport=options.transport||request,controls=new Set()
  const keys=modelKeys(root,store,options.keychain,secrets)
- let getState,port,demo,sampleFiles,discovered=[]
+ let getState,port,demo,sampleFiles,discovered=[],viewing=false
  const getCourse=id=>getState().courses.find(c=>c.id===id)
  const samples=()=>sampleFiles??=buildSamples(path.join(root,'samples')).catch(e=>{sampleFiles=null;throw e})
  const queue=tasks({root,store,readers,secrets,samples,transport,port:()=>port,getCourse})
  const canUseModel=m=>!!(permitsModel(m)&&(m.name||m.asr||m.vision)&&(!m.remembered||secrets.model))
  const ready=()=>({config:store.config(),capabilities:readers.capabilities,hasModel:!!secrets.model,hasMcp:!!secrets.mcp,
-  modelAccess:keys.status(),used:store.calls(),canModel:canUseModel(store.config().model),jobs:queue.snapshot()})
+  modelAccess:{...keys.status(),viewer:!!options.viewModelKey},used:store.calls(),canModel:canUseModel(store.config().model),jobs:queue.snapshot()})
  const current=p=>{
   const cfg=store.config()
   ok(cfg.revision===p.revision,'设置已更新，请重新打开后核对。')
@@ -135,6 +135,34 @@ function localAgent(root,options={}){
    return {text}
   }finally{res.off('close',cancel);controls.delete(controller)}
  }
+ async function viewKey(p,res){
+  const cfg=current(p)
+  ok(options.viewModelKey&&secrets.model,'请先在本机保存模型密钥。')
+  ok(p.consented===true&&p.address===cfg.model.base,'请从已保存的模型配置发起查看。')
+  ok(!viewing,'请先关闭本机正在显示的密钥窗口。')
+  const controller=new AbortController()
+  const cancel=()=>controller.abort()
+  viewing=true
+  controls.add(controller)
+  res.once('close',cancel)
+  if(res.destroyed)cancel()
+  try{
+   await options.viewModelKey(()=>{
+    controller.signal.throwIfAborted()
+    current(p)
+    return secrets.model
+   },controller.signal)
+   controller.signal.throwIfAborted()
+   return {closed:true}
+  }catch(e){
+   if(e.message==='已取消查看密钥。')throw e
+   throw Error('本机未完成身份验证或查看窗口已关闭。未向网页返回密钥。')
+  }finally{
+   viewing=false
+   controls.delete(controller)
+   res.off('close',cancel)
+  }
+ }
  async function api(op,p,bytes,res){
   if(op==='state')return ready()
   if(op==='memory'){
@@ -142,6 +170,7 @@ function localAgent(root,options={}){
    ok(c,'请先进入课程。')
    return memory.summarize(c)
   }
+  if(op==='model-view')return viewKey(p,res)
   if(op==='model-restore'){
    const cfg=current(p)
    ok(cfg.model.remembered&&!secrets.model,'请先确认需要恢复的钥匙串配置。')

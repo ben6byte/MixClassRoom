@@ -1,16 +1,16 @@
 'use strict'
 // The macOS helper handles only this installation's explicit opt-in. There is no credential read API.
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
-const {execFile,spawnSync}=require('node:child_process')
+const {execFile,spawn,spawnSync}=require('node:child_process')
 const {promisify}=require('node:util')
 const {hash}=require('./extract.cjs')
 const {credential}=require('./connect.cjs')
 const run=promisify(execFile)
 const refused=()=>Error('本机钥匙串暂不可用。请检查解锁和访问权限，或取消勾选后仅在本次使用。')
-function createKeychain(root){
+function nativeHelper(root,filename,prefix){
  if(process.platform!=='darwin'||!fs.existsSync('/usr/bin/swiftc'))return null
- const source=path.join(__dirname,'ModelKeychain.swift')
- const helper=path.join(root,'model-keychain-'+hash(fs.readFileSync(source)).slice(0,20))
+ const source=path.join(__dirname,filename+'.swift')
+ const helper=path.join(root,prefix+'-'+hash(fs.readFileSync(source)).slice(0,20))
  const env={HOME:os.homedir(),PATH:'/usr/bin:/bin:/usr/sbin:/sbin',LANG:'en_US.UTF-8',TMPDIR:os.tmpdir()}
  const check=()=>{
   try{
@@ -22,7 +22,7 @@ function createKeychain(root){
  async function build(){
   if(check())return
   const temp=await fs.promises.mkdtemp(path.join(root,'model-build-'))
-  const out=path.join(temp,'ModelKeychain')
+  const out=path.join(temp,filename)
   try{
    await run('/usr/bin/swiftc',['-module-cache-path',path.join(root,'swift-cache'),source,'-o',out],
     {env,timeout:120000,maxBuffer:65536})
@@ -34,6 +34,44 @@ function createKeychain(root){
  async function prepare(){
   try{await (building??=build())}catch{throw refused()}finally{building=null}
  }
+ return {prepare,check,helper,env}
+}
+function createViewer(root){
+ const kit=nativeHelper(root,'ModelViewer','model-viewer')
+ if(!kit)return null
+ const unavailable=()=>Error('未能打开本机查看窗口。请检查 Mac 的身份验证设置后重试。')
+ return async function view(read,signal){
+  await kit.prepare()
+  signal.throwIfAborted()
+  if(!kit.check())throw unavailable()
+  await new Promise((resolve,reject)=>{
+   const viewer=spawn(kit.helper,[],{env:kit.env,timeout:90000,signal,stdio:['pipe','pipe','ignore']})
+   let ready=false,reply=''
+   const stop=()=>{viewer.kill();reject(unavailable())}
+   viewer.on('error',stop)
+   viewer.stdin.on('error',stop)
+   viewer.stdout.on('data',chunk=>{
+    reply+=chunk.toString('ascii')
+    if(ready||!'ready\n'.startsWith(reply))return stop()
+    if(reply!=='ready\n')return
+    ready=true
+    try{
+     signal.throwIfAborted()
+     const bytes=Buffer.from(read(),'utf8')
+     viewer.stdin.end(bytes,()=>bytes.fill(0))
+    }catch{stop()}
+   })
+   viewer.once('close',code=>{
+    if(ready&&code===0)resolve()
+    else reject(code===3?Error('已取消查看密钥。'):unavailable())
+   })
+  })
+ }
+}
+function createKeychain(root){
+ const kit=nativeHelper(root,'ModelKeychain','model-keychain')
+ if(!kit)return null
+ const {prepare,check,helper,env}=kit
  function call(op,account,value){
   if(!check())throw refused()
   const input=Buffer.from(JSON.stringify({op,account,value}))
@@ -98,4 +136,4 @@ function modelKeys(root,store,vault,secrets){
  }
  return {status,prepare,save,restore}
 }
-module.exports={createKeychain,modelKeys}
+module.exports={createKeychain,createViewer,modelKeys}
