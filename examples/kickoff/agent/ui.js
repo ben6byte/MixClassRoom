@@ -13,7 +13,7 @@ const linked=id=>files().find(f=>f.agent?.jobId===id&&f.agent.accepted)
 const alive=f=>f?.agent&&f.status==='ready'&&K.M.active(f,new Date().toISOString())
 const kb=id=>{const f=files().find(f=>f.id===id);if(!alive(f))throw Error('资料已失效或当前课程未收录。');return f}
 const size=n=>Number(n)>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil((+n||0)/1024)+' KB'
-async function api(op,data={},file){
+async function api(op,data={},file,signal){
  if(!enabled())throw Error('请回到本机教师端。')
  const user=K.user
  let body=JSON.stringify({...data,user})
@@ -24,8 +24,8 @@ async function api(op,data={},file){
   body=new Blob([head,json,file])
  }
  let response
- try{response=await fetch('/agent/'+op,{method:'POST',cache:'no-store',headers:{...headers(),'Content-Type':file?'application/octet-stream':'application/json'},body})}
- catch{throw Error('本机整理服务暂时不可用，收件箱仍会保留。请检查试用服务。')}
+ try{response=await fetch('/agent/'+op,{method:'POST',cache:'no-store',headers:{...headers(),'Content-Type':file?'application/octet-stream':'application/json'},body,signal})}
+ catch{throw Error(op.startsWith('survey-')?'本机服务暂时不可用，已保留修改要求。请检查连接后重试。':'本机整理服务暂时不可用，收件箱仍会保留。请检查试用服务。')}
  if(K.user!==user)throw Error('身份已切换，请重新进入。')
  if(op==='content'&&response.ok)return response.blob()
  const out=await response.json()
@@ -81,7 +81,7 @@ function draw(){
  if(host.innerHTML!==html)host.innerHTML=html
 }
 function apply(s){
- state=s;draw();K.refreshBrainButtons?.()
+ state=s;draw();K.refreshBrainButtons?.();K.surveyChat?.refresh()
  if(enabled()){
   for(const e of document.querySelectorAll('.mb-entry')){e.title=name();e.setAttribute('aria-label',name());const span=e.querySelector('span');if(span)span.textContent=name()}
   if($('.mb-heading h1'))$('.mb-heading h1').textContent=name()

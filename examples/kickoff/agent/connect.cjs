@@ -3,7 +3,7 @@ const {randomUUID}=require('node:crypto')
 const {request,serviceURL}=require('./net.cjs')
 const {text,plain,space,hash,rank,validatePoints}=require('./extract.cjs')
 const preset='先写清材料中可以观察到的事实，再给出教学要点和待核实的条件。不得虚构原文没有的事实。'
-const defaults=()=>({revision:0,alias:'弥帧大脑',proxyHosts:[],model:{policy:'local',base:'',format:'chat',name:'',vision:'',asr:'',lang:'zh-CN',calls:3,daily:15,minutes:60},
+const defaults=()=>({revision:0,alias:'弥帧大脑',proxyHosts:[],dictation:'native',model:{alternatives:[],policy:'local',base:'',format:'chat',name:'',vision:'',asr:'',lang:'zh-CN',calls:3,daily:15,minutes:60},
  skill:{enabled:true,ocr:true,extraFrames:false,link:true,points:4,focus:'',name:'提取教学知识',instructions:preset,question:'你能用哪一条证据说明「{知识点}」？',version:1},
  history:[],mcp:{url:'',enabled:false,allowed:[]}})
 function integer(n,a,b){
@@ -18,8 +18,15 @@ function normalize(prev,part,p){
   const m=next.model={base,format:p.format==='responses'?'responses':'chat',policy:['off','local','ask'].includes(p.policy)?p.policy:'local',
    name:field(p.name),asr:field(p.asr||''),vision:field(p.vision||''),lang:['zh-CN','en-US'].includes(p.lang)?p.lang:'zh-CN',
    calls:integer(p.calls,1,8),daily:integer(p.daily,1,500),minutes:integer(p.minutes,1,180)}
+  const names=Array.isArray(p.alternatives)?p.alternatives:String(p.alternatives||'').split(/[\n,，]+/)
+  m.alternatives=[...new Set(names.map(x=>field(x)).filter(x=>x&&x!==m.name))]
+  if(m.alternatives.length>12||m.alternatives.length&&!m.name)throw Error('请先填写默认文字模型，并将其他文字模型控制在 12 个以内。')
   if(!base&&(m.name||m.asr||m.vision))throw Error('填写模型标识时，请同时提供 API 根地址。')
   if(base&&!m.name&&!m.asr&&!m.vision)throw Error('请至少配置一个可用模型。')
+ }else if(part==='voice'){
+  if(!['api','native'].includes(p.dictation)||!['zh-CN','en-US'].includes(p.lang))throw Error('请选择听写方式和语言。')
+  if(p.dictation==='api'&&(!next.model.asr||!permitsModel(next.model)))throw Error('请先在大模型 API 中配置语音转写模型和调用范围。')
+  next.dictation=p.dictation;next.model.lang=p.lang
  }else if(part==='mcp'){
   const url=p.url==='local:teaching'?p.url:p.url?serviceURL(p.url).href:''
   if(p.enabled&&!url)throw Error('启用外部工具前请填写服务端点。')
@@ -57,12 +64,12 @@ function modelClient(cfg,token,{guardPort,signal,spend,transport=request}){
    headers:{...auth(token),'content-type':contentType},body:Buffer.isBuffer(data)?data:JSON.stringify(data)})
   return json(res.data.toString())
  }
- async function complete(model,instruction,content,images=[]){
+ async function complete(model,instruction,content,images=[],outputLimit=2400){
   if(!model)throw Error('尚未设置所需的模型标识。')
   const responses=cfg.format==='responses'
   const imageParts=images.map(b=>'data:image/jpeg;base64,'+b.toString('base64'))
   const out=responses?await post('/responses',{model,store:false,instructions:instruction,
-   input:[{role:'user',content:[{type:'input_text',text:content},...imageParts.map(image_url=>({type:'input_image',image_url}))]}],max_output_tokens:2400})
+   input:[{role:'user',content:[{type:'input_text',text:content},...imageParts.map(image_url=>({type:'input_image',image_url}))]}],max_output_tokens:outputLimit})
    :await post('/chat/completions',{model,messages:[{role:'system',content:instruction},{role:'user',content:images.length?
      [{type:'text',text:content},...imageParts.map(url=>({type:'image_url',image_url:{url}}))]:content}]})
   const answer=responses?out?.output?.filter(x=>x.type==='message').flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text:out?.choices?.[0]?.message?.content
@@ -96,7 +103,7 @@ function modelClient(cfg,token,{guardPort,signal,spend,transport=request}){
   }
   throw Error('请先设置文字模型。语音和画面能力可用对应的示例原件单独验证。')
  }
- return {summarize,transcribe,visual,test}
+ return {summarize,transcribe,visual,test,complete}
 }
 // Streamable HTTP. No redirects, ambient cookies, arbitrary token forwarding, tool chaining or scripts.
 function mcpClient(url,token,{guardPort,signal,transport=request}){

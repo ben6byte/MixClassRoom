@@ -726,3 +726,139 @@ test('公开原片自动下载。错误的内容类型、预览和音轨不能�
  assert.deepEqual(X.article('<script type="application/ld+json">{"@type":"VideoObject","contentUrl":"'+clip+'"}</script>',page).media,[clip])
  assert.deepEqual(X.article('<meta property="og:video" content="https://127.0.0.1/x.mp4">',page).media,[])
 })
+
+const survey=require('./agent/survey.cjs'),chat=require('./survey-chat.js'),Q=require('./questionnaire.js')
+const sampleSurvey=()=>Q.cleanPlan({title:'学情',intro:'开课',allowEdit:true,items:[
+ Q.field('section','q0','基础'),Q.field('single','q1','你如何练习？'),
+ {...Q.field('long','q2','理由？'),when:{id:'q1',equals:'选项二'}},Q.field('short','q3','需要哪些帮助？')
+]})
+test('问卷修改清单保留未改项和稳定标识，结构变动不把整份问卷误报为移动',()=>{
+ const base=sampleSurvey(),copy=structuredClone(base)
+ const edits=[
+  {op:'cover',patch:{intro:'不计入成绩'}},
+  {op:'update',id:'q1',patch:{options:['每周','每天'],required:true}},
+  {op:'update',id:'q2',patch:{type:'short',when:{id:'q1',equals:'每天'}}},
+  {op:'move',id:'q3',after:'q0'},
+  {op:'add',question:{type:'matrix',title:'学习情况',options:['经常','偶尔'],rows:['复习','练习']}}
+ ]
+ const {plan}=survey.proposal(base,'```json\n'+JSON.stringify({changes:edits})+'\n```')
+ assert.deepEqual(base,copy)
+ assert.deepEqual(plan.items.slice(0,4).map(q=>q.id),['q0','q3','q1','q2'])
+ assert.match(plan.items.at(-1).id,/^q[a-z0-9-]+$/)
+ assert.equal(plan.items[3].limit,100)
+ assert.equal(plan.items[3].when.equals,'每天')
+ assert.equal(plan.allowEdit,true)
+ assert.deepEqual(chat.differences(base,plan).map(d=>d.kind),['问卷说明','移动','修改','修改','新增'])
+ const removed=survey.proposal(plan,JSON.stringify({changes:[{op:'remove',id:'q3'}]}))
+ assert.deepEqual(chat.differences(plan,removed.plan).map(d=>d.kind),['删除'])
+ assert.deepEqual(survey.proposal(base,JSON.stringify({changes:[],message:'补几道题？'})),{message:'补几道题？'})
+})
+test('问卷不执行工具、越权操作或无效跳转。任何一条无效都拒绝整批建议',()=>{
+ const base=sampleSurvey(),old=structuredClone(base)
+ for(const c of [
+  {op:'publish'},{op:'run'},{op:'cover',patch:{allowEdit:false}},
+  {op:'cover',patch:{title:''}},{op:'update',id:'q2',patch:{id:'q27'}},
+  {op:'update',id:'q2',patch:{required:'true'}},{op:'remove',id:'q9'},
+  {op:'move',id:'q1',after:'q2'},{op:'remove',id:'q1'},
+  {op:'update',id:'q1',patch:{options:['A','B']}},
+  {op:'add',question:{type:'single',title:'空选项'}},
+  {op:'add',question:{type:'matrix',title:'少矩阵行',options:['同意','不同意']}},
+  {op:'update',id:'q2',patch:{when:{id:'q1',equals:'选项一',url:'链接'}}},
+  {op:'add',question:{type:'long',title:'附带脚本',script:'skip'}}
+ ]){
+  assert.throws(()=>survey.proposal(base,JSON.stringify({changes:[{op:'cover',patch:{title:'不能写入'}},c]})))
+  assert.deepEqual(base,old)
+ }
+ assert.throws(()=>survey.proposal(base,'<script>bad</script>'))
+ assert.throws(()=>survey.proposal(base,'{"changes":[{"op":"cover","patch":{"__proto__":{}}}]}'))
+})
+test('本机试改只接受明确的必答、选答和教师点选的模板，题号跳过分节',()=>{
+ const plan=sampleSurvey(),draft={name:'示例课程'}
+ const changed=chat.quickEdit(plan,'请把第一题改为必答题。','',draft)
+ assert.equal(changed.items[1].required,true)
+ assert.equal(plan.items[1].required,false)
+ assert.deepEqual(chat.quickEdit(changed,'把这题改为选答','q1',draft),plan)
+ assert.throws(()=>chat.quickEdit(plan,'删除所有题并发布','',draft))
+ const withAI=chat.quickEdit(plan,'','',draft,'ai')
+ assert.equal(chat.quickEdit(withAI,'','',draft,'ai').items.filter(q=>q.type==='ability').length,1)
+ assert.deepEqual(withAI.items.slice(0,plan.items.length),plan.items)
+})
+
+test('教师选择不同模型，问卷外发逐次确认且只发送题面，响应不能写入草稿或发布版本',async t=>{
+ const requests=[],answer=JSON.stringify({changes:[{op:'update',id:'q1',patch:{required:true}}]})
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body)
+  requests.push([url,body])
+  const result=body.input?{output:[{type:'message',content:[{type:'output_text',text:answer}]}]}:{choices:[{message:{content:answer}}]}
+  return {data:Buffer.from(JSON.stringify(result))}
+ }
+ const a=await fixture(t,temp(t),{transport})
+ const base=await a.get(),m={...C.defaults().model,base:'https://api.example.com/v1',policy:'ask',name:'primary',alternatives:'second，third, second, primary',daily:2}
+ const result=await a.call('settings',{part:'model',data:m,revision:0,token:'example-test-credential-only'})
+ assert.deepEqual(result.config.model.alternatives,['second','third'])
+ const plan=sampleSurvey()
+ plan.answers=[{name:'答题者'}];plan.items[1].extra='学生姓名'
+ const data={course:'c1',revision:1,consented:true,approved:true,address:m.base,model:'second',focus:'q1',plan,input:'改成必答',student:'私人档案'}
+ for(const p of [{user:'s1'},{approved:false},{consented:false},{course:'missing'},{revision:0},{focus:'none'},{address:'https://other.example.com'},{model:'unknown'},{input:' '}])
+  await a.call('survey-edit',{...data,...p},400)
+ assert.equal(requests.length,0)
+ const first=await a.call('survey-edit',data)
+ assert.equal(first.used,1)
+ assert.equal(first.plan.items[1].required,true)
+ assert.equal(first.plan.allowEdit,true)
+ assert.equal(requests[0][0],m.base+'/chat/completions')
+ assert.equal(requests[0][1].model,'second')
+ const sent=JSON.parse(requests[0][1].messages[1].content)
+ assert.deepEqual(Object.keys(sent).sort(),['draft','focus','request'])
+ assert.deepEqual(Object.keys(sent.draft).sort(),['intro','items','title'])
+ assert.doesNotMatch(JSON.stringify([first,requests]),/答题者|学生姓名|私人档案|example-test-credential-only/)
+ await a.call('settings',{part:'model',data:{...m,format:'responses'},revision:1})
+ const second=await a.call('survey-edit',{...data,revision:2,model:'third'})
+ assert.equal(requests[1][0],m.base+'/responses')
+ assert.equal(requests[1][1].store,false)
+ assert.equal(requests[1][1].model,'third')
+ assert.deepEqual(second.plan,first.plan)
+ await a.call('survey-edit',{...data,revision:2},400)
+ assert.equal(requests.length,2)
+ const end=await a.get()
+ for(const key of ['revision','formDrafts','campaigns','formAnswers'])assert.deepEqual(end[key],base[key])
+})
+test('语音与问卷分开授权。本机听写不传音频，API 只发转码后音频，均不产生资源任务',async t=>{
+ const requests=[],samples=[]
+ const readers={capabilities:{ffmpeg:true,languages:['zh_CN']},async dictate(raw,opts){
+  samples.push(raw.toString())
+  assert.equal(opts.lang,'zh-CN')
+  if(opts.transcribe)return (await opts.transcribe(Buffer.from('encoded-audio')))[0].text
+  return '识别后待修改'
+ }}
+ const transport=async(url,opts)=>{
+  requests.push([url,opts.body.toString()])
+  return {data:Buffer.from('{"text":"模型语音结果"}')}
+ }
+ const a=await fixture(t,temp(t),{readers,transport})
+ const speak=async(p,code=200)=>{
+  const b=Buffer.from(JSON.stringify({user:'teacher',course:'c1',input:'绝不发送的问卷',consented:true,mode:'native',revision:0,...p}))
+  const size=Buffer.alloc(4);size.writeUInt32BE(b.length)
+  const r=await a.send('survey-voice',Buffer.concat([size,b,Buffer.from('original-audio')]),{'content-type':'application/octet-stream'})
+  const out=await r.json();assert.equal(r.status,code,out.error);return out
+ }
+ await speak({user:'s2'},400)
+ await speak({mode:'api'},400)
+ assert.equal((await speak({})).text,'识别后待修改')
+ assert.equal(requests.length,0)
+ const m={...C.defaults().model,base:'https://api.example.com/v1',policy:'ask',asr:'test-voice'}
+ await a.call('settings',{part:'model',data:m,revision:0})
+ await a.call('settings',{part:'voice',revision:1,data:{dictation:'api',lang:'zh-CN'}})
+ const args={revision:2,address:m.base,mode:'api',model:m.asr}
+ await speak(args,400)
+ await speak({...args,approved:true,model:'different'},400)
+ await speak({...args,approved:true,mode:'native'},400)
+ const out=await speak({...args,approved:true})
+ assert.equal(out.text,'模型语音结果')
+ assert.equal(out.used,1)
+ assert.equal(requests[0][0],m.base+'/audio/transcriptions')
+ assert.match(requests[0][1],/encoded-audio/)
+ assert.doesNotMatch(requests[0][1],/original-audio|绝不发送的问卷/)
+ assert.equal(samples.length,2)
+ assert.deepEqual((await a.call('state',{})).jobs,[])
+})

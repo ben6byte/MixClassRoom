@@ -144,6 +144,7 @@ function shell(content){
 }
 function redraw(top=false){
  const restoreInput=teacher()&&K.teacherNav?.keepInput()
+ K.teacherNav?.closeMenu?.();K.surveyChat?.detach()
  dirty=changed=false
  K.dispose?.();K.dispose=null
  if(user!=='screen'&&(!navigation().includes(page)||!Object.hasOwn(pages,page)))page='home'

@@ -83,7 +83,7 @@ function rail(page){
  return '<div class="dc-rail tn-rail">'+
  '<div class="tn-brand" aria-label="弥帧上课">'+logo+'<span>弥帧上课</span></div>'+K.teacherNav.menu(page)+
  '<div class="tn-tail">'+tool('使用说明','go','info',{page:'guide'})+
- named(who(K.user),'switch',{},'tn-account','person')+'</div></div>'
+ named(who(K.user),'tnAccount',{},'tn-account','person').replace('<button ','<button aria-expanded="false" aria-haspopup="dialog" ')+'</div></div>'
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
@@ -202,7 +202,7 @@ function scrollToEl(el){
  if(el.matches('input,textarea,select'))el.focus({preventScroll:true})
 }
 Object.assign(handlers,{
- dcTheme(){prefs.red=!prefs.red;skin();remember()},
+ dcTheme(){prefs.red=!prefs.red;if(enabled(K.user))skin();remember()},
  dcFold(){const {folded}=sync();focus=false;fold(!folded);remember();sync()},
  dcSide(){if(!sync().open)return reveal(selected);prefs.closed=true;remember();sync()},
  dcFocus(){focus=!focus;sync()},
@@ -244,5 +244,5 @@ Object.assign(handlers,{
   $('#modal').close();field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));scrollToEl(field)
  }
 })
-K.desktop={authorDevice,enabled,prepare,shell,mount,watch,named,tool,head,panels,side,footer,subhead,command,progress,reveal,sync}
+K.desktop={authorDevice,enabled,appearance,prepare,shell,mount,watch,named,tool,head,panels,side,footer,subhead,command,progress,reveal,sync}
 })(globalThis.Kickoff)

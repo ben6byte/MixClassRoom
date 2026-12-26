@@ -7,7 +7,7 @@ const original=K.pages.inquiry,legacyMount=K.enhance.inquiry
 const copies=new Map()
 const copy=x=>structuredClone(x)
 const key=v=>JSON.stringify([K.ctx.runId,v.user,v.course,v.classId])
-const fresh=()=>({tab:'design',focus:'',undo:[],redo:[],touched:false,campaign:'',target:'',student:'',pending:null,filter:'all'})
+const fresh=()=>({tab:'design',chat:null,focus:'',undo:[],redo:[],touched:false,campaign:'',target:'',student:'',pending:null,filter:'all'})
 function state(v=K.view){
  const id=key(v)
  if(!copies.has(id))copies.set(id,fresh())
@@ -15,7 +15,7 @@ function state(v=K.view){
  if(v.user==='teacher'){
   if(!s.plan)s.plan=copy(v.formDrafts?.at(-1)||Q.starter(v.draft))
   const f=v.formDrafts.find(f=>f.id===s.plan.id)
-  if(!s.touched&&s.plan.id&&f?.rev!==s.plan.rev){s.plan=copy(f||v.formDrafts.at(-1)||Q.starter(v.draft));s.focus='';s.undo=[];s.redo=[]}
+  if(!s.touched&&s.plan.id&&f?.rev!==s.plan.rev){s.chat=null;s.plan=copy(f||v.formDrafts.at(-1)||Q.starter(v.draft));s.focus='';s.undo=[];s.redo=[]}
  }
  return s
 }
@@ -173,6 +173,7 @@ function editBindings(v,s){
    if(k.list==='options')for(const item of s.plan.items)if(item.when?.id===q.id&&item.when.equals===was)item.when.equals=val
    q[k.list][Number(k.at)]=val
   }
+  K.surveyChat.changed()
   if(k.prop==='required')$('#qb-required').textContent=' · '+s.plan.items.filter(i=>i.required).length+' 道必答'
  }
  if(editor&&q)editor.onchange=ev=>{
@@ -208,8 +209,15 @@ function editBindings(v,s){
   ev.preventDefault();target.classList.remove('qb-over')
   move(ev.dataTransfer.getData('text/plain'),scopeId(s,target.dataset.ref))
  }
- const ask=$('#qb-ask')
- if(ask)ask.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing)H.qbAsk()}
+ K.surveyChat.mount(s,(plan,id)=>{
+  if(s!==state()||s.tab!=='design')return
+  const edited=Q.cleanPlan(plan)
+  before()
+  s.plan={...s.plan,...edited}
+  s.focus=edited.items.some(q=>q.id===id)?id:''
+  paint(s.focus)
+  K.note('已应用到草稿，可以撤销。保存后再决定是否发放。')
+ })
 }
 const templates=[['blank','空白问卷','自由添加题目与分节'],['entry','开课学情调研','课程目标、AI 应用、学习习惯与模式'],['ai','AI 应用能力','学习系统、游戏开发与证据核实'],['habit','学习习惯与模式','学习频率、学习方式与需求'],['feedback','课后反馈','评分、排序与改进意见']]
 async function savePlan(){
@@ -289,21 +297,6 @@ Object.assign(H,{
  },
  qbStore({label}){const p=copy(K.view.formPrefs);p.bank.push({label,question:copy(selected())});return prefsSave(p)},
  qbUseBank({i},el){newItem(K.view.formPrefs.bank[i].question,el?.closest('dialog')&&state().end?'':state().focus)},
- qbSuggest({kind}){
-  const s=state(),plan=Q.starter(K.view.draft,kind)
-  const list=(kind==='entry'?plan.items.slice(1,7):plan.items).filter(q=>q.type!=='ability'||!s.plan.items.some(x=>x.type==='ability'))
-  if(list.length+s.plan.items.length>100)return K.fail('题目过多，请分成两份问卷。')
-  before()
-  s.plan.items.push(...list.map(q=>({...q,id:uid()})));s.focus=s.plan.items.at(-list.length)?.id||''
-  $('#modal').close();paint(s.focus)
- },
- qbAsk(){
-  const t=$('#qb-ask')?.value?.trim()||''
-  const kind=/游戏|AI|人工智能/i.test(t)?'ai':/习惯|方式|模式/.test(t)?'habit':/课后|反馈/.test(t)?'feedback':'entry'
-  const draft=Q.starter(K.view.draft,kind),items=kind==='entry'?draft.items.slice(1,7):draft.items
-  show('调研助手 · 本机建议',sub('依据当前课程目标和本机模板生成，确认后追加到问卷末尾。')+
-   items.map(q=>row(q.title,Q.types[q.type])).join('')+B('追加建议题目','qbSuggest',{kind},'primary'))
- }
 })
 // Publishing always snapshots the saved revision. The server rechecks times and audience.
 function scheduleFields(a,b,mode){
@@ -614,7 +607,7 @@ function inquiry(v){
  const designer=s.tab==='design',tabs=navigation(v,s)
  const actions=designer?B('学生预览','qbPreview',{},'soft','person')+B('保存草稿','qbSave',{},'soft','save2')+B('发放问卷','qbLaunch',{},'primary','send'):B('设计问卷','qbTab',{tab:'design'},'primary','edit')
  const center='<div class="qb-page '+(designer?'qb-designer':'')+'">'+(designer?design(v,s):s.tab==='report'?reportView(v,s):manageView(v,s))+'</div>'
- const assist=designer?'<div class="kb-assist qb-assist"><div class="kb-chat"><label>'+ic('ai')+'<input id="qb-ask" maxlength="160" aria-label="问卷设计助手" placeholder="根据课标补题，或输入 AI 能力、学习习惯、课后反馈"></label><div>'+tool('添加题目','qbAddMenu','plus')+'<small>本机模板 · 确认后添加</small>'+B('生成建议','qbAsk',{},'soft','ai')+'</div></div></div>':''
+ const assist=designer?K.surveyChat.composer(s):''
  if(!K.desktop.enabled(v.user))return tabs+'<div class="qb-actions qb-mobile">'+actions+'</div>'+center+assist
  const panel=designer?panels(['题型库','问卷目录'])+side(palette(v))+side(tree(s))+footer(B('选用模板','qbNew',{},'soft')+B('发放设置','qbLaunch',{},'primary')):''
  return {tabs,center,tools:actions,panelTitle:'问卷题型与目录',panel,assist,status:'　·　独立于课次发布，结果不计入成绩'}

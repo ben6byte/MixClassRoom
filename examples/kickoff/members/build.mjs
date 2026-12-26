@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 const read=path=>readFile(new URL(path,import.meta.url),'utf8')
 const runtime=[
-  'index.html','ui.css','atlas.css','library.css','forms.css','design.css','teacher-nav.css','teacher-nav.js','brain.css','brain-store.js','brain.js','lesson.css','lesson-flow.js','lesson-ui.js','blueprint.js','design-files.js','design-ui.js','questionnaire.js','forms-ui.js','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','model.js','workflow.js','app.js','editing.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','workbench.js',
+  'index.html','ui.css','atlas.css','library.css','forms.css','design.css','teacher-nav.css','teacher-nav.js','brain.css','brain-store.js','brain.js','lesson.css','lesson-flow.js','lesson-ui.js','blueprint.js','design-files.js','design-ui.js','questionnaire.js','survey-chat.js','forms-ui.js','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','model.js','workflow.js','app.js','editing.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','workbench.js',
   'prelesson.js','teacher.js','standard-files.js','standards.js','classroom.js','devices.js',
   'blocking.js','review.js','student.js','operations.js','resources.js','critique.js','capture.js'
 ]

@@ -306,3 +306,12 @@ body.teacher-view.studio #root{display:flex;flex-direction:column;min-width:0}
  .teacher-view .tn-hero .tn-lesson{max-width:100%;font-size:12px}
  .teacher-view .tn-hero .tn-lesson span{font-size:12px}
 }
+/* Teacher account actions remain available when the rail is folded. */
+.tn-user-menu{position:fixed;z-index:1800;width:min(245px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;border-radius:17px;background:var(--paper);padding:7px;box-shadow:0 12px 46px #11234624,0 2px 7px #1123460c;border:1px solid var(--tn-line);color:var(--ink)}
+.tn-user-menu>div{display:flex;align-items:center;gap:10px;padding:10px;margin:0 0 5px;border-bottom:1px solid var(--tn-line)}
+.tn-user-menu>div .ic{padding:6px;background:var(--tn-light);border-radius:50%;width:32px;height:32px;color:var(--accent)}
+.tn-user-menu small{margin-left:auto;font-size:13px}
+body.teacher-view .tn-user-menu button.text{width:100%;padding:10px 12px;justify-content:flex-start;gap:13px;color:var(--ink);font-size:14px;border:0;min-height:40px;border-radius:10px;background:transparent}
+body.teacher-view .tn-user-menu button:is(:hover,:focus-visible){background:var(--tn-light);color:var(--accent)}
+.tn-user-menu button:last-child{margin-top:4px}
+.tn-user-menu button .ic{width:18px;height:18px;color:var(--tn-nav)}

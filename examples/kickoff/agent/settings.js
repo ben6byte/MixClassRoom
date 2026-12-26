@@ -3,7 +3,7 @@
 ;(function(K,G){
 const {btn,esc:E,handlers:H,tag,note,fail,form,sub,check,input,area,select,para,row,$,submit}=K
 const {api,showBox,foot,tip,busy}=G,modal=$('#modal')
-const tabs=[['model','大模型 API'],['skill','Skill 教学技能'],['mcp','MCP 工具'],['network','本机与网络']]
+const tabs=[['general','通用','tnGear'],['model','大模型 API','ai'],['voice','语音输入','qbMic'],['skill','Skill 教学技能','docs'],['mcp','MCP 工具','tune'],['network','本机与网络','panel']]
 const local='local:teaching'
 const modelTitle=x=>x==='local'?'限本机模型':x==='ask'?'逐次确认':'已停用'
 const toolUrl=cfg=>cfg.url===local?'本机示例 · 教学卡片':cfg.url
@@ -17,20 +17,28 @@ const actions=(label='保存设置')=>foot(sub('仅此本机试用空间')+submi
 const mcpRow=t=>'<strong>'+E(t.name)+'</strong>'+sub(t.info)
 function models(s){
  const m=s.config.model
- return '<header><h3>资料整理模型</h3>'+tag(modelTitle(m.policy))+'</header>'+
-  sub('不填 API 也能用本机摘录、字幕和已安装的系统识别能力。模型仅用于你选中的本次整理。')+
+ const enabled=s.canModel&&m.name
+ const test=enabled?'<section class="mxa-test"><h3>验证已保存的连接</h3>'+
+  sub(m.base+' · 测试仅发送虚构示例，每次计一次调用。')+
+  '<div class="mxa-probe">'+select('trialModel','测试问卷的模型',[m.name,...m.alternatives||[]],m.name)+
+  btn('发送示例题测试','agSurveyTest',{},'soft','tQuiz')+'</div>'+
+  sub('发送“你常用哪种学习工具？”并要求改为必答。不会发送当前问卷。')+
+  '<details><summary>测试资料整理</summary>'+sub('用默认文字模型整理一句关于运动轴线的示例。')+
+   btn('发送示例并测试','agTest',{},'soft')+'</details></section>':''
+ return '<header><h3>大模型 API</h3>'+tag(modelTitle(m.policy))+'</header>'+
+  sub('学情调研与资料整理共用此连接。提交修改时只发送问卷题面和你的要求，外部服务每次单独确认。')+
   form('agSet',grid(select('policy','调用范围',[['local','仅允许本机模型'],['ask','允许外部服务，每次确认'],['off','停用模型 API']],m.policy),
    select('format','接口协议',[['chat','Chat Completions'],['responses','Responses']],m.format))+
-   optional('base','API 根地址（含服务要求的版本路径）',m.base,400,'https://服务域名/v1 或 http://127.0.0.1:端口/v1')+
-   grid(optional('name','文字模型 ID',m.name),optional('vision','视觉模型 ID（选填）',m.vision),
-    optional('asr','语音转写模型 ID（选填）',m.asr),select('lang','讲解语言',[['zh-CN','中文'],['en-US','英语']],m.lang))+
-   secret(s.hasModel)+grid(n('calls','单份调用上限',m.calls,1,8),n('daily','每日调用上限',m.daily,1,500))+
-   n('minutes','每份音视频最长分钟数（含本机）',m.minutes,1,180)+
-   sub('今日已请求 '+s.used+' 次，按北京时间重置。按请求次数限制，收费以服务方为准。')+
-   actions('保存模型设置'),'',{part:'model'})+
-   '<section class="mxa-test"><h3>测试已保存的文字模型</h3>'+
-   (s.canModel&&m.name?sub(m.name+' · '+m.base)+sub('仅发送一句运动轴线示例并验证知识点编号，会计入今日请求。')+
-    btn('发送示例并测试','agTest',{},'soft'):'请先保存可用的文字模型及对应范围。')+'</section>'
+   optional('base','API 根地址（含版本路径）',m.base,400,'https://服务域名/v1 或 http://127.0.0.1:端口/v1')+
+   grid(optional('name','默认文字模型 ID',m.name),optional('alternatives','其他文字模型 ID（选填）',(m.alternatives||[]).join(', '),1300,'同一服务，逗号分隔，最多 12 个'))+
+   secret(s.hasModel)+
+   '<details class="mxa-advanced"><summary>语音、视觉与调用上限</summary>'+
+   grid(optional('asr','语音转写模型 ID（选填）',m.asr),optional('vision','视觉模型 ID（选填）',m.vision),
+    select('lang','识别语言',[['zh-CN','中文'],['en-US','英语']],m.lang),n('minutes','单份资料最长分钟数',m.minutes,1,180),
+    n('calls','资料整理单份调用上限',m.calls,1,8),n('daily','每日调用上限',m.daily,1,500))+
+   sub('调用次数按北京时间重置。实际收费以服务方为准。')+'</details>'+
+   foot(sub('今日已用 '+s.used+' / '+m.daily+' 次')+submit('保存模型设置')),'',{part:'model'})+
+   (enabled?test:sub(m.base&&m.name?'当前调用范围不允许使用这个地址，请调整范围后保存。':'保存可用的文字模型后，可以用一道示例题验证连接。'))
 }
 const presets=[
  {name:'案例拆解',points:4,focus:'情境、冲突、镜头选择、转折、证据',instructions:'只引用案例中能核对的关键段落或时间点，说明创作选择、视听效果及可讨论的另一种方案，标明推断。',question:'围绕「{知识点}」，换一种机位或剪法会产生什么变化？'},
@@ -84,6 +92,21 @@ function toolList(m){
   (t.ready?check('t'+i,t.name,m.allowed.some(x=>x.fingerprint===t.fingerprint)):E(t.name)+' '+tag('非只读或参数不兼容'))+
   sub(t.info)+'</div>').join('')+sub('调用前会再次核对工具定义，仅发送你填写的参数。'), '保存工具授权')
 }
+function voice(s){
+ const mode=s.config.dictation||'native',m=s.config.model,cap=s.capabilities
+ const languages=(cap.languages||[]).map(x=>x.replace('_','-'))
+ const available=cap.ffmpeg&&languages.some(x=>x.startsWith(m.lang.slice(0,2)))
+ const remote=s.canModel&&m.asr
+ return '<header><h3>语音输入</h3>'+tag(mode==='native'?'本机听写':'转写 API')+'</header>'+
+  sub('点一下麦克风开始说话，再点一次停止。识别结果会放回输入框，编辑后按发送。单次最长 90 秒。')+
+  form('agSet',grid(select('dictation','问卷听写方式',[['native','本机离线听写'],['api','使用语音转写 API']],mode),
+   select('lang','识别语言（与资料转写共用）',[['zh-CN','中文'],['en-US','英语']],m.lang))+
+   '<h3>本机离线听写</h3>'+sub(cap.building?'正在检查本机能力，请稍后重新打开。':available?'已就绪 · '+languages.join('、'):'本机尚未就绪，请检查音频工具与已安装的听写语言。')+
+   sub('默认仅在本机处理。若识别失败，保留已输入的文字，不会自动改用外部服务。')+
+   '<h3>语音转写 API</h3>'+sub(remote?m.asr+' · '+m.base:'请先在「大模型 API」中配置语音转写模型 ID 和调用范围。')+
+   sub('外发录音前会单独确认。语音转写计入每日调用次数。录音临时文件在转写结束后清理。')+
+   actions('保存语音设置'),'',{part:'voice'})+btn('配置大模型 API','agConfig',{tab:'model'},'text','ai')
+}
 function network(s){
  const c=s.capabilities
  return '<h3>本机空间</h3>'+form('agSet',input('alias','入口名称',s.config.alias,'text',14),'保存名称',{part:'alias'})+
@@ -98,10 +121,13 @@ function render(which='model',history){
  panel=which
  const s=G.state
  rev=s.config.revision
- const body={model:models,skill:skills,mcp:tools,network}[which]
- showBox('智能体设置','<nav class="mxa-tabs" aria-label="设置分类">'+tabs.map(([tab,t])=>btn(t,'agConfig',{tab},tab===which?'soft':'text')
+ const body={general:K.teacherNav.preferences,model:models,voice,skill:skills,mcp:tools,network}[which]
+ showBox('设置','<nav class="mxa-tabs" aria-label="设置分类">'+tabs.map(([tab,t,icon])=>btn(t,'agConfig',{tab},tab===which?'soft':'text',icon)
   .replace('<button ','<button aria-pressed="'+(tab===which)+'" ')).join('')+'</nav>'+
-  '<div class="mxa-prefs">'+body(s,history)+'</div><div role="status" id="mxa-result"></div>','mxa-config')
+  '<div class="mxa-prefs">'+body(s,history)+'<div role="status" id="mxa-result"></div></div>','mxa-config mxa-settings')
+ const details=modal.querySelector('.mxa-advanced')
+ if(details)details.addEventListener('invalid',()=>{details.open=true},true)
+ modal.querySelector('.mxa-tabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function saved(s,message){
  G.apply(s);found=null
@@ -140,7 +166,10 @@ Object.assign(H,{
  async agSet(p,el){
   const {part,token,clear,...data}=p
   const cfg=current(),revision=rev
-  if(part==='model'){for(const key of ['calls','daily','minutes'])data[key]=Number(data[key])}
+  if(part==='model'){
+   for(const key of ['calls','daily','minutes'])data[key]=Number(data[key])
+   if(data.base&&/\/(chat\/completions|responses|audio\/transcriptions)\/?$/i.test(data.base.trim()))return fail('请填写 API 根地址，移除末尾的具体接口路径。')
+  }
   if(part==='skill')data.points=Number(data.points)
   if(clear&&token)return fail('如要更换密钥，取消勾选清除并输入新值。')
   if(part==='mcp'&&data.url===local&&token)return fail('本机示例不使用密钥，请清空输入。')
@@ -187,6 +216,22 @@ Object.assign(H,{
   f.url.value=local;f.enabled.checked=true;f.token.value=''
   if(f.clear)f.clear.checked=true
   f.url.focus()
+ },
+ async agSurveyTest(p,el){
+  const m=current().model,model=modal.querySelector('[name=trialModel]').value
+  const plan={title:'连接测试',intro:'',allowEdit:false,items:[globalThis.MixSurvey.field('short','q1','你常用哪种学习工具？')]}
+  const external=new URL(m.base).hostname!=='127.0.0.1'
+  if(external&&!confirm('将一条虚构示例题发送给 '+model+' 验证修改能力？\n'+m.base+'\n本次请求可能产生费用。'))return
+  await busy(el,'正在测试…',async()=>{
+   const result=await api('survey-edit',{revision:rev,address:m.base,consented:true,approved:external,course:K.view.course,model,
+    plan,focus:'q1',input:'只把第 1 题设为必答，保留其余全部内容。'})
+   if(!el.isConnected||!modal.open)return
+   plan.items[0].required=true
+   G.state.used=result.used
+   const valid=JSON.stringify(result.plan)===JSON.stringify(globalThis.MixSurvey.cleanPlan(plan))
+   $('#mxa-result').innerHTML=tip(model+(valid?' 已将示例题改为必答，问卷修改测试通过。':' 已返回内容，但没有按要求只改必答设置。请核对模型。'))
+   $('#mxa-result').scrollIntoView({block:'nearest'})
+  })
  },
  async agTest(p,el){
   const m=current().model

@@ -5,6 +5,7 @@ const {storage}=require('./store.cjs')
 const {modelClient,mcpClient,normalize,credential,permitsModel}=require('./connect.cjs')
 const {request}=require('./net.cjs')
 const memory=require('./memory.cjs')
+const survey=require('./survey.cjs')
 const {createReaders}=require('./media.cjs')
 const {buildSamples}=require('./samples.cjs')
 const {demoServer}=require('./lab.cjs')
@@ -15,17 +16,18 @@ const M=require('../model.js')
 const {ok,need}=M
 const base='/examples/kickoff/'
 const maxMeta=512*1024
-async function body(req,binary){
- const limit=maxMeta+(binary?maxBytes+4:0),chunks=[]
+const maxVoice=8*1024*1024
+async function body(req,binary,cap=maxBytes){
+ const limit=maxMeta+(binary?cap+4:0),chunks=[]
  ok(req.headers['content-type']?.split(';')[0]===(binary?'application/octet-stream':'application/json'),'请求格式有误。')
- ok(!(Number(req.headers['content-length'])>limit),'文件超过本机 100 MB 限制。')
+ ok(!(Number(req.headers['content-length'])>limit),cap===maxVoice?'录音请控制在 8 MB 以内。':'文件超过本机 100 MB 限制。')
  let total=0
  for await(const buf of req){total+=buf.length;ok(total<=limit,'内容超过本机限制。');chunks.push(buf)}
  const bytes=Buffer.concat(chunks)
  if(!binary)return [JSON.parse(bytes.toString())]
  ok(bytes.length>4,'上传的原件为空。')
  const n=bytes.readUInt32BE()
- ok(n>1&&n<=maxMeta&&n+4<bytes.length&&bytes.length-4-n<=maxBytes,'请检查原件和说明的长度。')
+ ok(n>1&&n<=maxMeta&&n+4<bytes.length&&bytes.length-4-n<=cap,'请检查原件和说明的长度。')
  return [JSON.parse(bytes.subarray(4,n+4).toString()),bytes.subarray(n+4)]
 }
 function localAgent(root,options={}){
@@ -61,12 +63,33 @@ function localAgent(root,options={}){
   discovered=[]
   return ready()
  }
- async function remote(op,p,cfg){
+ async function remote(op,p,cfg,bytes,res){
   const controller=new AbortController(),signal=controller.signal
   controls.add(controller)
+  const cancel=()=>controller.abort()
+  res.once('close',cancel)
+  if(res.destroyed)cancel()
   const opts={guardPort:port,signal,transport:(url,extras)=>transport(url,{...extras,proxyHosts:cfg.proxyHosts})}
   try{
    ok(p.consented===true,'请先核对即将发送的内容。')
+   if(op==='survey-edit'||op==='survey-voice'){
+    const m=cfg.model,voice=op==='survey-voice',native=voice&&(cfg.dictation||'native')==='native'
+    ok(getCourse(p.course),'请先进入课程。')
+    ok(!voice||p.mode===(cfg.dictation||'native'),'语音设置已更改。')
+    if(!native){
+     ok(permitsModel(m)&&p.address===m.base,'请核对 API 地址与调用范围。')
+     if(new URL(m.base).hostname!=='127.0.0.1')ok(p.approved===true,'外部服务需要本次明确授权。')
+    }
+    const client=modelClient(m,secrets.model,{...opts,spend:()=>store.spend(m.daily)})
+    let result
+    if(voice){
+     ok(bytes?.length&&bytes.length<=maxVoice&&readers.dictate,'请使用本机教师端提供短录音。')
+     ok(native||m.asr&&p.model===m.asr,'请核对语音转写模型。')
+     result={text:await readers.dictate(bytes,{lang:m.lang,signal,transcribe:native?undefined:client.transcribe})}
+    }else result=await survey.edit(client,m,p)
+    signal.throwIfAborted()
+    return {...result,used:store.calls()}
+   }
    if(op==='model-test'){
     ok(p.address===cfg.model.base,'模型地址不一致，请刷新。')
     const client=modelClient(cfg.model,secrets.model,{...opts,spend:()=>store.spend(cfg.model.daily)})
@@ -96,7 +119,7 @@ function localAgent(root,options={}){
    const text=await client.call(tool,p.args)
    signal.throwIfAborted()
    return {text}
-  }finally{controls.delete(controller)}
+  }finally{res.off('close',cancel);controls.delete(controller)}
  }
  async function api(op,p,bytes,res){
   if(op==='state')return ready()
@@ -106,7 +129,7 @@ function localAgent(root,options={}){
    return memory.summarize(c)
   }
   if(op==='settings')return settings(p,current(p))
-  if(['model-test','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p))
+  if(['model-test','survey-edit','survey-voice','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p),bytes,res)
   if(op==='mcp-allow'){
    const cfg=current(p)
    ok(cfg.mcp.enabled&&Array.isArray(p.fingerprints)&&p.fingerprints.length<=20,'请选择最多 20 个已检查的工具。')
@@ -164,7 +187,7 @@ function localAgent(root,options={}){
   if(!pathname.startsWith('/agent/'))return false
   if(req.method!=='POST'||!allowed(req)){reply(403,{error:'请从本机教师页进入。'});return true}
   try{
-   const op=pathname.slice(7),[p,b]=await body(req,op==='upload')
+   const op=pathname.slice(7),[p,b]=await body(req,op==='upload'||op==='survey-voice',op==='survey-voice'?maxVoice:maxBytes)
    ok(p?.user==='teacher','请使用本机教师身份。')
    const result=await api(op,p,b,res)
    if(result)reply(200,result)

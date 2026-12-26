@@ -321,6 +321,53 @@ handlers.tnFind=()=>{
   ).join('')+'</div>'+emptySearch+'</div>')
  K.$('.tn-finder input')?.focus()
 }
+Object.assign(paths,{
+ tnGear:'M9 4l.5-2h5l.5 2 2.1 1.2 2.2-.5 2.5 4.2-1.6 1.6v3l1.6 1.6-2.5 4.2-2.2-.5L15 20l-.5 2h-5L9 20l-2.1-1.2-2.2.5-2.5-4.2 1.6-1.6v-3L2.2 8.9l2.5-4.2 2.2.5L9 4zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+ tnSwitch:'M3 8h17l-4-4M21 16H4l4 4'
+})
+function preferences(){
+ const pc=K.desktop.enabled(K.user),blue=K.desktop.appearance()==='蓝白'
+ return '<div class="tn-general"><h3>外观与布局</h3>'+
+  row(pc?'主题配色':'电脑端配色','当前使用'+(blue?'蓝白':'红黑')+'主题',btn('切换为'+(blue?'红黑':'蓝白'),'tnTheme',{},'soft','color'))+
+  (pc?row('工作区布局','左右分隔线可拖动调整，双击恢复默认宽度。',btn('布局与专注','dcLayout',{},'text','panel')):'')+
+  '<h3>账户与帮助</h3>'+row(K.who(K.user),'当前为教师试用身份',btn('切换测试身份','switch',{},'text','tnSwitch'))+
+  row('使用说明','查看教师工作台操作指引。',go('打开说明','guide'))+'</div>'
+}
+handlers.tnTheme=()=>{
+ handlers.dcTheme()
+ const general=K.$('#modal .tn-general')
+ if(general)general.outerHTML=preferences()
+}
+handlers.tnSettings=({tab='general'}={})=>{
+ if(K.agent?.enabled())return handlers.agConfig({tab})
+ show('设置',preferences()+'<h3>大模型 API 与语音输入</h3>'+sub('当前版本仅提供本机模板。请在本机教师服务中配置模型和听写，密钥只保留在该服务的内存中。'))
+}
+let closeAccount
+handlers.tnAccount=(p,el)=>{
+ if(closeAccount){closeAccount();return}
+ const box=document.createElement('div'),ctl=new AbortController()
+ box.className='tn-user-menu';box.setAttribute('role','dialog');box.setAttribute('aria-label','教师账户')
+ box.innerHTML='<div>'+ic('person')+'<strong>'+esc(K.who(K.user))+'</strong><small>教师</small></div>'+
+  btn('设置','tnSettings',{},'text','tnGear')+
+  btn('大模型 API','tnSettings',{tab:'model'},'text','ai')+
+  btn('使用说明','go',{page:'guide'},'text','info')+
+  btn('切换测试身份','switch',{},'text','tnSwitch')
+ document.body.append(box)
+ el.setAttribute('aria-expanded','true')
+ const r=el.getBoundingClientRect()
+ box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,r.left))+'px'
+ box.style.top=Math.max(8,Math.min(innerHeight-box.offsetHeight-8,r.top>innerHeight/2?r.top-box.offsetHeight-6:r.bottom+6))+'px'
+ const listen=(target,event,f)=>target.addEventListener(event,f,{signal:ctl.signal})
+ const close=closeAccount=()=>{
+  ctl.abort();box.remove();el.setAttribute('aria-expanded','false');closeAccount=null
+ }
+ listen(document,'pointerdown',e=>{if(!el.contains(e.target)&&!box.contains(e.target))close()})
+ listen(document,'keydown',e=>{if(e.key==='Escape'){close();el.focus()}})
+ listen(document,'focusin',e=>{if(!box.contains(e.target)&&!el.contains(e.target))close()})
+ listen(box,'click',e=>{if(e.target.closest('button'))close()})
+ listen(window,'resize',close)
+ box.querySelector('button').focus({preventScroll:true})
+}
 function drawer(page){
  return menu(page)+'<div class="tn-drawer-tools">'+btn('查找功能','tnFind',{},'text','magnify')+
   (page==='home'?btn('自定义首页','customHome',{},'text','grid'):'')+
@@ -331,10 +378,10 @@ function phone(page,courses,classes,rooms,content,bottom){
  const history=['live','grade'].includes(page)?rooms:''
  const top='<div class="bar tn-phonebar"><div class="location">'+
   btn('菜单','drawer',{},'drawer square','grid').replace('<button ','<button title="教师导航" aria-label="教师导航" ')+
-  courses+(courseOnly?'':classes)+'</div>'+btn(K.who(K.user),'switch',{},'tn-phone-user','person')+'</div>'
+  courses+(courseOnly?'':classes)+'</div>'+btn(K.who(K.user),K.user==='teacher'?'tnAccount':'switch',{},'tn-phone-user','person')+'</div>'
  return '<div class="workspace">'+top+(history?'<div class="tn-phone-room">'+history+'</div>':'')+
   '<div id="fresh"></div><div id="editAlert"></div><main id="main" tabindex="-1">'+content+'</main></div>'+
   '<nav class="mobile" aria-label="手机快捷入口">'+bottom+'</nav>'
 }
-K.teacherNav={...spec,menu,drawer,phone,home,keepInput}
+K.teacherNav={...spec,menu,drawer,phone,home,keepInput,preferences,closeMenu:()=>closeAccount?.()}
 })(globalThis.Kickoff)

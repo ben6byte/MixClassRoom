@@ -3,7 +3,7 @@ const fs=require('node:fs'),fsp=fs.promises,path=require('node:path'),os=require
 const {execFile}=require('node:child_process')
 const {promisify}=require('node:util')
 const runFile=promisify(execFile)
-const {subtitles,plain,space,hash}=require('./extract.cjs')
+const {subtitles,plain,space,hash,detect}=require('./extract.cjs')
 function phrases(lines,duration){
  const out=[]
  for(const x of lines){
@@ -162,6 +162,42 @@ function createReaders(dir,{native=true}={}){
    return await run(['match',input],signal,20000).catch(()=>[])
   }finally{await fsp.rm(tmp,{recursive:true,force:true})}
  }
- return {capabilities,setup,images,pdf,av,match}
+ // Dictation is ephemeral. Never create a resource, a queue job or an inbox entry.
+ async function dictate(bytes,{signal,lang,transcribe}){
+  if(!capabilities.ffmpeg)throw Error('本机缺少音频转换工具，请先使用文字输入。')
+  const [kind,,type]=detect(bytes,'audio/webm')
+  if(kind!=='audio'&&type!=='mp4')throw Error('请使用 WebM、MP3、M4A、OGG、FLAC 或 WAV 录音。')
+  if(!transcribe){
+   await setup
+   if(!capabilities.languages.some(x=>x.toLowerCase().startsWith(lang.slice(0,2))))throw Error('本机未安装此语言的听写资源，请在语音输入设置中更换。')
+  }
+  signal.throwIfAborted()
+  const tmp=await fsp.mkdtemp(path.join(os.tmpdir(),'mix-dictation-'))
+  try{
+   const source=path.join(tmp,'source'),wav=path.join(tmp,'speech.wav')
+   await fsp.writeFile(source,bytes,{mode:0o600,signal})
+   const convert=async args=>{
+    try{await cmd(tools.ffmpeg,args,signal,20000)}
+    catch{signal.throwIfAborted();throw Error('录音无法解码，请重新录制。')}
+   }
+   await convert([...input(source,type),'-vn','-map','0:a:0','-map_metadata','-1','-ac','1','-ar','16000','-t','92','-c:a','pcm_s16le',wav])
+   const size=(await fsp.stat(wav)).size
+   if(size<6400||size>32000*91+128)throw Error('请提供 1 至 90 秒的清晰语音。')
+   let records
+   if(transcribe){
+    const mp3=path.join(tmp,'speech.mp3')
+    await convert([...input(wav,'wav'),'-map_metadata','-1','-b:a','48k',mp3])
+    records=await transcribe(await fsp.readFile(mp3))
+   }else{
+    try{records=await run(['speech',wav,lang],signal,90000)}
+    catch{signal.throwIfAborted();throw Error('本机听写未完成，请检查语音设置或重试。')}
+   }
+   const value=records.map(r=>space(r.text)).filter(Boolean).join(lang==='zh-CN'?'':' ').trim()
+   if(!value)throw Error('没有听清，请靠近麦克风再试一次。')
+   if(value.length>2400)throw Error('转写超过 2400 字，请分次录入。')
+   return value
+  }finally{await fsp.rm(tmp,{recursive:true,force:true})}
+ }
+ return {capabilities,setup,images,pdf,av,match,dictate}
 }
 module.exports={createReaders,tools,cmd}
