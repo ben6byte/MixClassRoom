@@ -470,5 +470,11 @@ Object.assign(H,{
   return draw({...next,result:'在本课找到 '+n+' 条可引用资料。'+(n?'选择条目后可引用到备课。':'可以缩短关键词或更换格式。')})
  }
 })
-K.kb={route,fields,parse,external}
+K.kb={route,fields,parse,external,async openTab(tab){
+ const teacher=K.teacher()
+ const allowed=teacher?['browse','sites','search','inbox','all']:K.student()?['sites','search']:[]
+ if(!allowed.includes(tab)||(!teacher&&tab==='search'&&!getSites(K.view).length)||!K.discard())return
+ Object.assign(state(K.view),{tab,selected:'',result:'',sendTo:[]})
+ await K.jump(teacher?'knowledge':'webmap',true)
+}}
 })(globalThis.Kickoff,globalThis.CourseAtlas,globalThis.CourseLibrary)

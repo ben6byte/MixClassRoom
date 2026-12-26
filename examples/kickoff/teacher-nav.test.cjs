@@ -39,12 +39,13 @@ test('教师导航 | 七个且仅七个栏目，原有教学工作仍有唯一�
  assert.deepEqual(nav.sections.map(x=>x[1]),sections)
  assert.equal(new Set(nav.routes).size,nav.routes.length)
  for(const p of ['graph','structure','knowledge','inquiry','course','newCourse','classes','design','prep','live','grade','materials','capture','share','profile','guide']){
-  assert.ok(nav.isSection(nav.parent(p)),p)
+  assert.ok(nav.isSection(nav.parent(p))||p==='capture'&&nav.parent(p)==='brain',p)
   assert.ok(nav.label(p))
  }
  for(const [id,title] of nav.sections){
   const {root,k,document}=await open(id)
   assert.equal(k.page,id)
+  assert.ok(root.innerHTML.indexOf('弥帧大脑')>=0&&root.innerHTML.indexOf('弥帧大脑')<root.innerHTML.indexOf('class="tn-menu"'))
   assert.ok(document.title.startsWith(title))
   const items=[...root.innerHTML.matchAll(/<button title="([^"]+)"[^>]+class="tn-nav"[^>]*>/g)]
   assert.deepEqual(items.map(x=>x[1]),sections)
@@ -185,8 +186,46 @@ test('教师导航 | 线上与离线打包同一份脚本和完整主题、手�
  assert.ok(single.includes(css)&&single.includes(app))
  assert.equal(single,source('MixClassRoom.html'))
  const files=await (await import('./members/build.mjs')).files()
- for(const name of ['teacher-nav.js','teacher-nav.css']){
+ for(const name of ['teacher-nav.js','teacher-nav.css','brain.css','brain-store.js','brain.js']){
   assert.equal(files['/examples/kickoff/'+name],source(name))
   assert.ok(source('server.cjs').includes("'"+name+"'"))
+ }
+})
+
+test('弥帧大脑 | 师生共用课程之上的一级入口，录音拍页只作为采集工具',async()=>{
+ for(const user of ['teacher',...M.students]){
+  const {root,modal,k}=await open('brain',{user})
+  assert.equal(k.page,'brain')
+  const html=root.innerHTML
+  assert.match(html,/aria-current="page"[^>]*class="mb-entry active"/)
+  assert.doesNotMatch(html,/暂时无法打开|d="undefined"|data-switch="classId"|data-switch="roomId"/)
+  for(const name of ['随手记','网页链接','拍照存图','导入文件','录音拍页','个人收件箱','资源网站图谱'])assert.ok(html.includes(name),name)
+  if(user==='teacher'){
+   assert.ok(html.indexOf('mb-entry')<html.indexOf('class="tn-menu"'))
+   assert.match(html,/课程收件箱/)
+  }else{
+   assert.ok(html.indexOf('mb-entry')<html.indexOf('>首页<'))
+   assert.doesNotMatch(html,/课程收件箱|关注的来源|资料库|tn-menu/)
+   assert.match(html,/私人笔记/)
+  }
+  k.handlers.quick()
+  assert.equal((modal.innerHTML.match(/class="mb-entry/g)||[]).length,1)
+  const phone=await open('home',{user,width:390})
+  phone.k.handlers.drawer()
+  assert.ok(phone.modal.innerHTML.indexOf('mb-entry')>=0&&phone.modal.innerHTML.indexOf('mb-entry')<phone.modal.innerHTML.indexOf('>首页<'))
+  assert.doesNotMatch(phone.modal.innerHTML,/录音拍页/)
+  const bottom=phone.root.innerHTML.split('<nav class="mobile"').at(-1).split('</nav>')[0]
+  assert.equal((bottom.match(/<button/g)||[]).length,5)
+ }
+ const {root,k,modal}=await open('resource')
+ assert.doesNotMatch(root.innerHTML,/录音拍页/)
+ k.handlers.tnFind()
+ assert.match(modal.innerHTML,/录音拍页 弥帧大脑 录音排页 自动翻页/)
+ assert.equal(nav.parent('capture'),'brain')
+})
+test('弥帧大脑 | 教务、大屏不接受个人收集或录音深链接',async()=>{
+ for(const user of ['admin','screen'])for(const page of ['brain','capture']){
+  const {root}=await open(page,{user})
+  assert.doesNotMatch(root.innerHTML,/mb-entry|弥帧大脑|个人收件箱|开启摄像头|录音拍页|暂时无法打开/)
  }
 })

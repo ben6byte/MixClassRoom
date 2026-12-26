@@ -170,9 +170,10 @@ function rectify(src,quad,w=1280,h=720){
  dest.putImageData(out,0,0);return n
 }
 const toBlob=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('保存页面失败')),'image/jpeg',.94))
-function storeProject(mode,project){
+const recordingDB=()=>MixBrainStore.recordingName(MixBrainStore.scope(K))
+function storeProject(dbName,mode,project){
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open('mix.local.recordings',1)
+  const req=indexedDB.open(dbName,1)
   req.onupgradeneeded=()=>req.result.createObjectStore('projects',{keyPath:'id'})
   req.onerror=()=>reject(req.error)
   req.onsuccess=()=>{
@@ -187,7 +188,10 @@ function storeProject(mode,project){
       error=Error('另一窗口已更新或删除此项目。请先复制修改记录，重新打开再操作。')
       tx.abort();return
      }
-     if(mode==='edit')task=s.put({...project,revision:(project.revision||0)+1})
+     if(mode==='organize'){
+      // Keep original audio, page images, timeline and marks on the project.
+      task=s.put({...previous.result,title:project.title,brain:project.brain,revision:(project.revision||0)+1})
+     }else if(mode==='edit')task=s.put({...project,revision:(project.revision||0)+1})
      else task=s.delete(project.id)
     }
    }
@@ -202,15 +206,36 @@ function storeProject(mode,project){
 const button=(id,title,cls='')=>'<button type="button" data-cap="'+id+'" class="'+cls+'">'+esc(title)+'</button>'
 const emptyQuad=()=>[[.04,.06],[.96,.06],[.96,.94],[.04,.94]]
 const timer=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-pages.capture=()=>h('录音拍页','只采集 PPT 页面图片，不做文字提取。录音与图片均留在这台设备。')+
+let requested
+K.localRecordings={
+ async list(){
+  const items=await storeProject(recordingDB(),'list')
+  return items.map(p=>({key:p.id,title:p.title||'录音 · '+day(p.at),at:p.at,rev:p.revision||0,brain:p.brain,
+   duration:timer(p.duration),pages:trackOf(p).length,marks:(p.marks||[]).map(m=>stamp(m.time)+' '+m.label)}))
+ },
+ async organize(item,owner){
+  if(MixBrainStore.scope(K)!==owner)throw Error('请重新核对当前身份。')
+  return storeProject(recordingDB(),'organize',{id:item.recordId,revision:item.rev-1,title:item.title,
+   brain:{tags:item.tags,text:item.text,updated:item.updated}})
+ },
+ async open(id){
+  const db=recordingDB()
+  requested={db,id}
+  try{await jump('capture')}finally{requested=null}
+ }
+}
+pages.capture=()=>h('录音拍页','按时间配对录音与 PPT 原页图片。开始前请取得录音和拍摄许可。',go('返回弥帧大脑','brain','soft','mbBrain'))+
  duo(card('取景与校正','<video id="camera" muted playsinline hidden></video><canvas id="framing" width="800" height="450"></canvas><div class="cameraSettings"><div class="actions">'+button('open','开启摄像头')+button('detect','自动找四角','soft')+button('reset','重置四角')+'</div>'+
  sub('让四边完整入镜，再点「自动找四角」。请核对绿色边框，也可以拖动圆点微调。框外的环境会被裁掉。')+
  select('aspect','页面比例',[['wide','宽屏 16∶9'],['normal','标准 4∶3']])+check('auto','检测到稳定新页面时自动拍摄')+sub('切换后请停留约两秒。只改一个字或有动画时，可用「拍一页」补拍。')+
  '</div><div class="actions recordKeys">'+button('record','开始录音','primary')+button('snap','拍一页','soft')+button('pause','暂停录音')+button('stop','结束并保存')+'</div>'+
  '<div hidden id="markBox"><label>录音重点<input id="captureNote" maxlength="80" placeholder="可选，填写提示词"></label>'+button('mark','标记重点','soft')+'</div><p id="capStatus" role="status">等待开始</p><div id="thumbs" class="shots"></div>'),
  card('生成视频',sub('录音结束后可导出配套视频，也可分别下载音频和原页面图片。合成按原时长播放，请保持窗口在前台。')+
- '<input hidden type="file" accept="audio/*" id="importSound">'+button('import','导入已有录音')+'<div id="outputs"></div>')+card('本机项目','<div id="projects">正在读取…</div>'+sub('仅用于已获许可的示例资料。其他能访问此浏览器的人也能打开这些项目。')))
+ '<input hidden type="file" accept="audio/*" id="importSound">'+button('import','导入已有录音')+'<div id="outputs"></div>')+card('本机项目','<div id="projects">正在读取…</div>'+sub('按当前试用身份保存在本机，不会自动上传。共用设备请勿存放敏感资料。')))
 enhance.capture=()=>{
+ const db=recordingDB(),initialId=requested?.db===db?requested.id:undefined
+ // Keep asynchronous recorder callbacks bound to the identity at mount.
+ const projectsDB=(mode,item)=>storeProject(db,mode,item)
  const host=$('main'),camera=$('#camera'),preview=$('#framing'),surface=preview.getContext('2d')
  const mark=$('#capStatus'),projects=$('#projects'),thumbs=$('#thumbs'),outputs=$('#outputs'),urls=[]
  let quad=emptyQuad(),drag=-1,cameraStream,recorder,mic,started=0,pausedAt=0,finishing=false,project,active=true,detector=pageDetector(),pending=[]
@@ -279,7 +304,7 @@ enhance.capture=()=>{
    context=new AudioContext()
    const decoded=await context.decodeAudioData(await file.arrayBuffer())
    const fresh={...newProject(),duration:decoded.duration,audio:file,title:file.name.replace(/\.[^.]*$/,'').slice(0,70)||'导入录音'}
-   await storeProject('put',fresh)
+   await projectsDB('put',fresh)
    project=fresh;summary();await listing()
    mark.textContent='已导入录音 '+timer(fresh.duration)+' · 请在校准换页中补入图片。'
    outputs.scrollIntoView({block:'center'})
@@ -387,7 +412,7 @@ enhance.capture=()=>{
      const next={...project,id,timeline:track,title:dialog.querySelector('[name=projectName]').value.trim()||'课堂讲解'}
      processing=true;K.busy=true
      try{
-      await storeProject('edit',next)
+      await projectsDB('edit',next)
       project=next;dialog.close();summary();await listing();note('已保存，下一次合成将采用当前顺序。')
      }finally{processing=false;K.busy=false}
      return
@@ -417,7 +442,7 @@ enhance.capture=()=>{
  }
  let saved=[]
  async function listing(){
-  saved=(await storeProject('list')).reverse()
+  saved=(await projectsDB('list')).reverse()
   projects.innerHTML=saved.map((p,i)=>row(p.title||day(p.at),(p.title?day(p.at)+' · ':'')+timer(p.duration)+' · '+trackOf(p).length+' 页',button('load-'+i,'打开')+button('delete-'+i,'删除','danger'))).join('')||sub('还没有采集记录。')
  }
  function paint(){
@@ -480,7 +505,7 @@ enhance.capture=()=>{
    project.audio=new Blob(parts,{type:recorder.mimeType});project.duration=duration
    try{
     if(active)summary()
-    await storeProject('put',project)
+    await projectsDB('put',project)
     if(active)await listing()
    }catch{if(active)warn(Error('本机保存失败，请立即下载本次成果。'))}
    finally{finishing=false;K.busy=false;controls()}
@@ -602,14 +627,19 @@ enhance.capture=()=>{
    if(op==='video')await movie()
    if(op==='load'){project=saved[index];summary()}
    if(op==='delete'&&confirm('删除此设备上的这一份采集记录？')){
-    await storeProject('delete',saved[index])
+    await projectsDB('delete',saved[index])
     if(project?.id===saved[index].id){revokeMedia();project=null;outputs.replaceChildren();thumbs.replaceChildren();mark.textContent='已删除本机记录'}
     await listing()
    }
   }catch(e){if(!recording()){stop(mic);stop(cameraStream);cameraStream=null}warn(e)}
   finally{if(!recording()&&!finishing)K.busy=false}
  }
- controls();listing().catch(warn)
+ controls();listing().then(()=>{
+  if(!active||initialId===undefined)return
+  project=saved.find(q=>q.id===initialId)
+  if(!project)return warn(Error('本机没有找到这份录音。'))
+  summary();outputs.scrollIntoView({block:'nearest'})
+ }).catch(e=>{if(active){projects.textContent='无法读取本机项目，请检查浏览器存储权限。';warn(e)}})
  K.dispose=()=>{active=false;stop(cameraStream);stop(mic);clearInterval(monitor);clearInterval(draw);revokeMedia()}
 }
 })(globalThis.Kickoff)

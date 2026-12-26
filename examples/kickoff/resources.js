@@ -43,10 +43,9 @@ handlers.findResources=(p)=>{
 }
 pages.materials=v=>{
  const inbox=v.resources.filter(q=>q.status==='inbox')
- return h('资料库','先收集，再整理和确认。授权撤回后停止学生访问。',go('资源中心','resource','text','box')+go('课程知识库','knowledge','soft','library')+btn('收集资源','collect',{},'primary','plus'))+
- duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',btn('收集资料','collect')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
- card('来源关注',v.sources.map(s=>row(s.name,s.address,btn(s.tracking?'暂停关注':'恢复关注','toggleSource',{id:s.id},'text')+(s.tracking?btn('收集','collect',{source:s.address},'soft'):''))).join('')||sub('手动维护关注的来源。'),btn('添加来源','sourceDialog',{},'soft','plus'))+
- card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),
+ return h('资料库','先收集，再整理和确认。授权撤回后停止学生访问。',go('资源中心','resource','text','box')+go('课程知识库','knowledge','soft','library')+go('去收集','brain','primary','mbBrain'))+
+ duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',go('去弥帧大脑','brain')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
+ card('个人收集',sub('在弥帧大脑里记录灵感、关注来源、保存文件或录音拍页。'),go('弥帧大脑','brain','soft','mbBrain')),
  card('我的知识库',btn('新增知识库','newShelfDialog',{},'soft','plus')+form('findResources',select('shelf','知识库',[['','全部知识库'],...v.shelves])+input('term','查找标题、正文、来源和标签','','text',180,false),'筛选')+v.resources.filter(a=>a.status==='ready').map(a=>{
   const valid=M.active(a,now()),linked=v.draft.resourceIds.includes(a.id)
   return '<article class="libFile" data-shelf="'+esc(a.shelf||'个人知识库')+'"><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':(a.classId?((v.classes.find(k=>k.id===a.classId)?.name||'')+' · '+(a.scope==='people'?'指定学生':'全班')):scopes[a.scope]||(a.study?'可供学生自学':'仅供教师')),valid?'green':'amber')+'</header>'+sub((a.shelf||'个人知识库')+' · '+(a.tags||[]).join('、'))+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub('在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)||r.body.clips?.some(q=>q.sourceId===a.id)).length+' 个课次版本引用')+
@@ -71,7 +70,7 @@ handlers.reviewPreview=p=>{
  card('学生可能看到的内容',p.study||p.display?text+sub('当前不可见。审核入库后需由教师另行展示或开放。'):sub('仅限教师备课，其他学生看不到。'))+
  form('contribute',check('accept','我有权分享所选内容，同意以上用途和有效期。'),'确认送审',p)+btn('返回重选','choosePost',{id:p.id},'text'))
 }
-pages.library=v=>h('个人知识库','原始笔记默认私有。投稿只发送已确认的版本。',btn('新建笔记','writeNote',{},'primary','plus'))+
+pages.library=v=>h('个人知识库','原始笔记默认私有。投稿只发送已确认的版本。',go('弥帧大脑','brain','soft','mbBrain')+btn('新建笔记','writeNote',{},'primary','plus'))+
  duo(card('私人笔记',v.personal.notes.map(n=>'<article><header><h3>'+esc(n.title)+'</h3>'+tag('V'+n.version)+'</header>'+para(n.text)+btn('编辑','writeNote',{id:n.id})+(v.member?btn('选择投稿','choosePost',{id:n.id},'soft'):'')+'</article>').join('')||sub('还没有私人笔记。'))+
  card('贡献记录',v.personal.badges.map(b=>row(b.title,day(b.at),tag(b.kind,'green'))).join('')||sub('正式入库后记录贡献。')),
  card('本课投稿',v.myPosts.map(q=>'<article><header><h3>'+esc(q.title)+' · V'+q.version+'</h3>'+tag(state(q))+'</header>'+sub(scope(q))+para(q.note)+q.history.map(e=>row(uses[e.use],day(e.at)+' · '+e.lesson)).join('')+

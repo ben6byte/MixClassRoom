@@ -11,6 +11,7 @@ function bundle(){
   .replace('<link rel="stylesheet" href="./forms.css">',()=>'<style>\n'+read('forms.css')+'\n</style>')
   .replace('<link rel="stylesheet" href="./design.css">',()=>'<style>\n'+read('design.css')+'\n</style>')
   .replace('<link rel="stylesheet" href="./teacher-nav.css">',()=>'<style>\n'+read('teacher-nav.css')+'\n</style>')
+  .replace('<link rel="stylesheet" href="./brain.css">',()=>'<style>\n'+read('brain.css')+'\n</style>')
   .replace(/<script src="([^"]+)"><\/script>/g,(_,src)=>{
    if(!/^\.\/[a-z-]+\.js$/.test(src)&&src!=='../../docs/ui/lesson-043/src/art.js')throw Error('无法嵌入 '+src)
    return '<script>\n'+read(src).replace(/<\/script/gi,'<\\/script')+'\n</script>'

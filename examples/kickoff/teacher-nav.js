@@ -6,18 +6,19 @@ const sections=[
  ['home','首页','tHome',['profile','guide']],
  ['tasks','教学任务','tTask',['design','prep']],
  ['activities','教学活动','tActivity',['live']],
- ['resource','资源中心','tStore',['knowledge','materials','capture','share']],
+ ['resource','资源中心','tStore',['knowledge','materials','share']],
  ['assistant','AI助教','tAI',[]],
  ['insights','学情统计','tStats',['inquiry','grade']],
  ['manage','课程管理','tCourse',['course','classes','structure','graph','newCourse']]
 ]
 const icons=Object.fromEntries(sections.map(([id,text,symbol])=>[id,[text,symbol]]))
+icons.brain=['弥帧大脑','mbBrain']
 icons.materials=['资料库','box']
 const names={course:'课程基本信息',newCourse:'新建课程',structure:'课程标准',graph:'课程图谱',knowledge:'课程知识库',classes:'教学班',
  design:'课程设计',prep:'备课工作台',live:'课堂控制',inquiry:'学情调研',grade:'评价与复盘',capture:'录音拍页',share:'共建审核',profile:'我的',guide:'使用说明'}
 const isSection=page=>sections.some(([id])=>id===page)
-const routes=sections.flatMap(([id,,,children])=>[id,...children])
-const parent=page=>sections.find(([id,,,children])=>page===id||children.includes(page))?.[0]
+const routes=['brain','capture',...sections.flatMap(([id,,,children])=>[id,...children])]
+const parent=page=>page==='brain'||page==='capture'?'brain':sections.find(([id,,,children])=>page===id||children.includes(page))?.[0]
 const label=page=>Object.hasOwn(icons,page)?icons[page][0]:(Object.hasOwn(names,page)?names[page]:'')
 const libraries=[
  {id:'chapters',name:'课程章节',symbol:'book',tone:'blue',group:0},
@@ -59,7 +60,7 @@ Object.assign(paths,{
  tSlide:'M3 4h18v13H3zM8 21l4-4 4 4M7 13v-2m5 2V8m5 5v-3',
  tQuiz:'M3 4h18v14h-9l-5 3v-3H3zM9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.7.3-.9.6-.9 1.2M12 15h.1'
 })
-const menu=page=>'<nav class="tn-menu" aria-label="教师主导航">'+sections.map(([id,title,symbol])=>
+const menu=page=>K.brain.entry(page)+'<nav class="tn-menu" aria-label="教师主导航">'+sections.map(([id,title,symbol])=>
  go(title,id,'tn-nav',symbol).replace('<button ','<button title="'+title+'" aria-label="'+title+'" '+(id===parent(page)?'aria-current="page" ':''))
 ).join('')+'</nav>'
 // A redraw may follow a student submission. Preserve unsent text only in the
@@ -127,7 +128,7 @@ function home(v){
   (live?link('打开大屏',routeURL('screen','screen',true),'screen'):btn('预览发布','preview',{},'','send'))+'</div></div></section>'
  const tools=card('常用功能','<div class="tn-shortcuts">'+[
   ['课程图谱','atlasNet','purple','graph'],['课程标准','book','blue','structure'],['学情调研','kbSurvey','teal','inquiry'],['课程设计','layers','amber','design'],
-  ['课堂控制','tActivity','blue','live'],['评价与复盘','tTask','coral','grade'],['录音拍页','camera','purple','capture'],['多端演练','screen','teal','','switch']
+  ['课堂控制','tActivity','blue','live'],['评价与复盘','tTask','coral','grade'],['课程知识库','library','purple','knowledge'],['多端演练','screen','teal','','switch']
  ].map(args=>shortcut(...args)).join('')+'</div>',btn('自定义','customHome',{},'text','grid'))
  const metrics=measures([['本班学生',s.students,'classes','group'],['待批作品',s.submissions-s.marked,'grade','tTask'],['课堂求助',s.questions,'live','chat'],['待审投稿',s.posts,'share','tFolder']])
  const steps=card('本次教学',row('课次草稿',d.lesson,go('备课','prep','text','next'))+
@@ -143,7 +144,9 @@ const emptySearch='<p class="tn-none" role="status" data-tn-empty hidden>没有�
 function applyFilter(field){
  const box=field.closest('[data-tn-scope]')
  if(!box)return
- const q=searchKey(field.value)
+ const term=searchKey(field.value)
+ // A bare PPT query still leads to the slide library. Capturing a slide is a different action.
+ const q=box.classList.contains('tn-finder')&&/^拍(摄)?ppt$/.test(term)?'录音拍页':term
  const state=box.querySelector('[data-tn-status][aria-pressed=true]')?.dataset.tnStatus
  let count=0
  for(const entry of box.querySelectorAll('[data-tn-match]')){
@@ -198,7 +201,7 @@ pages.activities=v=>{
    ['live','小组协作','进入课堂分组与指导','group','purple'],
    ['grade','作品讲评','批注、反馈与返修','edit','amber'],
    ['share','师生共建','审核学生的课堂投稿','shield','teal'],
-   ['capture','录音拍页','留存讲授与课件画面','camera','coral']
+   ['classes','教学班','管理学生名单与入班申请','tCourse','coral']
   ]))+panel('本班活动记录',s.surveys.map(c=>row(c.title||'学情问卷','问卷调研',go('查看调研','inquiry','text'))).join('')+
    (v.history||[]).slice().reverse().map(r=>row('课堂 · '+day(r.started),r.active?'进行中':'已结束',btn('课堂记录','tnRoom',{id:r.id},'text'))).join('')||
    sub('发布问卷或开始授课后，这里显示本班的活动记录。')))
@@ -220,10 +223,10 @@ pages.resource=v=>{
  }
  const blocks=['课程与内容','练习与考核','互动与实践'].map((name,i)=>'<section class="tn-library-group" data-tn-group><h3>'+name+'</h3>'+
   '<div class="tn-library">'+libraries.filter(item=>item.group===i).map(tileFor).join('')+'</div></section>').join('')
- return section('资源中心',go('资料管理','materials','','tFolder')+btn('收集资源','collect',{},'primary','plus'),
+ return section('资源中心',go('资料管理','materials','','tFolder')+go('去收集','brain','primary','mbBrain'),
   '<div class="tn-surface tn-catalog" data-tn-scope><div class="tn-subtitle"><h2>教学资源全景库</h2>'+filterBox('查找资源入口','library')+'</div>'+blocks+emptySearch+'</div>'+
-  '<div class="tn-strip">'+go('统一收件箱 · '+s.inbox,'materials','text','box')+
-  (s.inbox?btn('批量整理','batchDialog',{},'text','layers'):'')+go('录音拍页','capture','text','camera')+
+  '<div class="tn-strip">'+go('课程收件箱 · '+s.inbox,'materials','text','box')+
+  (s.inbox?btn('批量整理','batchDialog',{},'text','layers'):'')+
   go('共建审核 · '+s.posts,'share','text','shield')+'</div>')
 }
 handlers.tnLibrary=({id})=>{
@@ -326,11 +329,11 @@ handlers.tnFind=()=>{
  const result=(title,group,action,p,aliases='')=>btn(title,action,p,'tn-result')
   .replace('<button ','<button data-tn-match="'+esc([title,group,aliases].join(' '))+'" ')
   .replace('</button>','<small>'+esc(group)+'</small></button>')
- const extra={tasks:'课次 发布',materials:'收件箱 资料管理 素材',grade:'评分 批改 成绩',inquiry:'问卷',live:'上课 授课',classes:'班级'}
+ const extra={brain:'随手记 网页 资料收集 拍照 图片 文件 音频 来源 个人空间 第二大脑',capture:'录音排页 自动翻页 拍幻灯片',tasks:'课次 发布',materials:'收件箱 资料管理 素材',grade:'评分 批改 成绩',inquiry:'问卷',live:'上课 授课',classes:'班级'}
  const list=routes.filter(p=>p!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(K.page))
  show('查找功能','<div class="tn-finder" data-tn-scope>'+filterBox('输入功能名，如备课、图谱','page')+
   '<div class="tn-results">'+list.map(p=>{
-   const title=label(p),group=isSection(p)?'':label(parent(p))
+   const title=label(p),group=isSection(p)||p==='brain'?'':label(parent(p))
    return result(title,group,p==='newCourse'?'newCourse':'go',p==='newCourse'?{}:{page:p},extra[p])
   }).join('')+libraries.filter(q=>q.name!==label(q.page)).map(q=>
    result(q.name,q.pending?'待接入':'资源中心',q.page?'go':'tnLibrary',q.page?{page:q.page}:{id:q.id},q.id==='slides'?'PPT':'')
@@ -343,7 +346,7 @@ function drawer(page){
   '<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],K.ctx.device)+'</select></div>'
 }
 function phone(page,courses,classes,rooms,content,bottom){
- const courseOnly=['newCourse','course','structure','prep','graph'].includes(page)
+ const courseOnly=['brain','capture','newCourse','course','structure','prep','graph'].includes(page)
  const history=['live','grade'].includes(page)?rooms:''
  const top='<div class="bar tn-phonebar"><div class="location">'+
   btn('菜单','drawer',{},'drawer square','grid').replace('<button ','<button title="教师导航" aria-label="教师导航" ')+

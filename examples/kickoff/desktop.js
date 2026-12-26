@@ -90,11 +90,11 @@ function rail(page){
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
- const prep=page==='prep',hub=K.teacherNav.isSection(page)
+ const prep=page==='prep',personal=['brain','capture'].includes(page),hub=K.teacherNav.isSection(page)||personal
  const course=['newCourse','course','classes','structure','prep','graph'].includes(page)
  const called=K.teacherNav.label(page)||icons[page][0]
  const parent=K.teacherNav.parent(page)
- const context=page==='newCourse'?'<b>新建课程</b>':courses+(hub?classes:
+ const context=page==='newCourse'?'<b>新建课程</b>':courses+(hub?(personal?'':classes):
   (parent?go(K.teacherNav.label(parent),parent,'tn-up'):'')+'<b>'+esc(called)+'</b>')
  const actions=content.tools??(prep?
   named('保存草稿','dcSave',{},'dc-save','save2')+named('发布课次','preview',{},'primary','send'):

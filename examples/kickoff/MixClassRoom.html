@@ -2144,6 +2144,182 @@ body.teacher-view.studio #root{display:flex;flex-direction:column;min-width:0}
  .teacher-view .tn-hero .tn-lesson span{font-size:12px}
 }
 
+</style><style>
+/* Personal collection is outside the course menu in each shell. */
+body{
+ --mb-accent:var(--signal,var(--accent));--mb-line:var(--tn-line,var(--line));
+ --mb-soft:var(--on,var(--tint));--mb-ink:var(--sec,#465572);
+ --mb-hero:linear-gradient(110deg,#edf4ff 0%,#e5eeff 45%,#e8e6ff 78%,#dadeff);
+ --mb-pen:#645bd2;--mb-art:#7872df;--mb-raise:0 4px 18px #3454aa0b
+}
+body.teacher-view[data-skin=red]{
+ --mb-hero:linear-gradient(112deg,#311f28,#3a202b 46%,#432029 78%,#351a25);
+ --mb-pen:#ef8995;--mb-art:#ff7c91;--mb-raise:0 4px 18px #0001
+}
+.tn-rail button.mb-entry,aside nav button.mb-entry,#modal button.mb-entry{
+ position:relative;width:100%;gap:12px;flex:none;margin:0 0 12px;border:none;min-height:46px;
+ background:transparent;color:var(--mb-ink);font-weight:650
+}
+:is(.tn-rail,aside nav,#modal) button.mb-entry .ic{width:23px;height:23px;color:var(--mb-pen);stroke-width:1.7}
+.tn-rail button.mb-entry{flex-direction:column;gap:5px;border-radius:13px;min-height:66px;padding:8px 0;font-size:13px;white-space:nowrap}
+.tn-rail button.mb-entry:after,aside nav button.mb-entry:after{
+ content:"";position:absolute;bottom:-7px;left:12%;height:1px;width:76%;background:color-mix(in srgb,var(--mb-ink) 15%,transparent)
+}
+.tn-wide .tn-rail button.mb-entry{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:10px 14px;font-size:15px}
+.dc-fold .tn-rail button.mb-entry{min-height:46px}
+.dc-fold .tn-rail button.mb-entry span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#modal button.mb-entry{grid-column:1/-1;justify-content:flex-start;padding:10px 14px;background:var(--mb-hero)}
+:is(.tn-rail,aside nav,#modal) button.mb-entry:is(:hover,.active){
+ background:var(--tn-selected,var(--mb-soft));color:var(--mb-pen);box-shadow:var(--mb-raise)
+}
+@media(max-height:820px){
+ .tn-rail button.mb-entry{min-height:54px;padding:5px 0}
+ .tn-rail .tn-tail{gap:6px;padding-top:8px}
+}
+@media(max-height:730px){
+ .tn-rail .tn-brand{min-height:64px;gap:2px}
+ .tn-rail .tn-menu{gap:3px}
+ .tn-rail .tn-brand svg{width:27px;height:25px}
+}
+.mb-page{width:100%;max-width:1310px;min-width:0;margin:auto;container:brain/inline-size}
+.mb-page [hidden]{display:none!important}
+.mb-page :is(button,select,label,input,textarea){margin:0}
+.mb-page button,.mb-page select{white-space:nowrap}
+.mb-hero{position:relative;isolation:isolate;overflow:hidden;background:var(--mb-hero);border-radius:20px;padding:26px 30px 28px}
+.mb-hero .mb-drawing{position:absolute;right:3%;top:-6px;width:265px;height:auto;color:var(--mb-art);opacity:.8;pointer-events:none;z-index:-1}
+.mb-heading,.mb-heading>span,.mb-tools,.mb-picks,#mb-file-line,#mb-link-line,.mb-title,.mb-filters,.mb-filters>div,.mb-search,.mb-item,.mb-local{
+ display:flex;align-items:center;gap:12px;min-width:0
+}
+.mb-hero .mb-heading h1{font-size:28px;font-weight:700;letter-spacing:.6px}
+.mb-heading>span{background:color-mix(in srgb,var(--paper) 72%,transparent);color:var(--mb-pen);border-radius:20px;gap:5px;padding:4px 11px;line-height:1.45;font-weight:550;font-size:12px}
+.mb-heading>span .ic{width:14px;height:14px}
+.mb-hero>p{font-size:14px;color:var(--mb-ink);margin:4px 0 19px}
+.mb-compose{background:var(--paper);border:1px solid transparent;box-shadow:0 6px 24px #365bb510;border-radius:15px;padding:16px 19px 13px}
+.mb-compose:focus-within,.mb-compose.mb-drag{border-color:color-mix(in srgb,var(--mb-accent) 45%,transparent)}
+#mb-note{display:block;min-height:65px;height:72px;width:100%;resize:vertical;border:none;outline:0;padding:0 3px 10px;background:transparent;font:inherit;line-height:1.7;color:var(--ink)}
+#mb-note::placeholder,.mb-page input::placeholder{color:var(--muted);opacity:.95}
+#mb-link-line,#mb-file-line{padding:5px 10px 5px 12px;background:var(--mb-soft);border-radius:10px;margin-bottom:10px;color:var(--mb-accent);font-size:14px}
+#mb-link{background:transparent;flex:1;color:var(--ink);border:none;padding:7px 4px}
+#mb-file-line span{flex:1;min-width:0}
+#mb-file-line button,#mb-link-line button{flex-shrink:0;font-size:13px}
+.mb-tools,.mb-title,.mb-filters{justify-content:space-between}
+.mb-tools{padding-top:11px;border-top:1px solid var(--mb-line)}
+.mb-picks{gap:5px}
+.mb-page .mb-picks button,.mb-page button.mb-tool,.mb-page .mb-filters button{
+ background:transparent;border:0;color:var(--mb-ink);font-weight:500;margin:0;border-radius:9px;min-height:38px
+}
+.mb-page .mb-picks button{padding:6px 12px;gap:8px}
+.mb-page .mb-picks .ic,.mb-page button.mb-tool .ic:first-child{color:var(--mb-accent);width:19px;height:19px}
+.mb-page .mb-picks button:nth-child(2) .ic{color:var(--tn-sea,#138579)}
+.mb-page .mb-picks button:nth-child(3) .ic{color:var(--tn-gold,#a36009)}
+.mb-page .mb-picks button:nth-child(4) .ic{color:var(--tn-violet,#7453d4)}
+.mb-page .mb-picks button:hover,.mb-page button.mb-tool:hover,.mb-page .mb-filters button:is(:hover,[aria-pressed=true]){background:var(--mb-soft);color:var(--mb-accent)}
+.mb-page .mb-tools .primary{min-height:42px;border-radius:10px;padding:8px 20px;font-weight:600;flex-shrink:0}
+.mb-columns{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(265px,1fr);gap:21px;margin-top:21px;align-items:start}
+.mb-panel{min-width:0;background:var(--paper);border:1px solid var(--mb-line);border-radius:17px;box-shadow:var(--mb-raise);padding:23px 25px}
+.mb-panel h2{font-size:18px;font-weight:650;line-height:1.45}
+#mb-count{font-size:14px;color:var(--muted);margin-left:3px;font-weight:500}
+.mb-title label.mb-search{margin:0;flex-direction:row;gap:7px;background:var(--tn-bg,var(--bg));padding:0 11px;border-radius:9px;color:var(--muted);width:min(45%,270px)}
+.mb-search:focus-within{outline:2px solid var(--accent)}
+.mb-search .ic{width:16px;height:16px}
+#mb-search{width:100%;min-height:37px;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink);margin:0;background:transparent;border:0;outline:0;padding:5px 0}
+.mb-filters{gap:6px;margin:20px 0 6px;padding-bottom:14px;border-bottom:1px solid var(--mb-line)}
+.mb-filters>div{gap:5px}
+.mb-page .mb-filters button,#mb-type{padding:6px 13px;min-height:34px;font-size:13px}
+.mb-page .mb-filters button[aria-pressed=true]{font-weight:650}
+#mb-type{width:auto;max-width:140px;color:var(--mb-ink);border:1px solid var(--mb-line);border-radius:9px}
+.mb-item{padding:14px 0;gap:14px}
+.mb-item+.mb-item{border-top:1px solid var(--mb-line)}
+.mb-type{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:12px;color:var(--mb-accent);background:color-mix(in srgb,currentColor 11%,transparent)}
+.mb-type .ic,.studio .mb-type .ic{width:22px;height:22px}
+.mb-type.mb-image{color:var(--tn-sea,#0c8270)}
+.mb-type.mb-file{color:var(--tn-gold,#a36009)}
+.mb-type.mb-link{color:var(--tn-blue,#2365e4)}
+.mb-type.mb-recording{color:var(--tn-violet,#7844c6)}
+.mb-options{display:flex;align-items:center;gap:6px}
+.mb-summary{flex:1;min-width:0}
+.mb-page .mb-summary button,.mb-summary p,.mb-summary small{display:block;max-width:100%;width:max-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.mb-page .mb-summary button{
+ border:0;min-height:24px;padding:0;background:none;font-size:15px;line-height:1.5;font-weight:600;color:var(--ink);border-radius:2px
+}
+.mb-page .mb-summary button:hover{color:var(--mb-accent);text-decoration:underline}
+.mb-summary p{margin:2px 0;color:var(--mb-ink);font-size:13px}
+.mb-summary small{margin-top:3px;font-size:12px}
+.mb-page .mb-options .soft{flex-shrink:0;min-height:34px;padding:6px 14px;border-radius:9px;font-size:13px}
+.mb-empty{display:grid;place-items:center;padding:62px 8px 74px;text-align:center}
+.mb-empty>.ic,.studio .mb-empty>.ic{color:var(--mb-pen);background:var(--mb-soft);width:60px;height:60px;border-radius:18px;padding:14px;stroke-width:1.45}
+.mb-empty h3{font-size:16px;margin:16px 0 3px}
+#mb-status:not(:empty){margin:10px 0;color:var(--tn-orange,#ab432d);font-size:14px}
+.mb-side{display:grid;gap:16px;min-width:0}
+.mb-side .mb-panel{padding:20px 21px 15px}
+.mb-side h2{font-size:16px;margin-bottom:11px}
+.mb-caption{color:var(--muted);font-size:13px;margin:-5px 0 8px}
+.mb-page button.mb-tool{width:100%;font-size:14px;min-height:43px;padding:8px 4px;gap:11px;justify-content:flex-start}
+.mb-page button.mb-tool .ic:last-child{width:15px;height:15px;margin-left:auto;color:var(--muted)}
+.mb-local{gap:8px;color:var(--muted);align-items:flex-start;font-size:12px;line-height:1.7;padding:0 6px}
+.mb-local .ic{width:15px;height:15px;margin-top:2px}
+.mb-detail{margin-bottom:16px;display:grid;gap:11px;min-width:0}
+.mb-detail>*{min-width:0;margin:0}
+.mb-body{padding:12px;background:var(--tn-bg,var(--bg));border-radius:10px;white-space:pre-wrap}
+.mb-detail a{color:var(--mb-accent);display:inline-flex;gap:6px;align-items:center}
+#mb-preview img{display:block;max-height:250px;max-width:100%;margin-bottom:12px;border-radius:8px}
+@container brain (max-width:965px){
+ .mb-columns{grid-template-columns:minmax(0,1fr) 242px;gap:14px;margin-top:14px}
+ .mb-hero,.mb-panel,.mb-side .mb-panel{padding:19px}
+ .mb-hero .mb-drawing{width:224px}
+ .mb-compose{padding:12px}
+ .mb-page .mb-picks button{padding-inline:8px}
+ .mb-page .mb-tools .primary{padding-inline:14px}
+}
+@container brain (max-width:790px){
+ .mb-columns{grid-template-columns:minmax(0,1fr)}
+ .mb-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .mb-local{grid-column:1/-1}
+ .mb-tools{flex-wrap:wrap}
+ .mb-picks{flex:auto;justify-content:space-between;gap:3px}
+ .mb-page .mb-picks button{padding-inline:4px}
+ .mb-tools .primary{margin-left:auto}
+}
+@container brain (max-width:660px){
+ .mb-tools{gap:10px}
+ .mb-picks{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mb-page .mb-picks button{flex-direction:column;font-size:12px;min-height:50px;gap:6px}
+ .mb-tools .primary{width:100%}
+ .mb-title{align-items:stretch;flex-direction:column}
+ .mb-title label.mb-search{width:100%}
+ .mb-hero .mb-drawing{width:165px;right:1%;top:2px}
+ .mb-hero .mb-heading h1{font-size:22px}
+ .mb-hero>p{font-size:13px;margin-bottom:14px}
+ .mb-hero,.mb-panel,.mb-side .mb-panel{padding:16px;border-radius:14px}
+ .mb-heading{gap:7px}
+ .mb-heading>span{padding:3px 7px}
+ .mb-options{flex-direction:column-reverse;gap:2px}
+ .mb-item{padding:14px 0;gap:10px}
+ .mb-type{width:35px;height:35px;border-radius:10px}
+ .mb-type .ic,.studio .mb-type .ic{width:19px;height:19px}
+ .mb-page .mb-options .soft{padding:5px 9px}
+ .mb-filters{margin-top:12px;padding-bottom:11px}
+ .mb-page .mb-filters button,#mb-type{font-size:12px;min-height:35px;padding-inline:9px}
+ #mb-note{font-size:15px}
+ .mb-empty{padding:35px 0}
+}
+@container brain (max-width:470px){
+ .mb-side{grid-template-columns:minmax(0,1fr)}
+ .mb-hero{padding:16px 11px 11px}
+ .mb-heading,.mb-hero>p{margin-left:4px}
+ .mb-hero .mb-drawing{width:128px;top:6px;right:0}
+ .mb-panel{padding:14px}
+}
+@container brain (max-width:355px){
+ .mb-hero .mb-drawing{width:95px;top:13px;opacity:.6}
+ .mb-page .mb-filters button,#mb-type{padding-inline:6px}
+ .mb-filters>div{gap:0}
+ .mb-page .mb-picks button{padding-inline:0}
+ .mb-page .mb-options .soft{padding-inline:6px}
+ .mb-hero>p{font-size:12px}
+ .mb-compose{padding:10px 7px}
+}
+
 </style><link rel="icon" href="data:,">
 </head><body>
 <a class="skip" href="#main" onclick="event.preventDefault();document.querySelector('main')?.focus()">跳到内容</a>
@@ -4491,7 +4667,7 @@ const blank=(title,tip,buttons='')=>'<div class="blank">'+ic('layers')+'<h3>'+es
 const grid=(...bodies)=>'<div class="grid">'+bodies.join('')+'</div>'
 const duo=(a,b)=>'<div class="duo"><div>'+a+'</div><div>'+b+'</div></div>'
 const link=(title,url,icon='arrow')=>'<a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">'+ic(icon)+esc(title)+'</a>'
-const icons={knowledge:['课程知识库','library'],webmap:['资源网站图谱','kbGlobe'],inquiry:['学情调研','kbSurvey'],design:['课程设计','layers'],home:['首页','home'],graph:['课程图谱','atlasNet'],course:['课程信息','library'],newCourse:['新建课程','plus'],structure:['课程标准','book'],classes:['教学班','group'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
+const icons={brain:['弥帧大脑','mbBrain'],knowledge:['课程知识库','library'],webmap:['资源网站图谱','kbGlobe'],inquiry:['学情调研','kbSurvey'],design:['课程设计','layers'],home:['首页','home'],graph:['课程图谱','atlasNet'],course:['课程信息','library'],newCourse:['新建课程','plus'],structure:['课程标准','book'],classes:['教学班','group'],prep:['备课','edit'],live:['课堂','play'],grade:['评价与复盘','stats'],resource:['资源中心','box'],share:['共建审核','shield'],profile:['我的','person'],learn:['自主学习','play'],help:['答疑','chat'],group:['小组','group'],work:['作业','edit'],verify:['独立验证','tick'],library:['个人知识库','box'],admin:['教务','stats'],guide:['使用说明','note'],capture:['录音拍页','mic']}
 const pages={},handlers={},after={},enhance={},K=globalThis.Kickoff={M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance}
 const portable=location.protocol==='file:'||!!document.querySelector('meta[name="mix-offline"]')
 const [pageHash,hashQuery='']=location.hash.slice(1).split('?')
@@ -4584,10 +4760,11 @@ async function remote(path,payload){
  }finally{clearTimeout(timer)}
 }
 function navigation(){
- return teacher()?(K.teacherNav?.routes||['home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','capture','profile','guide']):student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
+ return teacher()?(K.teacherNav?.routes||['brain','capture','home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','profile','guide']):student()?['brain','capture','home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
 }
 function nav(items,bottom=false){
- return items.filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(page)).map(id=>{
+ return items.filter(id=>id!=='capture').filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(page)).map(id=>{
+  if(id==='brain')return K.brain?.entry(page)||''
   if(id==='quick')return btn(teacher()?'新建':'助学','quick',{},'mainBtn',teacher()?'plus':'ai')
   const [label,icon]=icons[id]
   if(bottom&&teacher()&&id==='course')return go('课程','manage',K.teacherNav?.parent(page)==='manage'?'active':'','library')
@@ -4597,6 +4774,7 @@ function nav(items,bottom=false){
 }
 function shell(content){
  const mobile=teacher()?['home','course','quick','resource','profile']:student()?['home','course','quick','group','profile']:['home','profile','guide']
+ const personal=['brain','capture'].includes(page)
  const authoring=teacher()&&['newCourse','course','structure','prep','graph','knowledge','inquiry','design'].includes(page)
  const catalog=view.catalog,course=catalog.find(c=>c.id===view.course)
  const courses='<select data-switch="course" aria-label="选择课程">'+opts(catalog.map(c=>[c.id,c.name]),view.course)+'</select>'
@@ -4606,7 +4784,7 @@ function shell(content){
  if(K.desktop?.enabled(user))return K.desktop.shell({page,content,view,courses,classes,rooms,shared,icons})
  if(teacher()&&K.teacherNav)return K.teacherNav.phone(page,courses,classes,rooms,content,nav(mobile,true))
  return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
- '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(authoring?['knowledge','inquiry','design'].includes(page)?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
+ '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(personal?'':authoring?['knowledge','inquiry','design'].includes(page)?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
  btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><div id="editAlert"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
 }
 function redraw(top=false){
@@ -4627,7 +4805,7 @@ function redraw(top=false){
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':(teacher()&&K.teacherNav?.label(page))||icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=!!K.brain?.dirty()||K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
  K.authorChat?.mount(user,page)
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
@@ -4687,7 +4865,7 @@ async function refresh(top=false,poll=false){
   console.error(e)
  }
 }
-function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();K.dropDesign?.();dirty=false;return true}
+function discard(){if(K.busy){note('请先结束当前采集或导出');return false}if(!dirty)return true;if(!confirm('当前有未保存的输入。放弃这些修改并继续？'))return false;K.edits.forget();K.dropSurvey?.();K.dropDesign?.();K.brain?.drop();dirty=false;return true}
 async function jump(next,force=false){
  if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
@@ -4789,7 +4967,7 @@ Object.assign(handlers,{
  drawer:()=>teacher()&&K.teacherNav?show('教师导航',K.teacherNav.drawer(page)):show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
  switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
  as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},
- quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
+ quick:()=>show(teacher()?'快捷操作':'助学与协作',(K.brain?.entry(page)||'')+'<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+nav(['prep','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
 })
 async function act(action,p,el){
  if(shared&&serviceState!=='ready'&&['as','chooseClass','attendActive','portfolio'].includes(action))return fail('请在恢复连接后再切换身份或课堂。')
@@ -4821,7 +4999,7 @@ async function changeContext(field,value,destination=''){
  if(['course','classId'].includes(field))ctx.roomId=''
  const keepCourse=teacher()&&(['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design','materials'].includes(page)||K.teacherNav?.isSection(page))&&['course','classId'].includes(field)
  const keepRoom=teacher()&&field==='roomId'&&['insights','live','grade'].includes(page)
- await jump(destination||(field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse||keepRoom?page:'home')),true)
+ await jump(destination||(['brain','capture'].includes(page)?page:field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse||keepRoom?page:'home')),true)
  return true
 }
 K.changeContext=changeContext
@@ -6273,10 +6451,9 @@ handlers.findResources=(p)=>{
 }
 pages.materials=v=>{
  const inbox=v.resources.filter(q=>q.status==='inbox')
- return h('资料库','先收集，再整理和确认。授权撤回后停止学生访问。',go('资源中心','resource','text','box')+go('课程知识库','knowledge','soft','library')+btn('收集资源','collect',{},'primary','plus'))+
- duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',btn('收集资料','collect')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
- card('来源关注',v.sources.map(s=>row(s.name,s.address,btn(s.tracking?'暂停关注':'恢复关注','toggleSource',{id:s.id},'text')+(s.tracking?btn('收集','collect',{source:s.address},'soft'):''))).join('')||sub('手动维护关注的来源。'),btn('添加来源','sourceDialog',{},'soft','plus'))+
- card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),
+ return h('资料库','先收集，再整理和确认。授权撤回后停止学生访问。',go('资源中心','resource','text','box')+go('课程知识库','knowledge','soft','library')+go('去收集','brain','primary','mbBrain'))+
+ duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',go('去弥帧大脑','brain')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
+ card('个人收集',sub('在弥帧大脑里记录灵感、关注来源、保存文件或录音拍页。'),go('弥帧大脑','brain','soft','mbBrain')),
  card('我的知识库',btn('新增知识库','newShelfDialog',{},'soft','plus')+form('findResources',select('shelf','知识库',[['','全部知识库'],...v.shelves])+input('term','查找标题、正文、来源和标签','','text',180,false),'筛选')+v.resources.filter(a=>a.status==='ready').map(a=>{
   const valid=M.active(a,now()),linked=v.draft.resourceIds.includes(a.id)
   return '<article class="libFile" data-shelf="'+esc(a.shelf||'个人知识库')+'"><header><h3>'+esc(a.title)+'</h3>'+tag(!valid?'授权失效':(a.classId?((v.classes.find(k=>k.id===a.classId)?.name||'')+' · '+(a.scope==='people'?'指定学生':'全班')):scopes[a.scope]||(a.study?'可供学生自学':'仅供教师')),valid?'green':'amber')+'</header>'+sub((a.shelf||'个人知识库')+' · '+(a.tags||[]).join('、'))+para(a.content)+sub(a.source+' · '+(a.expiry||'未设到期日'))+sub('在 '+v.releases.filter(r=>r.body.resourceIds.includes(a.id)||r.body.clips?.some(q=>q.sourceId===a.id)).length+' 个课次版本引用')+
@@ -6301,7 +6478,7 @@ handlers.reviewPreview=p=>{
  card('学生可能看到的内容',p.study||p.display?text+sub('当前不可见。审核入库后需由教师另行展示或开放。'):sub('仅限教师备课，其他学生看不到。'))+
  form('contribute',check('accept','我有权分享所选内容，同意以上用途和有效期。'),'确认送审',p)+btn('返回重选','choosePost',{id:p.id},'text'))
 }
-pages.library=v=>h('个人知识库','原始笔记默认私有。投稿只发送已确认的版本。',btn('新建笔记','writeNote',{},'primary','plus'))+
+pages.library=v=>h('个人知识库','原始笔记默认私有。投稿只发送已确认的版本。',go('弥帧大脑','brain','soft','mbBrain')+btn('新建笔记','writeNote',{},'primary','plus'))+
  duo(card('私人笔记',v.personal.notes.map(n=>'<article><header><h3>'+esc(n.title)+'</h3>'+tag('V'+n.version)+'</header>'+para(n.text)+btn('编辑','writeNote',{id:n.id})+(v.member?btn('选择投稿','choosePost',{id:n.id},'soft'):'')+'</article>').join('')||sub('还没有私人笔记。'))+
  card('贡献记录',v.personal.badges.map(b=>row(b.title,day(b.at),tag(b.kind,'green'))).join('')||sub('正式入库后记录贡献。')),
  card('本课投稿',v.myPosts.map(q=>'<article><header><h3>'+esc(q.title)+' · V'+q.version+'</h3>'+tag(state(q))+'</header>'+sub(scope(q))+para(q.note)+q.history.map(e=>row(uses[e.use],day(e.at)+' · '+e.lesson)).join('')+
@@ -6464,6 +6641,139 @@ handlers.critique=({user,id})=>{
  }
 }
 })(globalThis.Kickoff)
+
+</script>
+<script>
+'use strict'
+// Private device workspace. Metadata and local file bodies share one atomic
+// transaction. The storage key deliberately has no class, lesson or course.
+;(function(root,L){
+const kinds={note:'随手记',link:'网页',image:'图片',file:'文件',recording:'录音拍页'}
+const fileTypes={png:'图片',jpg:'图片',jpeg:'图片',webp:'图片',gif:'图片',heic:'图片',
+ pdf:'PDF',doc:'Word',docx:'Word',ppt:'PPT',pptx:'PPT',xls:'表格',xlsx:'表格',csv:'表格',md:'文本',txt:'文本',
+ mp3:'音频',m4a:'音频',wav:'音频',aac:'音频',ogg:'音频',flac:'音频',mp4:'视频',mov:'视频',webm:'视频',m4v:'视频'}
+const maxFile=100*1024*1024
+function scope(k){
+ if(!k.teacher()&&!k.student())throw Error('请用教师或学生身份进入。')
+ if(!k.user||k.user!==k.view?.user)throw Error('当前身份已更改，请重新打开。')
+ if(k.shared&&!k.ctx?.runId)throw Error('尚未确认联测空间，请重新连接。')
+ const realm=k.shared?'shared:'+k.ctx.runId:'device'
+ return JSON.stringify([realm,k.user])
+}
+function recordingName(owner){
+ // The original on-device recorder was available to the teacher only.
+ return owner===JSON.stringify(['device','teacher'])?'mix.local.recordings':'mix.local.recordings.'+owner
+}
+function classify(file){
+ if(!file||!file.name||!Number.isSafeInteger(file.size)||file.size<=0)throw Error('请选择有内容的文件。')
+ if(file.size>maxFile)throw Error('单个文件不能超过 100 MB。')
+ const ext=file.name.split('.').at(-1).toLowerCase()
+ if(!file.name.includes('.')||!Object.hasOwn(fileTypes,ext))throw Error('请选择支持的图片、文档、声音或视频。')
+ const format=fileTypes[ext]
+ return {kind:format==='图片'?'image':'file',format,fileName:file.name,size:file.size}
+}
+function urlOf(raw){
+ raw=String(raw||'').trim()
+ if(!raw)return ''
+ const value=L.safeURL(raw)
+ if(!value||value.length>290)throw Error('请填写不超过 290 字的公开 HTTPS 链接。')
+ const u=new URL(value)
+ if([...u.searchParams.keys()].some(k=>/^(?:access[_-]?token|token|auth|session|key|signature|sig|code|password|secret|ticket|x-amz-signature)$/i.test(k))||/token=|password=/i.test(u.hash))
+  throw Error('链接包含登录或授权参数，请使用可公开访问的原文地址。')
+ return value
+}
+function clean(x,n){
+ const value=String(x||'').trim()
+ if(value.length>n)throw Error('内容超出 '+n+' 字，请缩短后再保存。')
+ return value
+}
+function newId(){
+ // LAN previews may lack randomUUID. IDs are local IndexedDB keys.
+ return crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+}
+function make(input,file,at=new Date().toISOString(),id=newId()){
+ let text=clean(input.text,3500),url=input.url
+ if(!file&&!url&&/^https?:\/\/\S+$/i.test(text)){url=text;text=''}
+ url=urlOf(url)
+ if(!file&&!text&&!url)throw Error('请填写内容或粘贴公开网页链接。')
+ const info=file?classify(file):{kind:url?'link':'note',format:url?'网页':'文本'}
+ const title=clean(input.title,90)||String(info.fileName||text.split('\n')[0]||(url&&new URL(url).hostname)).slice(0,64)
+ return {id,...info,title,text,url,at,updated:at,rev:1,sorted:false,tags:[]}
+}
+function organize(item,p,at=new Date().toISOString()){
+ const title=clean(p.title,item.kind==='recording'?70:90),text=clean(p.text,3500)
+ if(!title||(!text&&item.kind==='note'))throw Error('请填写标题和笔记内容。')
+ const tags=[...new Set(clean(p.tags,160).split(/[,，、\s]+/).filter(Boolean))]
+ const url=item.url?urlOf(p.url):''
+ if(item.url&&!url)throw Error('请保留网页地址。')
+ return {...item,title,text,url,tags,sorted:true,updated:at,rev:item.rev+1}
+}
+function matches(q,{kind='',filter='',term=''}={}){
+ return (!kind||kind===q.kind)&&(!filter||(filter==='done')===q.sorted)&&
+  [q.title,q.text,q.url,q.fileName,q.format,kinds[q.kind],q.kind==='recording'?'录音排页':'',...q.tags].join(' ').toLowerCase().includes(term.trim().toLowerCase())
+}
+// Only the fields shown in the confirmation may enter the existing lesson APIs.
+function handoff(k,p){
+ scope(k)
+ if(p.user!==k.user||p.course!==k.view.course)throw Error('请重新核对身份和课程。')
+ const title=clean(p.title,90),text=clean(p.text,k.teacher()?3500:2400)
+ if(!title||!text)throw Error('请填写标题和文字内容。')
+ if(k.student())return {action:'savePrivate',data:{title,text},to:'library'}
+ const source=clean(p.source,290)
+ if(!source||!L.formats.includes(p.format)||!L.purposes.includes(p.purpose))throw Error('请核对来源和分类。')
+ if(/^(?:\w+:|\/\/)/.test(source))urlOf(source)
+ return {action:'kbCollect',data:{title,source,content:text,format:p.format,purpose:p.purpose,nodeIds:[]},to:'materials'}
+}
+const stale='另一窗口已更新或删除该条目，请刷新列表后再试。'
+function transact(owner,mode,run){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('mix.brain.v1.'+owner,1)
+  request.onupgradeneeded=()=>{
+   request.result.createObjectStore('cards',{keyPath:'id'})
+   request.result.createObjectStore('files')
+  }
+  request.onerror=()=>reject(request.error)
+  request.onsuccess=()=>{
+   const db=request.result
+   let value,reason
+   const tx=db.transaction(['cards','files'],mode)
+   tx.oncomplete=()=>{db.close();resolve(value)}
+   tx.onabort=()=>{db.close();reject(reason||tx.error||Error('无法保存，请检查本机存储空间。'))}
+   const fail=err=>{reason=err;tx.abort()}
+   try{run(tx.objectStore('cards'),tx.objectStore('files'),v=>{value=v},fail)}catch(e){fail(e)}
+  }
+ })
+}
+function open(owner){
+ if(!owner)throw Error('请先选择身份。')
+ const read=fn=>transact(owner,'readonly',fn),write=fn=>transact(owner,'readwrite',fn)
+ function change(item,next){
+  return write((cards,files,done,fail)=>{
+   const find=cards.get(item.id)
+   find.onsuccess=()=>{
+    if(!find.result||find.result.rev!==item.rev)return fail(Error(stale))
+    if(!next){cards.delete(item.id);files.delete(item.id);return}
+    if(next.id!==item.id||next.rev!==item.rev+1)return fail(Error(stale))
+    cards.put(next);done(next)
+   }
+  })
+ }
+ return {
+  async add(input,file){
+   const item=make(input,file)
+   return write((cards,files,done)=>{cards.add(item);if(file)files.add(file,item.id);done(item)})
+  },
+  list:()=>read((cards,files,done)=>{const req=cards.getAll();req.onsuccess=()=>done(req.result.sort((a,b)=>b.updated.localeCompare(a.updated)))}),
+  get:id=>read((cards,files,done)=>{const req=cards.get(id);req.onsuccess=()=>done(req.result)}),
+  file:id=>read((cards,files,done)=>{const req=files.get(id);req.onsuccess=()=>done(req.result)}),
+  update:(item,p)=>change(item,organize(item,p)),
+  remove:item=>change(item,null)
+ }
+}
+const api={kinds,fileTypes,maxFile,scope,recordingName,make,organize,matches,open,urlOf,classify,handoff}
+if(typeof module==='object'&&module.exports)module.exports=api
+else root.MixBrainStore=api
+})(globalThis,typeof module==='object'&&module.exports?require('./library-core.js'):globalThis.CourseLibrary)
 
 </script>
 <script>
@@ -6639,9 +6949,10 @@ function rectify(src,quad,w=1280,h=720){
  dest.putImageData(out,0,0);return n
 }
 const toBlob=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('保存页面失败')),'image/jpeg',.94))
-function storeProject(mode,project){
+const recordingDB=()=>MixBrainStore.recordingName(MixBrainStore.scope(K))
+function storeProject(dbName,mode,project){
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open('mix.local.recordings',1)
+  const req=indexedDB.open(dbName,1)
   req.onupgradeneeded=()=>req.result.createObjectStore('projects',{keyPath:'id'})
   req.onerror=()=>reject(req.error)
   req.onsuccess=()=>{
@@ -6656,7 +6967,10 @@ function storeProject(mode,project){
       error=Error('另一窗口已更新或删除此项目。请先复制修改记录，重新打开再操作。')
       tx.abort();return
      }
-     if(mode==='edit')task=s.put({...project,revision:(project.revision||0)+1})
+     if(mode==='organize'){
+      // Keep original audio, page images, timeline and marks on the project.
+      task=s.put({...previous.result,title:project.title,brain:project.brain,revision:(project.revision||0)+1})
+     }else if(mode==='edit')task=s.put({...project,revision:(project.revision||0)+1})
      else task=s.delete(project.id)
     }
    }
@@ -6671,15 +6985,36 @@ function storeProject(mode,project){
 const button=(id,title,cls='')=>'<button type="button" data-cap="'+id+'" class="'+cls+'">'+esc(title)+'</button>'
 const emptyQuad=()=>[[.04,.06],[.96,.06],[.96,.94],[.04,.94]]
 const timer=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-pages.capture=()=>h('录音拍页','只采集 PPT 页面图片，不做文字提取。录音与图片均留在这台设备。')+
+let requested
+K.localRecordings={
+ async list(){
+  const items=await storeProject(recordingDB(),'list')
+  return items.map(p=>({key:p.id,title:p.title||'录音 · '+day(p.at),at:p.at,rev:p.revision||0,brain:p.brain,
+   duration:timer(p.duration),pages:trackOf(p).length,marks:(p.marks||[]).map(m=>stamp(m.time)+' '+m.label)}))
+ },
+ async organize(item,owner){
+  if(MixBrainStore.scope(K)!==owner)throw Error('请重新核对当前身份。')
+  return storeProject(recordingDB(),'organize',{id:item.recordId,revision:item.rev-1,title:item.title,
+   brain:{tags:item.tags,text:item.text,updated:item.updated}})
+ },
+ async open(id){
+  const db=recordingDB()
+  requested={db,id}
+  try{await jump('capture')}finally{requested=null}
+ }
+}
+pages.capture=()=>h('录音拍页','按时间配对录音与 PPT 原页图片。开始前请取得录音和拍摄许可。',go('返回弥帧大脑','brain','soft','mbBrain'))+
  duo(card('取景与校正','<video id="camera" muted playsinline hidden></video><canvas id="framing" width="800" height="450"></canvas><div class="cameraSettings"><div class="actions">'+button('open','开启摄像头')+button('detect','自动找四角','soft')+button('reset','重置四角')+'</div>'+
  sub('让四边完整入镜，再点「自动找四角」。请核对绿色边框，也可以拖动圆点微调。框外的环境会被裁掉。')+
  select('aspect','页面比例',[['wide','宽屏 16∶9'],['normal','标准 4∶3']])+check('auto','检测到稳定新页面时自动拍摄')+sub('切换后请停留约两秒。只改一个字或有动画时，可用「拍一页」补拍。')+
  '</div><div class="actions recordKeys">'+button('record','开始录音','primary')+button('snap','拍一页','soft')+button('pause','暂停录音')+button('stop','结束并保存')+'</div>'+
  '<div hidden id="markBox"><label>录音重点<input id="captureNote" maxlength="80" placeholder="可选，填写提示词"></label>'+button('mark','标记重点','soft')+'</div><p id="capStatus" role="status">等待开始</p><div id="thumbs" class="shots"></div>'),
  card('生成视频',sub('录音结束后可导出配套视频，也可分别下载音频和原页面图片。合成按原时长播放，请保持窗口在前台。')+
- '<input hidden type="file" accept="audio/*" id="importSound">'+button('import','导入已有录音')+'<div id="outputs"></div>')+card('本机项目','<div id="projects">正在读取…</div>'+sub('仅用于已获许可的示例资料。其他能访问此浏览器的人也能打开这些项目。')))
+ '<input hidden type="file" accept="audio/*" id="importSound">'+button('import','导入已有录音')+'<div id="outputs"></div>')+card('本机项目','<div id="projects">正在读取…</div>'+sub('按当前试用身份保存在本机，不会自动上传。共用设备请勿存放敏感资料。')))
 enhance.capture=()=>{
+ const db=recordingDB(),initialId=requested?.db===db?requested.id:undefined
+ // Keep asynchronous recorder callbacks bound to the identity at mount.
+ const projectsDB=(mode,item)=>storeProject(db,mode,item)
  const host=$('main'),camera=$('#camera'),preview=$('#framing'),surface=preview.getContext('2d')
  const mark=$('#capStatus'),projects=$('#projects'),thumbs=$('#thumbs'),outputs=$('#outputs'),urls=[]
  let quad=emptyQuad(),drag=-1,cameraStream,recorder,mic,started=0,pausedAt=0,finishing=false,project,active=true,detector=pageDetector(),pending=[]
@@ -6748,7 +7083,7 @@ enhance.capture=()=>{
    context=new AudioContext()
    const decoded=await context.decodeAudioData(await file.arrayBuffer())
    const fresh={...newProject(),duration:decoded.duration,audio:file,title:file.name.replace(/\.[^.]*$/,'').slice(0,70)||'导入录音'}
-   await storeProject('put',fresh)
+   await projectsDB('put',fresh)
    project=fresh;summary();await listing()
    mark.textContent='已导入录音 '+timer(fresh.duration)+' · 请在校准换页中补入图片。'
    outputs.scrollIntoView({block:'center'})
@@ -6856,7 +7191,7 @@ enhance.capture=()=>{
      const next={...project,id,timeline:track,title:dialog.querySelector('[name=projectName]').value.trim()||'课堂讲解'}
      processing=true;K.busy=true
      try{
-      await storeProject('edit',next)
+      await projectsDB('edit',next)
       project=next;dialog.close();summary();await listing();note('已保存，下一次合成将采用当前顺序。')
      }finally{processing=false;K.busy=false}
      return
@@ -6886,7 +7221,7 @@ enhance.capture=()=>{
  }
  let saved=[]
  async function listing(){
-  saved=(await storeProject('list')).reverse()
+  saved=(await projectsDB('list')).reverse()
   projects.innerHTML=saved.map((p,i)=>row(p.title||day(p.at),(p.title?day(p.at)+' · ':'')+timer(p.duration)+' · '+trackOf(p).length+' 页',button('load-'+i,'打开')+button('delete-'+i,'删除','danger'))).join('')||sub('还没有采集记录。')
  }
  function paint(){
@@ -6949,7 +7284,7 @@ enhance.capture=()=>{
    project.audio=new Blob(parts,{type:recorder.mimeType});project.duration=duration
    try{
     if(active)summary()
-    await storeProject('put',project)
+    await projectsDB('put',project)
     if(active)await listing()
    }catch{if(active)warn(Error('本机保存失败，请立即下载本次成果。'))}
    finally{finishing=false;K.busy=false;controls()}
@@ -7071,14 +7406,19 @@ enhance.capture=()=>{
    if(op==='video')await movie()
    if(op==='load'){project=saved[index];summary()}
    if(op==='delete'&&confirm('删除此设备上的这一份采集记录？')){
-    await storeProject('delete',saved[index])
+    await projectsDB('delete',saved[index])
     if(project?.id===saved[index].id){revokeMedia();project=null;outputs.replaceChildren();thumbs.replaceChildren();mark.textContent='已删除本机记录'}
     await listing()
    }
   }catch(e){if(!recording()){stop(mic);stop(cameraStream);cameraStream=null}warn(e)}
   finally{if(!recording()&&!finishing)K.busy=false}
  }
- controls();listing().catch(warn)
+ controls();listing().then(()=>{
+  if(!active||initialId===undefined)return
+  project=saved.find(q=>q.id===initialId)
+  if(!project)return warn(Error('本机没有找到这份录音。'))
+  summary();outputs.scrollIntoView({block:'nearest'})
+ }).catch(e=>{if(active){projects.textContent='无法读取本机项目，请检查浏览器存储权限。';warn(e)}})
  K.dispose=()=>{active=false;stop(cameraStream);stop(mic);clearInterval(monitor);clearInterval(draw);revokeMedia()}
 }
 })(globalThis.Kickoff)
@@ -7177,11 +7517,11 @@ function rail(page){
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
- const prep=page==='prep',hub=K.teacherNav.isSection(page)
+ const prep=page==='prep',personal=['brain','capture'].includes(page),hub=K.teacherNav.isSection(page)||personal
  const course=['newCourse','course','classes','structure','prep','graph'].includes(page)
  const called=K.teacherNav.label(page)||icons[page][0]
  const parent=K.teacherNav.parent(page)
- const context=page==='newCourse'?'<b>新建课程</b>':courses+(hub?classes:
+ const context=page==='newCourse'?'<b>新建课程</b>':courses+(hub?(personal?'':classes):
   (parent?go(K.teacherNav.label(parent),parent,'tn-up'):'')+'<b>'+esc(called)+'</b>')
  const actions=content.tools??(prep?
   named('保存草稿','dcSave',{},'dc-save','save2')+named('发布课次','preview',{},'primary','send'):
@@ -10492,7 +10832,13 @@ Object.assign(H,{
   return draw({...next,result:'在本课找到 '+n+' 条可引用资料。'+(n?'选择条目后可引用到备课。':'可以缩短关键词或更换格式。')})
  }
 })
-K.kb={route,fields,parse,external}
+K.kb={route,fields,parse,external,async openTab(tab){
+ const teacher=K.teacher()
+ const allowed=teacher?['browse','sites','search','inbox','all']:K.student()?['sites','search']:[]
+ if(!allowed.includes(tab)||(!teacher&&tab==='search'&&!getSites(K.view).length)||!K.discard())return
+ Object.assign(state(K.view),{tab,selected:'',result:'',sendTo:[]})
+ await K.jump(teacher?'knowledge':'webmap',true)
+}}
 })(globalThis.Kickoff,globalThis.CourseAtlas,globalThis.CourseLibrary)
 
 </script>
@@ -12285,18 +12631,19 @@ const sections=[
  ['home','首页','tHome',['profile','guide']],
  ['tasks','教学任务','tTask',['design','prep']],
  ['activities','教学活动','tActivity',['live']],
- ['resource','资源中心','tStore',['knowledge','materials','capture','share']],
+ ['resource','资源中心','tStore',['knowledge','materials','share']],
  ['assistant','AI助教','tAI',[]],
  ['insights','学情统计','tStats',['inquiry','grade']],
  ['manage','课程管理','tCourse',['course','classes','structure','graph','newCourse']]
 ]
 const icons=Object.fromEntries(sections.map(([id,text,symbol])=>[id,[text,symbol]]))
+icons.brain=['弥帧大脑','mbBrain']
 icons.materials=['资料库','box']
 const names={course:'课程基本信息',newCourse:'新建课程',structure:'课程标准',graph:'课程图谱',knowledge:'课程知识库',classes:'教学班',
  design:'课程设计',prep:'备课工作台',live:'课堂控制',inquiry:'学情调研',grade:'评价与复盘',capture:'录音拍页',share:'共建审核',profile:'我的',guide:'使用说明'}
 const isSection=page=>sections.some(([id])=>id===page)
-const routes=sections.flatMap(([id,,,children])=>[id,...children])
-const parent=page=>sections.find(([id,,,children])=>page===id||children.includes(page))?.[0]
+const routes=['brain','capture',...sections.flatMap(([id,,,children])=>[id,...children])]
+const parent=page=>page==='brain'||page==='capture'?'brain':sections.find(([id,,,children])=>page===id||children.includes(page))?.[0]
 const label=page=>Object.hasOwn(icons,page)?icons[page][0]:(Object.hasOwn(names,page)?names[page]:'')
 const libraries=[
  {id:'chapters',name:'课程章节',symbol:'book',tone:'blue',group:0},
@@ -12338,7 +12685,7 @@ Object.assign(paths,{
  tSlide:'M3 4h18v13H3zM8 21l4-4 4 4M7 13v-2m5 2V8m5 5v-3',
  tQuiz:'M3 4h18v14h-9l-5 3v-3H3zM9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.7.3-.9.6-.9 1.2M12 15h.1'
 })
-const menu=page=>'<nav class="tn-menu" aria-label="教师主导航">'+sections.map(([id,title,symbol])=>
+const menu=page=>K.brain.entry(page)+'<nav class="tn-menu" aria-label="教师主导航">'+sections.map(([id,title,symbol])=>
  go(title,id,'tn-nav',symbol).replace('<button ','<button title="'+title+'" aria-label="'+title+'" '+(id===parent(page)?'aria-current="page" ':''))
 ).join('')+'</nav>'
 // A redraw may follow a student submission. Preserve unsent text only in the
@@ -12406,7 +12753,7 @@ function home(v){
   (live?link('打开大屏',routeURL('screen','screen',true),'screen'):btn('预览发布','preview',{},'','send'))+'</div></div></section>'
  const tools=card('常用功能','<div class="tn-shortcuts">'+[
   ['课程图谱','atlasNet','purple','graph'],['课程标准','book','blue','structure'],['学情调研','kbSurvey','teal','inquiry'],['课程设计','layers','amber','design'],
-  ['课堂控制','tActivity','blue','live'],['评价与复盘','tTask','coral','grade'],['录音拍页','camera','purple','capture'],['多端演练','screen','teal','','switch']
+  ['课堂控制','tActivity','blue','live'],['评价与复盘','tTask','coral','grade'],['课程知识库','library','purple','knowledge'],['多端演练','screen','teal','','switch']
  ].map(args=>shortcut(...args)).join('')+'</div>',btn('自定义','customHome',{},'text','grid'))
  const metrics=measures([['本班学生',s.students,'classes','group'],['待批作品',s.submissions-s.marked,'grade','tTask'],['课堂求助',s.questions,'live','chat'],['待审投稿',s.posts,'share','tFolder']])
  const steps=card('本次教学',row('课次草稿',d.lesson,go('备课','prep','text','next'))+
@@ -12422,7 +12769,9 @@ const emptySearch='<p class="tn-none" role="status" data-tn-empty hidden>没有�
 function applyFilter(field){
  const box=field.closest('[data-tn-scope]')
  if(!box)return
- const q=searchKey(field.value)
+ const term=searchKey(field.value)
+ // A bare PPT query still leads to the slide library. Capturing a slide is a different action.
+ const q=box.classList.contains('tn-finder')&&/^拍(摄)?ppt$/.test(term)?'录音拍页':term
  const state=box.querySelector('[data-tn-status][aria-pressed=true]')?.dataset.tnStatus
  let count=0
  for(const entry of box.querySelectorAll('[data-tn-match]')){
@@ -12477,7 +12826,7 @@ pages.activities=v=>{
    ['live','小组协作','进入课堂分组与指导','group','purple'],
    ['grade','作品讲评','批注、反馈与返修','edit','amber'],
    ['share','师生共建','审核学生的课堂投稿','shield','teal'],
-   ['capture','录音拍页','留存讲授与课件画面','camera','coral']
+   ['classes','教学班','管理学生名单与入班申请','tCourse','coral']
   ]))+panel('本班活动记录',s.surveys.map(c=>row(c.title||'学情问卷','问卷调研',go('查看调研','inquiry','text'))).join('')+
    (v.history||[]).slice().reverse().map(r=>row('课堂 · '+day(r.started),r.active?'进行中':'已结束',btn('课堂记录','tnRoom',{id:r.id},'text'))).join('')||
    sub('发布问卷或开始授课后，这里显示本班的活动记录。')))
@@ -12499,10 +12848,10 @@ pages.resource=v=>{
  }
  const blocks=['课程与内容','练习与考核','互动与实践'].map((name,i)=>'<section class="tn-library-group" data-tn-group><h3>'+name+'</h3>'+
   '<div class="tn-library">'+libraries.filter(item=>item.group===i).map(tileFor).join('')+'</div></section>').join('')
- return section('资源中心',go('资料管理','materials','','tFolder')+btn('收集资源','collect',{},'primary','plus'),
+ return section('资源中心',go('资料管理','materials','','tFolder')+go('去收集','brain','primary','mbBrain'),
   '<div class="tn-surface tn-catalog" data-tn-scope><div class="tn-subtitle"><h2>教学资源全景库</h2>'+filterBox('查找资源入口','library')+'</div>'+blocks+emptySearch+'</div>'+
-  '<div class="tn-strip">'+go('统一收件箱 · '+s.inbox,'materials','text','box')+
-  (s.inbox?btn('批量整理','batchDialog',{},'text','layers'):'')+go('录音拍页','capture','text','camera')+
+  '<div class="tn-strip">'+go('课程收件箱 · '+s.inbox,'materials','text','box')+
+  (s.inbox?btn('批量整理','batchDialog',{},'text','layers'):'')+
   go('共建审核 · '+s.posts,'share','text','shield')+'</div>')
 }
 handlers.tnLibrary=({id})=>{
@@ -12605,11 +12954,11 @@ handlers.tnFind=()=>{
  const result=(title,group,action,p,aliases='')=>btn(title,action,p,'tn-result')
   .replace('<button ','<button data-tn-match="'+esc([title,group,aliases].join(' '))+'" ')
   .replace('</button>','<small>'+esc(group)+'</small></button>')
- const extra={tasks:'课次 发布',materials:'收件箱 资料管理 素材',grade:'评分 批改 成绩',inquiry:'问卷',live:'上课 授课',classes:'班级'}
+ const extra={brain:'随手记 网页 资料收集 拍照 图片 文件 音频 来源 个人空间 第二大脑',capture:'录音排页 自动翻页 拍幻灯片',tasks:'课次 发布',materials:'收件箱 资料管理 素材',grade:'评分 批改 成绩',inquiry:'问卷',live:'上课 授课',classes:'班级'}
  const list=routes.filter(p=>p!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(K.page))
  show('查找功能','<div class="tn-finder" data-tn-scope>'+filterBox('输入功能名，如备课、图谱','page')+
   '<div class="tn-results">'+list.map(p=>{
-   const title=label(p),group=isSection(p)?'':label(parent(p))
+   const title=label(p),group=isSection(p)||p==='brain'?'':label(parent(p))
    return result(title,group,p==='newCourse'?'newCourse':'go',p==='newCourse'?{}:{page:p},extra[p])
   }).join('')+libraries.filter(q=>q.name!==label(q.page)).map(q=>
    result(q.name,q.pending?'待接入':'资源中心',q.page?'go':'tnLibrary',q.page?{page:q.page}:{id:q.id},q.id==='slides'?'PPT':'')
@@ -12622,7 +12971,7 @@ function drawer(page){
   '<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],K.ctx.device)+'</select></div>'
 }
 function phone(page,courses,classes,rooms,content,bottom){
- const courseOnly=['newCourse','course','structure','prep','graph'].includes(page)
+ const courseOnly=['brain','capture','newCourse','course','structure','prep','graph'].includes(page)
  const history=['live','grade'].includes(page)?rooms:''
  const top='<div class="bar tn-phonebar"><div class="location">'+
   btn('菜单','drawer',{},'drawer square','grid').replace('<button ','<button title="教师导航" aria-label="教师导航" ')+
@@ -12633,6 +12982,349 @@ function phone(page,courses,classes,rooms,content,bottom){
 }
 K.teacherNav={...spec,menu,drawer,phone,home,keepInput}
 })(globalThis.Kickoff)
+
+</script>
+<script>
+'use strict'
+// A personal collection sits above the course navigation. Its only outbound
+// operations are the two reviewed text handoffs at the end of this module.
+;(function(K,B,L){
+const {$,btn,go,esc,day,show,tag,row,sub,para,input,area,form,opts,note,fail,teacher,student,handlers:H}=K
+Object.assign(paths,{
+ mbBrain:'M12 5a3.2 3.2 0 0 0-6.4.1 4.3 4.3 0 0 0-2 6.9 4.1 4.1 0 0 0 2.5 6.6A3.1 3.1 0 0 0 12 18V5Zm0 0a3.2 3.2 0 0 1 6.4.1 4.3 4.3 0 0 1 2 6.9 4.1 4.1 0 0 1-2.5 6.6A3.1 3.1 0 0 1 12 18M8.5 9A3 3 0 0 1 5.6 6m12.9.1a3 3 0 0 1-2.9 3M4 12.2c2.5-.9 4.4.3 4.7 2.6M20 12c-2.3-.6-4.1.5-4.6 2.7M9 18c0-1.6 1.2-2.5 3-2.5',
+ mbLink:'M10 13a4 4 0 0 0 6 .5l4-4a4.2 4.2 0 0 0-6-6L11.8 6M14 11a4 4 0 0 0-6-.5l-4 4a4.2 4.2 0 1 0 6 6l2-2',
+ mbLock:'M6 10V7a6 6 0 0 1 12 0v3M5 10h14a1.5 1.5 0 0 1 1.5 1.5V20A1.5 1.5 0 0 1 19 21.5H5A1.5 1.5 0 0 1 3.5 20v-8.5A1.5 1.5 0 0 1 5 10ZM12 15v2',
+ mbPhoto:'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM3 17l5-5 4 4 4-5 5 6M13.5 8a1.5 1.5 0 1 0 .1 0',
+ mbUpload:'M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 16V3M6 9l6-6 6 6',
+ mbWave:'M3 10v4m4.5-9v14M12 3v18m4.5-15v12M21 9v6',
+ mbSource:'M3 5h4v4H3zM17 5h4v4h-4zM10 16h4v4h-4zM5 9v3h14V9m-7 3v4'
+})
+const symbols={note:'edit',link:'mbLink',image:'mbPhoto',file:'docs',recording:'mbWave'}
+const entry=page=>{
+ const on=['brain','capture'].includes(page)
+ return go('弥帧大脑','brain','mb-entry'+(on?' active':''),'mbBrain')
+  .replace('<button ','<button aria-label="弥帧大脑" title="弥帧大脑" '+(on?'aria-current="page" ':''))
+}
+// Decorative two-lobe line drawing with synapses, made only from SVG paths.
+function drawing(){
+ const dots=[[12,66],[28,35],[43,39],[63,10],[69,45],[41,66],[22,95],[58,110],[75,84],[88,63],[78,132]]
+ const joins='M12 66 28 35 43 39 63 10 69 45 88 63 75 84 78 132 58 110 22 95 12 66 41 66 43 39 69 45 41 66 75 84 58 110 41 66 22 95M69 45 75 84'
+ const half='<path d="M95 27C95 5 72-2 57 11Q27 8 23 34Q-4 45 6 72Q-3 99 24 108Q32 132 55 126Q84 155 95 126ZM6 72Q20 57 39 66M23 34Q42 32 43 48M57 11Q72 26 66 40M55 126Q60 105 77 98M24 108Q27 90 42 87M93 60Q82 43 74 53" stroke-width="2.5"/>'+
+  '<path d="'+joins+'" opacity=".52"/>'+dots.map(([x,y],i)=>'<circle fill="currentColor" stroke="none" cx="'+x+'" cy="'+y+'" r="'+(i%3?2.8:4.1)+'"/>').join('')
+ return '<svg class="mb-drawing" aria-hidden="true" viewBox="0 0 390 202" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g opacity=".42"><ellipse cx="201" cy="103" rx="178" ry="55" transform="rotate(-15 201 103)"/><ellipse cx="201" cy="103" rx="167" ry="76" transform="rotate(16 201 103)"/></g><path d="M53 43v22m-11-11h22m269 69v30m-15-15h30m-42-120v16m-8-8h16" stroke-width="2"/><g transform="translate(103 26)">'+half+'<g transform="translate(200 0) scale(-1 1)">'+half+'</g></g></svg>'
+}
+const privacy=()=> (K.shared?'本机收集按当前试用身份和联测轮次分开。':'收集保存在当前浏览器，试用身份可切换。')+'请勿存入敏感资料。清除网站数据前，请备份原件。'
+const target=()=>teacher()?'转入本课':'存为私人笔记'
+const kinds=Object.entries(B.kinds)
+function composer(){
+ return '<section class="mb-compose" aria-label="快速收集"><textarea id="mb-note" rows="3" maxlength="3500" aria-label="随手记" placeholder="记下灵感、摘录，或粘贴一个网页链接…"></textarea>'+
+ '<div id="mb-link-line" hidden>'+ic('mbLink')+'<input id="mb-link" autocomplete="off" maxlength="290" type="url" aria-label="网页地址" placeholder="https://">'+btn('取消链接','mbLink',{},'text')+'</div>'+
+ '<div id="mb-file-line" hidden><span></span>'+btn('移除附件','mbRemove',{},'text')+'</div>'+
+ '<input hidden type="file" id="mb-photo" accept="image/jpeg,image/png,image/gif,image/webp,image/heic"><input hidden type="file" id="mb-file" accept="'+Object.keys(B.fileTypes).map(s=>'.'+s).join(',')+'">'+
+ '<div class="mb-tools"><div class="mb-picks">'+
+  btn('网页链接','mbLink',{},'','mbLink')+btn('拍照存图','mbPick',{kind:'photo'},'','camera')+
+  btn('导入文件','mbPick',{kind:'file'},'','mbUpload').replace('<button ','<button title="可拖放单份文件到输入框，最大 100 MB" ')+go('录音拍页','capture','','mbWave')+
+ '</div>'+btn('收进大脑','mbSave',{},'primary','plus')+'</div></section>'
+}
+function sourcePanel(v){
+ const t=teacher(),inbox=t?v.resources.filter(x=>x.status==='inbox').length:0
+ function line(name,icon,action,p={}){
+  return btn(name,action,p,'mb-tool',icon).replace('</button>',ic('next')+'</button>')
+ }
+ const places=t?line('资源网站图谱','kbGlobe','mbTab',{tab:'sites'})+
+  line('跨平台搜索','magnify','mbTab',{tab:'search'})+line('关注的来源','mbSource','mbSources'):
+  line('资源网站图谱','kbGlobe','mbTab',{tab:'sites'})+
+  (v.webSites?.length?line('跨平台搜索','magnify','mbTab',{tab:'search'}):'')+line('自主学习','book','go',{page:'learn'})
+ const destination=t?
+  line('课程收件箱 · '+inbox,'box','mbTab',{tab:'inbox'})+line('课程知识库','library','mbTab',{tab:'browse'})+
+  line('资料库','tFolder','go',{page:'materials'}):
+  line('私人笔记 · '+v.personal.notes.length,'edit','go',{page:'library'})+line('我的课程','library','go',{page:'course'})
+ return '<div class="mb-side"><section class="mb-panel"><h2>发现与收集</h2>'+places+'</section>'+
+ '<section class="mb-panel"><h2>'+(t?'当前课程':'个人知识库')+'</h2>'+(t?'<p class="mb-caption">'+esc(v.draft.name)+'</p>':'')+destination+'</section>'+
+ '<div class="mb-local">'+ic('mbLock')+'<span>'+privacy()+'</span></div></div>'
+}
+K.pages.brain=v=>{
+ if(!teacher()&&!student())return ''
+ return '<div class="mb-page"><div class="mb-hero">'+drawing()+
+  '<div class="mb-heading"><h1>弥帧大脑</h1><span>'+ic('mbLock')+'个人空间</span></div><p>随手收集，跨课程整理和使用</p>'+
+  composer()+'</div><div class="mb-columns"><section class="mb-panel mb-inbox" aria-label="个人收件箱">'+
+  '<div class="mb-title"><h2>个人收件箱 <span id="mb-count"></span></h2><label class="mb-search">'+ic('magnify')+'<input id="mb-search" type="search" placeholder="搜索标题、内容、标签" aria-label="搜索个人收集"></label></div>'+
+  '<div class="mb-filters"><div>'+[['','全部'],['todo','待整理'],['done','已整理']].map(([filter,t])=>btn(t,'mbFilter',{filter}).replace('<button ','<button data-mb-filter="'+filter+'" aria-pressed="'+!filter+'" ')).join('')+'</div>'+
+  '<select id="mb-type" aria-label="按类型筛选">'+opts([['','全部类型'],...kinds])+'</select></div>'+
+  '<div id="mb-items" aria-live="polite">'+sub('正在读取本机收集…')+'</div><div id="mb-status" role="status"></div></section>'+
+  sourcePanel(v)+'</div></div>'
+}
+let current,carry
+const visible=state=>!!state&&state===current&&K.page==='brain'&&K.user===state.user&&K.view.course===state.course
+const dirty=()=>!!current&&!!(current.file||current.text.value.trim()||current.url.value.trim())
+function reset(){
+ if(!current)return
+ current.file=null;current.url.value=current.text.value=''
+ current.linkLine.hidden=current.fileLine.hidden=true
+ K.setDirty(false)
+}
+function guarded(){
+ if(!visible(current))throw Error('请重新打开弥帧大脑。')
+ return current
+}
+function icon(kind){return '<i class="mb-type mb-'+kind+'">'+ic(symbols[kind])+'</i>'}
+function article(q){
+ const label=[q.detail||B.kinds[q.kind],q.kind==='file'?q.format:'',q.sorted?'已整理':'待整理'].filter(Boolean).join(' · ')
+ const body=q.text.startsWith(q.title+'\n')?q.text.slice(q.title.length+1).trim():q.text
+ const content=body&&body!==q.title?body:q.url||''
+ return '<article class="mb-item">'+icon(q.kind)+'<div class="mb-summary"><button type="button" data-a="mbView" data-p="'+esc(JSON.stringify({id:q.id}))+'">'+esc(q.title)+'</button>'+
+ (content?'<p>'+esc(content)+'</p>':'')+
+ '<small>'+esc(label)+(q.tags.length?'　'+esc(q.tags.map(x=>'#'+x).join(' ')):'')+'　'+esc(day(q.at))+'</small></div>'+
+ '<div class="mb-options">'+(q.kind==='recording'?btn('回放','mbOpen',{id:q.id},'text'):'')+
+ btn(q.sorted?'详情':'整理',q.sorted?'mbView':'mbEdit',{id:q.id},'soft')+'</div></article>'
+}
+function render(s){
+ if(!visible(s))return
+ const filter=s.filter,kind=s.kind.value,term=s.search.value
+ for(const b of s.root.querySelectorAll('[data-mb-filter]'))b.setAttribute('aria-pressed',String(b.dataset.mbFilter===filter))
+ const list=s.items.filter(item=>B.matches(item,{kind,filter,term}))
+ s.root.querySelector('#mb-count').textContent=s.items.length
+ const empty=s.items.length?'没有匹配的收集':'从第一条灵感开始'
+ const prompt=s.items.length?btn('清除筛选','mbClear',{},'text'):sub('随手记一笔，或在上方粘贴图片、拖入文件。')
+ s.host.innerHTML=list.map(article).join('')||'<div class="mb-empty">'+ic('box')+'<h3>'+empty+'</h3>'+prompt+'</div>'
+}
+function storageError(e){
+ return e?.name==='QuotaExceededError'?'本机存储空间不足，输入已保留。':'本机存储不可用，请检查浏览器是否允许保存网站数据。'
+}
+async function refreshList(s){
+ const serial=++s.serial
+ const [cards,recordings]=await Promise.allSettled([s.store.list(),K.localRecordings.list()])
+ if(!visible(s)||serial!==s.serial)return
+ const recordingsList=(recordings.value||[]).map(q=>({kind:'recording',id:'audio-'+q.key,recordId:q.key,
+  at:q.at,rev:q.rev,updated:q.brain?.updated||q.at,detail:'录音拍页 · '+q.duration+' · '+q.pages+' 页',title:q.title,format:'音频',
+  text:q.brain?.text??q.marks.join('\n').slice(0,3500),tags:q.brain?.tags||[],sorted:!!q.brain}))
+ s.items=[...(cards.value||[]),...recordingsList].sort((a,b)=>b.updated.localeCompare(a.updated))
+ s.status.textContent=[cards,recordings].some(q=>q.status==='rejected')?storageError(cards.reason||recordings.reason):''
+ render(s)
+}
+
+function attachment(s,file){
+ s.file=file||null
+ s.fileLine.hidden=!file
+ s.fileLine.querySelector('span').textContent=file?file.name+' · '+(file.size<1048576?Math.ceil(file.size/1024)+' KB':(file.size/1048576).toFixed(1)+' MB'):''
+ K.setDirty(dirty())
+}
+function clearFilters(s){
+ s.filter=s.search.value=s.kind.value=''
+}
+function findItem(s,p){
+ const q=s.items.find(i=>i.id===p.id)
+ if(!q||p.rev!=null&&q.rev!==p.rev)throw Error('条目已变化，请重新打开核对。')
+ return q
+}
+function clearPreview(s){
+ if(s.preview)URL.revokeObjectURL(s.preview)
+ s.preview=''
+}
+K.enhance.brain=()=>{
+ const root=$('.mb-page')
+ if(!root)return
+ const owner=B.scope(K),course=K.view.course
+ const s=current={root,user:K.user,course,owner,store:B.open(owner),serial:0,items:[],filter:'',
+  host:$('#mb-items'),status:$('#mb-status'),kind:$('#mb-type'),search:$('#mb-search'),text:$('#mb-note'),
+  url:$('#mb-link'),linkLine:$('#mb-link-line'),fileLine:$('#mb-file-line'),file:null,modal:$('#modal')}
+ if(carry?.owner===owner&&carry.course===course){
+  s.text.value=carry.text;s.url.value=carry.url;s.linkLine.hidden=carry.hidden
+  s.filter=carry.filter;s.search.value=carry.search;s.kind.value=carry.kind
+  attachment(s,carry.file)
+ }
+ carry=null
+ s.search.oninput=s.kind.onchange=()=>render(s)
+ s.text.oninput=s.url.oninput=()=>K.setDirty(dirty())
+ s.text.onkeydown=e=>{
+  if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing){e.preventDefault();H.mbSave().catch(e=>fail(e.message))}
+ }
+ function receive(files,photo=false){
+  if(!files?.length||!visible(s)||K.busy)return
+  if(files.length!==1)return fail('每条收集可附一份原件，请逐一保存。')
+  const file=files[0]
+  try{
+   if(B.classify(file).kind!=='image'&&photo)throw Error('请选择图片。')
+   if(s.file&&!confirm('替换当前尚未保存的附件？'))return
+   attachment(s,file)
+  }catch(e){fail(e.message)}
+ }
+ const compose=root.querySelector('.mb-compose')
+ // Only a deliberate paste/drop in the composer is handled. No clipboard reads.
+ s.text.onpaste=e=>{
+  if(!e.clipboardData?.files.length)return
+  e.preventDefault();receive(e.clipboardData.files)
+ }
+ compose.ondragover=e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();compose.classList.add('mb-drag')}}
+ compose.ondragleave=e=>{if(!compose.contains(e.relatedTarget))compose.classList.remove('mb-drag')}
+ compose.ondrop=e=>{
+  compose.classList.remove('mb-drag')
+  if(!e.dataTransfer?.files.length)return
+  e.preventDefault();receive(e.dataTransfer.files)
+ }
+ for(const key of ['photo','file']){
+  const picker=$('#mb-'+key)
+  picker.onchange=()=>{
+   receive(picker.files,key==='photo')
+   picker.value=''
+  }
+ }
+ const release=()=>clearPreview(s),reload=()=>{if(visible(s)&&!K.busy&&!s.modal.open)refreshList(s)}
+ s.modal.addEventListener('close',release)
+ window.addEventListener('focus',reload)
+ K.dispose=()=>{
+  s.modal.removeEventListener('close',release)
+  window.removeEventListener('focus',reload)
+  release()
+  carry=visible(s)?{owner,course,text:s.text.value,url:s.url.value,hidden:s.linkLine.hidden,file:s.file,
+   filter:s.filter,search:s.search.value,kind:s.kind.value}:null
+  current=null
+ }
+ refreshList(s)
+}
+// Local writes never pass through the application's course or session API.
+async function write(s,operation,message,after){
+ if(K.busy)return
+ K.busy=s.root.inert=true
+ try{
+  await operation()
+  if(!visible(s))return
+  after?.()
+  if(s.modal.open)s.modal.close()
+  await refreshList(s)
+  note(message)
+ }catch(e){
+  if(visible(s)){
+   fail(e.name==='Error'?e.message:storageError(e))
+   if(e.name==='Error'&&e.message.includes('另一窗口'))await refreshList(s)
+  }
+ }finally{s.root.inert=false;K.busy=false}
+}
+Object.assign(H,{
+ mbSave:async()=>{
+  const s=guarded()
+  if(!s.linkLine.hidden&&!s.url.value.trim())return fail('请填写网页地址，或先取消链接。')
+  await write(s,()=>s.store.add({text:s.text.value,url:s.url.value},s.file),'已存入本机个人收件箱',()=>{reset();clearFilters(s)})
+ },
+ mbPick:({kind})=>{
+  guarded()
+  if(['photo','file'].includes(kind))$('#mb-'+kind).click()
+ },
+ mbRemove:()=>attachment(guarded(),null),
+ mbLink:()=>{
+  const s=guarded()
+  s.linkLine.hidden=!s.linkLine.hidden
+  if(s.linkLine.hidden){s.url.value='';K.setDirty(dirty());s.text.focus()}
+  else s.url.focus()
+ },
+ mbFilter:({filter})=>{const s=guarded();s.filter=filter;render(s)},
+ mbClear:()=>{const s=guarded();clearFilters(s);render(s)},
+ mbOpen(p){
+  const q=findItem(guarded(),p)
+  if(q.kind==='recording')return K.localRecordings.open(q.recordId)
+ },
+ async mbView(p){
+  const s=guarded(),q=findItem(s,p)
+  const key={id:q.id,rev:q.rev}
+  clearPreview(s)
+  show('收集详情','<div class="mb-detail"><h3>'+esc(q.title)+'</h3>'+
+   sub([q.detail||B.kinds[q.kind],day(q.at),q.sorted?'已整理':'待整理'].join(' · '))+
+   (q.text?para(q.text,'mb-body'):'')+
+   (q.url?'<a class="mb-url" href="'+esc(B.urlOf(q.url))+'" target="_blank" rel="noopener noreferrer">'+esc(q.url)+ic('arrow')+'</a>':'')+
+   (q.fileName?'<div id="mb-preview">'+sub(q.fileName)+'</div>':'')+
+   (q.tags.length?'<div class="actions">'+q.tags.map(t=>tag(t)).join('')+'</div>':'')+
+   '</div><div class="actions">'+btn('整理','mbEdit',key,'soft','edit')+btn(target(),'mbReview',key,'primary')+
+    (q.kind==='recording'?btn('打开录音与原页','mbOpen',key):
+     btn('删除','mbDelete',{...key,confirmText:'删除这条本机收集及其附件？已另存的内容会保留。'},'danger'))+'</div>')
+  if(!q.fileName)return
+  const host=$('#mb-preview'),file=await s.store.file(q.id)
+  if(!visible(s)||!s.modal.open||host!==$('#mb-preview'))return
+  if(!file)return fail('本机附件已不可用。')
+  const image=q.kind==='image'&&/^image\/(jpeg|png|gif|webp)$/.test(file.type)
+  s.preview=URL.createObjectURL(image?file:file.slice(0,file.size,'application/octet-stream'))
+  host.innerHTML=(image?'<img alt="本机图片预览" src="'+esc(s.preview)+'">':'')+
+   '<a class="mb-download" download="'+esc(q.fileName)+'" href="'+esc(s.preview)+'">'+ic('docs')+esc('下载原件 · '+q.fileName)+'</a>'
+ },
+ mbEdit(p){
+  const s=guarded(),q=findItem(s,p)
+  clearPreview(s)
+  show('整理收集',form('mbKeep',input('title','标题',q.title,'text',q.kind==='recording'?70:90)+
+   (q.url?input('url','网页地址',q.url,'url',290):'')+
+   (q.fileName?sub('本机附件 · '+q.fileName):'')+
+   area('text',q.kind==='note'?'笔记内容':q.kind==='recording'?'录音摘要或重点':'内容说明',q.text,3500,q.kind==='note',5)+
+   input('tags','个人标签，用空格或逗号分隔',q.tags.join(' '),'text',160,false)+
+   sub((q.kind==='recording'?'标题与录音项目同步更新，原录音、拍页和标记保留。':'整理只更新个人收件箱。')+'可从详情页选择「'+target()+'」。'),'整理完成',{id:q.id,rev:q.rev}))
+ },
+ mbKeep:async p=>{
+  const s=guarded(),q=findItem(s,p)
+  const keep=()=>q.kind==='recording'?K.localRecordings.organize(B.organize(q,p),s.owner):s.store.update(q,p)
+  await write(s,keep,'已整理，详情中可'+target())
+ },
+ mbDelete:async p=>{
+  const s=guarded(),q=findItem(s,p)
+  if(q.kind==='recording')return
+  await write(s,()=>s.store.remove(q),'已从本机个人收件箱删除')
+ },
+ mbTab:({tab})=>K.kb.openTab(tab),
+ mbSources(){
+  guarded()
+  if(!teacher())return
+  if(dirty())return note('请先保存正在收集的内容。')
+  const sources=K.view.sources||[]
+  show('关注的来源',sub('关注清单保存在当前课程「'+K.view.draft.name+'」。手动收集公开资料，不会自动抓取。')+
+   (sources.map(a=>row(a.name,(a.tracking?'关注中':'已暂停')+' · '+a.address,
+    btn('收集','mbFrom',{id:a.id},'soft')+btn(a.tracking?'暂停':'恢复','toggleSource',{id:a.id},'text'))).join('')||para('暂未关注来源。'))+
+   btn('添加来源','sourceDialog',{},'primary','plus'))
+ },
+ mbFrom({id}){
+  const s=guarded()
+  if(!teacher()||dirty())return
+  const a=K.view.sources.find(q=>q.id===id)
+  if(!a)return fail('找不到此来源，请重新核对。')
+  if(/^https?:/i.test(a.address)){s.url.value=B.urlOf(a.address);s.linkLine.hidden=false;s.text.value=a.name}
+  else s.text.value=a.name+'\n'+a.address
+  s.modal.close();s.text.focus();K.setDirty(true)
+ }
+})
+// A separate human review is mandatory before putting any text in course state.
+H.mbReview=p=>{
+ const s=guarded(),q=findItem(s,p)
+ if(dirty())return fail('请先保存正在收集的内容，再转存条目。')
+ clearPreview(s)
+ const t=teacher(),max=t?3500:2400
+ const title=t?'转入课程收件箱':'另存为私人笔记'
+ const body=t?q.text:[q.text,q.url].filter(Boolean).join('\n')
+ const hint=t?'只提交下方标题、来源、文字和分类。先进入本课的教师收件箱，确认入库后才能引用。':
+  '只保存下方标题和文字到个人知识库。不会投稿或提交给老师。'
+ show(title,form('mbTransfer','<div data-kb-review>'+row(t?K.view.draft.name:'我的个人知识库',hint)+
+  sub('本机原件和个人标签留在弥帧大脑。')+'</div>'+input('title','标题',q.title)+
+  (t?input('source','来源或公开链接',q.url||'弥帧大脑 · 本机'+B.kinds[q.kind],'text',290)+
+   K.select('format','原资料格式',L.formats,q.format)+K.select('purpose','教学用途',L.purposes,L.purposes[0]):'')+
+  area('text',q.kind==='recording'?'录音摘要或重点（请填写）':q.fileName?'原件说明或摘录（请填写）':'笔记或网页内容摘要',body,max,true,6)+
+  (body.length>max?sub('请在此精简至 '+max+' 字以内，原文将保留。'):''),
+  t?'确认转入收件箱':'确认保存私人笔记',{id:q.id,rev:q.rev,course:s.course,user:s.user}))
+}
+H.mbTransfer=async p=>{
+ const s=guarded(),q=findItem(s,p)
+ if(s.transferring)return
+ if(B.scope(K)!==s.owner||dirty())return fail('请重新核对身份和课程。')
+ const {action,data,to}=B.handoff(K,p)
+ const review=s.modal.querySelector('form[data-action=mbTransfer]')
+ if(!review)return
+ const submit=review.querySelector('button[type=submit]')
+ s.transferring=submit.disabled=true
+ try{
+  const latest=q.kind==='recording'?(await K.localRecordings.list()).find(a=>a.key===q.recordId):await s.store.get(q.id)
+  if(!visible(s)||!s.modal.open||!review.isConnected)return
+  if(!latest||latest.rev!==q.rev){
+   await refreshList(s)
+   return fail('另一窗口已更新或删除此条目，请关闭并重新核对。')
+  }
+  return await K.send(action,data,to,teacher()?'已转入本课教师收件箱，请核对后再入库':'已保存到个人知识库，未投稿')
+ }finally{s.transferring=submit.disabled=false}
+}
+K.brain={entry,dirty,drop(){carry=null;reset()}}
+})(globalThis.Kickoff,globalThis.MixBrainStore,globalThis.CourseLibrary)
 
 </script>
 </body></html>
