@@ -22,7 +22,7 @@ function normalize(prev,part,p){
   m.alternatives=[...new Set(names.map(x=>field(x)).filter(x=>x&&x!==m.name))]
   if(m.alternatives.length>12||m.alternatives.length&&!m.name)throw Error('请先填写默认文字模型，并将其他文字模型控制在 12 个以内。')
   if(!base&&(m.name||m.asr||m.vision))throw Error('填写模型标识时，请同时提供 API 根地址。')
-  if(base&&!m.name&&!m.asr&&!m.vision)throw Error('请至少配置一个可用模型。')
+  if(base&&/\/(chat\/completions|responses|audio\/transcriptions|models)$/i.test(base))throw Error('请填写 API 根地址，移除末尾的具体接口路径。')
  }else if(part==='voice'){
   if(!['api','native'].includes(p.dictation)||!['zh-CN','en-US'].includes(p.lang))throw Error('请选择听写方式和语言。')
   if(p.dictation==='api'&&(!next.model.asr||!permitsModel(next.model)))throw Error('请先在大模型 API 中配置语音转写模型和调用范围。')

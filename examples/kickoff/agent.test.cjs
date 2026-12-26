@@ -994,3 +994,145 @@ test('十个预设分别确认后按协议请求模型列表和文字测试，�
  }
  assert.equal(spent,20)
 })
+
+function fakeVault(){
+ const slots=new Map()
+ return {slots,get:id=>slots.get(id),put:(id,value)=>slots.set(id,value),remove:id=>slots.delete(id)}
+}
+test('API 可先保存服务和凭据，待选择模型时不触发正式调用。未勾选钥匙串则保持仅内存',async t=>{
+ const root=temp(t),keychain=fakeVault(),urls=[]
+ const transport=async(url,opts)=>{
+  urls.push(url)
+  assert.equal(opts.headers.authorization,'Bearer local-fixture')
+  return {httpStatus:200,data:Buffer.from('{"data":[{"id":"opt-in"}]}')}
+ }
+ const a=await fixture(t,root,{keychain,transport}),base='https://api.example.com/v1'
+ const data={...C.defaults().model,base,policy:'ask'}
+ const state=await a.call('settings',{part:'model',revision:0,token:'local-fixture',data:{...data,remembered:true}})
+ assert.ok(state.hasModel&&!state.canModel)
+ assert.equal(state.config.model.name,'')
+ assert.ok(state.config.model.savedAt)
+ assert.equal(state.modelAccess.remembered,false)
+ assert.equal(keychain.slots.size,0)
+ await a.call('model-test',{revision:1,address:base,consented:true},400)
+ await a.call('start',{...sample,revision:1,model:true,sensitive:false,approvedBase:base},400)
+ assert.deepEqual(urls,[])
+ const probe=await a.call('model-probe',{revision:1,address:base,name:'',approved:true,consented:true,policy:'ask',format:'chat'})
+ assert.deepEqual(probe.models,['opt-in'])
+ assert.deepEqual(urls,[base+'/models'])
+ await a.stop()
+ const b=await fixture(t,root,{keychain,transport})
+ const saved=await b.call('state')
+ assert.equal(saved.config.model.base,base)
+ assert.equal(saved.hasModel,false)
+ assert.equal(saved.canModel,false)
+ await b.call('settings',{part:'model',data:{...data,base:base+'/chat/completions'},revision:1},400)
+})
+test('本机钥匙串需明确勾选，重启后可用、不会回显，修订模型保留，同一主机换路径不带走凭据',async t=>{
+ const root=temp(t),keychain=fakeVault(),seen=[],value='fixture-'+randomUUID()
+ const transport=async(url,o)=>{
+  seen.push([url,o.headers.authorization===('Bearer '+value)])
+  return {httpStatus:200,data:Buffer.from('{"choices":[{"message":{"content":"OK"}}]}')}
+ }
+ const base='https://api.example.com/v1',data={...C.defaults().model,base,policy:'ask',name:'trial'}
+ const a=await fixture(t,root,{keychain,transport})
+ const state=await a.call('settings',{part:'model',data,token:value,remember:true,revision:0})
+ assert.ok(state.modelAccess.available&&state.modelAccess.remembered&&state.hasModel)
+ assert.equal(keychain.slots.size,1)
+ assert.ok(!JSON.stringify(state).includes(value))
+ await a.stop()
+ const b=await fixture(t,root,{keychain,transport}),reopened=await b.call('state')
+ assert.ok(reopened.hasModel&&reopened.modelAccess.remembered&&!reopened.modelAccess.locked)
+ assert.ok(!JSON.stringify(reopened).includes(value))
+ const probe={address:base,policy:'ask',consented:true,approved:true,name:'trial',format:'chat',revision:1}
+ await b.call('model-probe',probe)
+ await b.call('model-probe',{...probe,address:base+'/different'})
+ assert.deepEqual(seen,[[base+'/chat/completions',true],[base+'/different/chat/completions',false]])
+ const edited=await b.call('settings',{part:'model',data:{...data,name:'other'},revision:1})
+ assert.ok(edited.hasModel&&edited.modelAccess.remembered)
+ const switched=await b.call('settings',{part:'model',data:{...data,base:base+'/other'},revision:2})
+ assert.ok(!switched.hasModel&&!switched.modelAccess.remembered)
+ assert.equal(keychain.slots.size,0)
+ await b.stop()
+ for(const name of fs.readdirSync(root).filter(x=>x.startsWith('local.sqlite')))assert.ok(!fs.readFileSync(path.join(root,name)).includes(value))
+})
+test('钥匙串保存失败或锁定不伪报成功，重新输入后可移除，也可切回会话内使用',async t=>{
+ const root=temp(t),keychain=fakeVault()
+ const base='https://api.example.com/v1',data={...C.defaults().model,base,name:'sample',policy:'ask'}
+ const args={part:'model',data,token:'fixture-key',remember:true,revision:0}
+ const broken=()=>{throw Error('fixture-key')}
+ const a=await fixture(t,root,{keychain:{...keychain,put:broken}})
+ const fail=await a.call('settings',args,400)
+ assert.match(fail.error,/未保存/)
+ assert.doesNotMatch(fail.error,/fixture-key/)
+ assert.equal((await a.call('state')).config.revision,0)
+ await a.stop()
+ const b=await fixture(t,root,{keychain})
+ await b.call('settings',args)
+ await b.stop()
+ const c=await fixture(t,root,{keychain:{...keychain,get:broken}})
+ const locked=await c.call('state')
+ assert.ok(locked.modelAccess.locked&&!locked.hasModel&&!locked.modelAccess.remembered)
+ await c.call('settings',{...args,token:'',revision:1},400)
+ assert.equal(keychain.slots.size,1)
+ const reset=await c.call('settings',{...args,token:'replace',revision:1})
+ assert.ok(reset.hasModel&&!reset.modelAccess.locked)
+ const once=await c.call('settings',{part:'model',data,remember:false,revision:2})
+ assert.ok(once.hasModel&&!once.modelAccess.remembered)
+ assert.equal(keychain.slots.size,0)
+ await c.call('settings',{...args,revision:3})
+ const off=await c.call('settings',{part:'model',clear:true,remember:true,data,revision:4})
+ assert.equal(keychain.slots.size,0)
+ assert.ok(!off.hasModel&&!off.modelAccess.remembered&&!off.modelAccess.locked)
+})
+test('代理保留地址仅提示当前域名，教师确认后才记录准确域名，其他服务仍拦截',async t=>{
+ const transport=async(url,opts)=>{
+  const host=new URL(url).hostname
+  if(!opts.proxyHosts.includes(host))throw Object.assign(Error('private'),{proxyHost:host})
+  return {httpStatus:200,data:Buffer.from('{"choices":[{"message":{"content":"OK"}}]}')}
+ }
+ const s=await fixture(t,temp(t),{transport})
+ const probe={revision:0,address:'https://api.example.com',name:'trial',format:'chat',policy:'ask',consented:true,approved:true}
+ const blocked=await s.call('model-probe',probe)
+ assert.equal(blocked.passed,false)
+ assert.equal(blocked.proxyHost,'api.example.com')
+ assert.deepEqual((await s.call('state')).config.proxyHosts,[])
+ const cfg=await s.call('settings',{part:'network',revision:0,data:{hosts:'api.example.com'}})
+ assert.deepEqual(cfg.config.proxyHosts,['api.example.com'])
+ assert.equal((await s.call('model-probe',{...probe,revision:1})).passed,true)
+ assert.equal((await s.call('model-probe',{...probe,revision:1,address:'https://other.example.com'})).passed,false)
+ assert.equal(N.approvedAddress('192.168.0.1','api.example.com',['api.example.com']),false)
+})
+
+test('钥匙串锁定时不裸发请求，只有教师能恢复当前配置，恢复不修改课程和地址',async t=>{
+ const root=temp(t),keychain=fakeVault(),value='restore-'+randomUUID()
+ const data={...C.defaults().model,base:'https://api.example.com/v1',name:'trial',policy:'ask'}
+ const a=await fixture(t,root,{keychain})
+ await a.call('settings',{part:'model',data,token:value,remember:true,revision:0})
+ await a.stop()
+ let locked=true,calls=0
+ const store={...keychain,get:id=>{if(locked)throw Error(value);return keychain.get(id)}}
+ const transport=async(url,o)=>{
+  calls++
+  assert.ok(o.headers.authorization==='Bearer '+value)
+  return {httpStatus:200,data:Buffer.from('{"choices":[{"message":{"content":"OK"}}]}')}
+ }
+ const b=await fixture(t,root,{keychain:store,transport})
+ const state=await b.call('state')
+ assert.ok(!state.hasModel&&!state.canModel&&state.modelAccess.locked)
+ const probe={address:data.base,policy:'ask',approved:true,consented:true,name:data.name,format:'chat',revision:1}
+ await b.call('model-probe',probe,400)
+ await b.call('model-test',probe,400)
+ const denied=await b.call('model-restore',{revision:1},400)
+ assert.ok(!JSON.stringify(denied).includes(value))
+ assert.equal(calls,0)
+ locked=false
+ await b.call('model-restore',{revision:1,user:'student'},400)
+ await b.call('model-restore',{revision:0},400)
+ const restored=await b.call('model-restore',{revision:1})
+ assert.ok(restored.hasModel&&restored.canModel&&!restored.modelAccess.locked)
+ assert.deepEqual(restored.config,state.config)
+ assert.ok(!JSON.stringify(restored).includes(value))
+ assert.equal((await b.call('model-probe',probe)).passed,true)
+ assert.equal(calls,1)
+})

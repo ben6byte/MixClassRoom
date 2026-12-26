@@ -59,7 +59,9 @@ async function probe(p,cfg,saved,opts){
  }catch(e){
   opts.signal.throwIfAborted()
   httpStatus=e.httpStatus||httpStatus
-  return finish(false,reason(e,httpStatus,list))
+  const failure=finish(false,reason(e,httpStatus,list))
+  if(e.proxyHost&&e.proxyHost===new URL(base).hostname)failure.proxyHost=e.proxyHost
+  return failure
  }
 }
 module.exports={probe}

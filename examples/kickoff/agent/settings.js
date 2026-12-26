@@ -18,17 +18,38 @@ const bare=value=>value.trim().replace(/\/+$/,'')
 const providerAt=value=>providers.find(x=>x.base===bare(value))
 if(typeof module==='object'&&module.exports){module.exports={providers,providerAt};return}
 function providerPanel(){
- const button=(title,key,short=false)=>'<button type="button" data-service="'+key+'" title="'+E(title)+'" aria-pressed="false">'+E(short||title)+'</button>'
- return '<div class="mxa-services" role="group" aria-label="选择 API 服务商">'+
-  ['国内','国外'].map(region=>'<div role="group" aria-label="'+region+'服务商"><strong>'+region+'</strong>'+
-   providers.filter(p=>p.region===region).map(p=>button(p.name,providers.indexOf(p),p.label)).join('')+'</div>').join('')+
-  '<div class="mxa-service-info">'+button('自定义 / 本机','custom')+'<div aria-live="polite" class="mxa-service-note"></div></div></div>'
+ const groups=['国内','国外'].map(region=>'<optgroup label="'+region+'服务商">'+providers.filter(p=>p.region===region)
+  .map(p=>'<option value="'+E(p.base)+'">'+E(p.name)+'</option>').join('')+'</optgroup>').join('')
+ return '<div class="mxa-services"><label><span>模型服务商</span><select aria-label="模型服务商">'+
+  '<option value="">自定义 / 本机</option>'+groups+'</select></label></div>'
+}
+function savedModel(s){
+ const m=s.config.model,profile=providerAt(m.base)
+ if(!m.base)return '<div class="mxa-no-model">选择服务商后自动填入地址和协议。可先保存密钥，稍后再选模型。</div>'
+ const status=s.hasModel?(s.modelAccess?.remembered?'密钥已存入钥匙串':'密钥仅本次有效'):
+  s.modelAccess?.locked?'钥匙串暂不可用':'未设置密钥'
+ const name=profile?.label||'自定义 / 本机'
+ const date=m.savedAt?new Date(m.savedAt):null
+ const when=date&&Number.isFinite(date.getTime())?date.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''
+ return '<section class="mxa-saved-model" aria-label="已保存的 API 配置">'+
+  '<div><span>已保存</span><strong>'+E(name)+'</strong><b>'+E(m.name||'待选择文字模型')+'</b>'+
+  '<small>'+E(status)+'</small></div><div><span>'+E(m.base)+'</span>'+(when?'<time>'+E(when)+' 保存</time>':'')+'</div></section>'
+}
+function modelSecret(s){
+ const locked=s.modelAccess?.locked,stored=s.modelAccess?.remembered
+ const hint=s.hasModel?'••••••••  留空保留，输入可替换':'只粘贴密钥值，不含 Bearer'
+ return '<label><span>API 密钥</span><input name="token" type="password" maxlength="2048" autocomplete="new-password" spellcheck="false" placeholder="'+hint+'"></label>'+
+  '<div class="mxa-key-options">'+
+  (s.modelAccess?.available?check('remember','保存到这台 Mac 的钥匙串',stored||locked):
+    sub('密钥仅在本机服务运行期间有效。'))+
+  (s.hasModel||locked?check('clear','移除已保存的密钥'):'')+'</div>'+
+  (locked&&s.modelAccess?.available?btn('重新读取钥匙串','agRestoreModel',{},'soft'):'')+
+  (locked?sub('暂时无法读取钥匙串。请解锁并重试，或在本机重新填写密钥。'):'')
 }
 function bindProviders(f){
- const area=f.querySelector('.mxa-services'),info=area.querySelector('.mxa-service-note')
+ const picker=f.querySelector('.mxa-services select'),info=f.querySelector('.mxa-service-note')
  const fields=f.elements,base=fields.base,token=fields.token,initial=G.state.config.model
  const initialPlaceholder=token.placeholder,initialName=fields.name.placeholder
- const maskLabel=token.closest('label').querySelector('span'),initialSecret=maskLabel.textContent
  const badge=f.closest('.mxa-prefs').querySelector('header > :last-child')
  const updatePolicy=()=>{badge.textContent=modelTitle(fields.policy.value)}
  fields.policy.addEventListener('change',updatePolicy)
@@ -36,24 +57,24 @@ function bindProviders(f){
  const cache=new Map()
  const key=()=>bare(base.value)
  const remember=()=>cache.set(key(),Object.fromEntries(['base','format','policy',...fieldsForService].map(k=>[k,fields[k].value])))
- let tokenFor='',custom='',forceCustom=false
+ let tokenFor='',custom=''
+ const rememberInitially=!!fields.remember?.checked
+ const dirty=f.closest('.mxa-prefs').querySelector('.mxa-dirty')
+ const trackEdits=()=>{dirty.hidden=false}
+ f.addEventListener('input',e=>{if(!e.target.closest('.mxa-connection'))trackEdits()})
  function refresh(){
-  const profile=forceCustom?undefined:providerAt(base.value)
-  for(const btn of area.querySelectorAll('button[data-service]')){
-   const isCustom=btn.dataset.service==='custom'
-   btn.setAttribute('aria-pressed',String(isCustom?!profile:profile===providers[Number(btn.dataset.service)]))
-  }
+  const profile=providerAt(base.value)
+  picker.value=profile?.base||''
   const switched=key()!==bare(initial.base)
   updatePolicy()
-  maskLabel.textContent=switched&&G.state.hasModel?'密钥 · 需为当前地址单独填写':initialSecret
-  token.placeholder=switched?'仅使用当前服务的密钥，不沿用其他地址的密钥':initialPlaceholder
+  token.placeholder=switched?'填写当前地址的密钥，不会沿用其他服务的密钥':initialPlaceholder
   if(fields.clear){
    fields.clear.closest('label').hidden=switched
    if(switched)fields.clear.checked=false
   }
   fields.name.placeholder=profile?'例如 '+profile.example:initialName
   info.innerHTML=profile?E(profile.note)+' <a href="'+E(profile.docs)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">官方说明 ↗</a>':
-   '填写兼容接口，或选择上方服务商自动填入地址。'
+   '可填兼容的 HTTPS 根地址或本机模型地址。'
   const fill=f.querySelector('.mxa-fill-example')
   fill.hidden=!profile
   if(profile){fill.title='填入 '+profile.example;fill.setAttribute('aria-label','填入示例模型 '+profile.example)}
@@ -65,32 +86,29 @@ function bindProviders(f){
  token.addEventListener('input',()=>{tokenFor=token.value?key():''})
  base.addEventListener('input',()=>{
   if(token.value&&tokenFor&&tokenFor!==key())forgetKey()
-  forceCustom=false
+  if(fields.remember)fields.remember.checked=key()===bare(initial.base)&&rememberInitially
   if(!providerAt(base.value))custom=key()
   refresh()
  })
  base.addEventListener('change',()=>{if(token.value)tokenFor=key()})
- area.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-service]')
-  if(!b)return
-  const isCustom=b.dataset.service==='custom',next=isCustom?null:providers[Number(b.dataset.service)]
-  if(!isCustom&&providerAt(base.value)===next&&!forceCustom)return
-  if(isCustom&&!providerAt(base.value)){base.focus();return}
+ picker.addEventListener('change',()=>{
+  const next=providerAt(picker.value)
   const target=next?.base||custom
-  if(key()&&key()!==target&&token.value&&!confirm('切换服务商会清空输入框中尚未保存的密钥。继续切换？'))return
+  if(key()===target)return
+  if(key()&&token.value&&!confirm('切换服务商会清空输入框中尚未保存的密钥。继续切换？')){refresh();return}
   if(!providerAt(base.value))custom=key()
   remember()
-  if(key()&&key()!==target)forgetKey()
+  if(key())forgetKey()
   if(token.value)tokenFor=target
   const stored=cache.get(target)
   base.value=target
   fields.format.value=stored?.format||next?.format||'chat'
   fields.policy.value=fields.policy.value==='off'?'off':stored?.policy||(next?'ask':'local')
   for(const k of fieldsForService)fields[k].value=stored?.[k]||''
-  forceCustom=isCustom
+  if(fields.remember)fields.remember.checked=target===bare(initial.base)&&rememberInitially
   refresh()
   fields.format.dispatchEvent(new Event('input',{bubbles:true}))
-  if(isCustom)base.focus()
+  if(!next)base.focus()
  })
  f.querySelector('.mxa-fill-example').onclick=()=>{
   const item=providerAt(base.value)
@@ -133,11 +151,33 @@ function connectionMessage(f,state,title,detail='',models=[]){
   select.onchange=()=>{
    if(!select.value)return
    f.elements.name.value=select.value
+   f.elements.name.dispatchEvent(new Event('input',{bubbles:true}))
    connectionMessage(f,'info','已填入模型 ID','再点「测试连接」，检查该模型能否返回文字。')
   }
   target.append(select)
  }
  target.scrollIntoView({block:'nearest'})
+}
+function offerProxy(f,host){
+ const box=f.querySelector('.mxa-connection')
+ const action=document.createElement('button')
+ action.type='button';action.className='soft'
+ action.textContent='仅为 '+host+' 设置代理兼容'
+ action.onclick=async()=>{
+  if(!action.isConnected||!modal.open)return
+  if(!confirm('确认本机正在使用可信代理？\n仅允许 '+host+' 使用本机代理映射的 198.18 或 198.19 地址，仍校验 HTTPS 证书。此项保存在本机，可在「本机与网络」取消。不会修改系统设置或自动发送密钥。'))return
+  try{
+   const cfg=current(),hosts=[...new Set([...cfg.proxyHosts,host])]
+   action.disabled=true
+   const s=await api('settings',{part:'network',revision:rev,data:{hosts:hosts.join('\n')}})
+   G.apply(s)
+   if(!f.isConnected||!modal.open)return
+   rev=s.config.revision
+   if(action.isConnected)connectionMessage(f,'info','已开启 '+host+' 的代理兼容','表单内容已保留。请再次点击「测试连接」。')
+  }catch(e){if(action.isConnected){action.disabled=false;fail(e.message)}}
+ }
+ box.append(action)
+ box.scrollIntoView({block:'nearest'})
 }
 async function checkConnection(el){
  const f=el.form,fields=f.elements,m=current().model
@@ -179,6 +219,7 @@ async function checkConnection(el){
   const title=result.passed?(name?'连接成功 · '+name:'模型列表可访问'):(result.httpStatus?'服务已响应 · 测试未通过':'连接失败')
   const detail=[result.httpStatus?'HTTP '+result.httpStatus:'',result.ms+' ms',result.message].filter(Boolean).join(' · ')
   connectionMessage(f,result.passed?'success':'error',title,detail,result.models)
+  if(external&&!result.passed&&(result.proxyHost===u.hostname||result.message==='域名指向代理保留地址。请先在「本机与网络」核对代理设置。')&&!current().proxyHosts.includes(u.hostname))offerProxy(f,u.hostname)
  }catch(e){
   if(probe===ticket&&el.isConnected&&modal.open)connectionMessage(f,'error','测试未完成',e.message)
  }finally{
@@ -202,13 +243,14 @@ function models(s){
   sub('发送“你常用哪种学习工具？”并要求改为必答。不会发送当前问卷。')+
   '<details><summary>测试资料整理</summary>'+sub('用默认文字模型整理一句关于运动轴线的示例。')+
    btn('发送示例并测试','agTest',{},'soft')+'</details></section>':''
- return '<header><h3>大模型 API</h3>'+tag(modelTitle(m.policy))+'</header>'+
-  sub('选服务商后自动填入地址和协议。模型 ID 留空时，先点「测试连接」读取列表，选好模型再保存。')+
-  form('agSet',providerPanel()+grid(select('policy','调用范围',[['local','仅允许本机模型'],['ask','允许外部服务，每次确认'],['off','停用模型 API']],m.policy),
-   select('format','接口协议',[['chat','Chat Completions'],['responses','Responses']],m.format))+
-   optional('base','API 根地址（含版本路径）',m.base,400,'https://服务域名/v1 或 http://127.0.0.1:端口/v1')+
+ return '<header><h3>大模型 API</h3><small class="mxa-dirty" hidden>有修改未保存</small>'+tag(modelTitle(m.policy))+'</header>'+
+  savedModel(s)+
+  form('agSet',grid(providerPanel(),select('policy','调用范围',[['local','仅允许本机模型'],['ask','允许外部服务，每次确认'],['off','停用模型 API']],m.policy))+
+   '<div class="mxa-service-note" aria-live="polite"></div>'+
+   '<div class="mxa-grid mxa-base-grid">'+optional('base','API 根地址（含版本路径）',m.base,400,'https://服务域名/v1 或 http://127.0.0.1:端口/v1')+
+   select('format','接口协议',[['chat','Chat Completions'],['responses','Responses']],m.format)+'</div>'+
    grid('<div class="mxa-service-model">'+optional('name','默认文字模型 ID',m.name,96,'留空可测试读取模型列表')+'<button class="mxa-fill-example" type="button" hidden>填入示例</button></div>',optional('alternatives','其他文字模型 ID（选填）',(m.alternatives||[]).join(', '),1300,'同一服务，逗号分隔，最多 12 个'))+
-   secret(s.hasModel)+
+   modelSecret(s)+
    '<details class="mxa-advanced"><summary>语音、视觉与调用上限</summary>'+
    grid(optional('asr','语音转写模型 ID（选填）',m.asr),optional('vision','视觉模型 ID（选填）',m.vision),
     select('lang','识别语言',[['zh-CN','中文'],['en-US','英语']],m.lang),n('minutes','单份资料最长分钟数',m.minutes,1,180),
@@ -346,8 +388,18 @@ Object.assign(H,{
   found=null
   await G.refresh();render(tab)
  },
+ async agRestoreModel(_,el){
+  const f=el.form
+  if(!f.closest('.mxa-prefs').querySelector('.mxa-dirty').hidden)return fail('请先保存或撤销当前输入，再重新读取钥匙串。')
+  const revision=rev
+  await busy(el,'正在读取…',async()=>{
+   const result=await api('model-restore',{revision})
+   if(el.isConnected&&modal.open)saved(result,'钥匙串已解锁，可测试连接。')
+   else G.apply(result)
+  })
+ },
  async agSet(p,el){
-  const {part,clear,...data}=p
+  const {part,clear,remember,...data}=p
   const token=(data.token||'').trim();delete data.token
   const cfg=current(),revision=rev
   if(part==='model'){
@@ -357,8 +409,8 @@ Object.assign(H,{
     connectionMessage(el,'error','尚未保存','还需要 API 根地址。输入框里的密钥已保留，请补充地址并测试连接。')
     return
    }
-   if(data.base&&![data.name,data.asr,data.vision].some(x=>x?.trim())){
-    connectionMessage(el,'info','请选择一个模型','点击「测试连接」读取模型列表，或手动填写模型 ID 后再保存。')
+   if(!data.base&&!cfg.model.base&&!data.name&&!data.asr&&!data.vision){
+    connectionMessage(el,'error','尚未保存','请先选择服务商或填写 API 根地址。')
     return
    }
    for(const key of ['calls','daily','minutes'])data[key]=Number(data[key])
@@ -367,12 +419,18 @@ Object.assign(H,{
   if(part==='skill')data.points=Number(data.points)
   if(clear&&token)return fail('如要更换密钥，取消勾选清除并输入新值。')
   if(part==='mcp'&&data.url===local&&token)return fail('本机示例不使用密钥，请清空输入。')
+  if(part==='model'){
+   const changing=bare(cfg.model.base)!==bare(data.base)
+   const forget=cfg.model.base&&(G.state.hasModel||G.state.modelAccess?.locked)&&(changing||clear)
+   if(forget&&!confirm('保存后将移除当前配置的密钥。请先确定仍能从服务商处获取密钥。继续保存？'))return
+   if(!forget&&!remember&&G.state.modelAccess?.remembered&&!confirm('将从钥匙串移除密钥，仅保留到本机服务关闭。继续？'))return
+  }
   if((part==='model'&&cfg.model.base!==data.base||part==='mcp'&&cfg.mcp.url!==data.url)&&token&&!confirm('请核对将使用新密钥的服务地址\n'+(data.url||data.base)))return
   await busy(el,'正在保存…',async()=>{
-   const result=await api('settings',{part,data,token,clear,revision})
+   const result=await api('settings',{part,data,token,clear,remember,revision})
    if(el.elements.token)el.elements.token.value=''
    if(el.isConnected&&modal.open){
-    saved(result,part==='alias'?'入口名称已更新。':part==='skill'?'已保存 V'+result.config.skill.version+'，新整理任务将按此执行。':'设置已保存。')
+    saved(result,part==='model'&&result.config.model.base&&!result.config.model.name?'配置已保存。可点「测试连接」选择文字模型。':part==='alias'?'入口名称已更新。':part==='skill'?'已保存 V'+result.config.skill.version+'，新整理任务将按此执行。':'设置已保存。')
     if(part==='mcp'&&result.config.mcp.enabled)modal.querySelector('[data-a=agDiscover]')?.scrollIntoView({block:'center'})
    }else G.apply(result)
   })

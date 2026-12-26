@@ -2,6 +2,7 @@
 // This local profile has exactly one trusted operator. It is never mounted by the members/pilot servers.
 const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto')
 const {storage}=require('./store.cjs')
+const {modelKeys}=require('./model-keys.cjs')
 const {modelClient,mcpClient,normalize,credential,permitsModel}=require('./connect.cjs')
 const {request}=require('./net.cjs')
 const memory=require('./memory.cjs')
@@ -34,12 +35,14 @@ async function body(req,binary,cap=maxBytes){
 function localAgent(root,options={}){
  const store=storage(root),readers=options.readers||createReaders(root),token=randomUUID()
  const secrets={model:'',mcp:''},transport=options.transport||request,controls=new Set()
+ const keys=modelKeys(root,store,options.keychain,secrets)
  let getState,port,demo,sampleFiles,discovered=[]
  const getCourse=id=>getState().courses.find(c=>c.id===id)
  const samples=()=>sampleFiles??=buildSamples(path.join(root,'samples')).catch(e=>{sampleFiles=null;throw e})
  const queue=tasks({root,store,readers,secrets,samples,transport,port:()=>port,getCourse})
+ const canUseModel=m=>!!(permitsModel(m)&&(m.name||m.asr||m.vision)&&(!m.remembered||secrets.model))
  const ready=()=>({config:store.config(),capabilities:readers.capabilities,hasModel:!!secrets.model,hasMcp:!!secrets.mcp,
-  used:store.calls(),canModel:!!permitsModel(store.config().model),jobs:queue.snapshot()})
+  modelAccess:keys.status(),used:store.calls(),canModel:canUseModel(store.config().model),jobs:queue.snapshot()})
  const current=p=>{
   const cfg=store.config()
   ok(cfg.revision===p.revision,'设置已更新，请重新打开后核对。')
@@ -60,7 +63,8 @@ function localAgent(root,options={}){
    if(!next[part][key]||next[part][key]==='local:teaching')change=''
    if(part==='mcp'&&(change!==secrets.mcp||p.clear))next.mcp.allowed=[]
   }
-  store.set('config',next)
+  if(part==='model')keys.save(cfg,next,p,change)
+  else store.set('config',next)
   if(change!==undefined)secrets[part]=change
   for(const c of controls)c.abort()
   discovered=[]
@@ -76,6 +80,7 @@ function localAgent(root,options={}){
   try{
    ok(p.consented===true,'请先核对即将发送的内容。')
    if(op==='model-probe'){
+    if(cfg.model.remembered&&!secrets.model&&p.address===cfg.model.base&&!p.token&&!p.clear)throw Error('请先重新读取钥匙串，或填写当前 API 密钥。')
     const result=await probe(p,cfg,secrets.model,{...opts,spend:()=>store.spend(cfg.model.daily)})
     signal.throwIfAborted()
     return {...result,used:store.calls()}
@@ -85,7 +90,7 @@ function localAgent(root,options={}){
     ok(getCourse(p.course),'请先进入课程。')
     ok(!voice||p.mode===(cfg.dictation||'native'),'语音设置已更改。')
     if(!native){
-     ok(permitsModel(m)&&p.address===m.base,'请核对 API 地址与调用范围。')
+     ok(canUseModel(m)&&p.address===m.base,'请核对 API 地址、密钥与调用范围。')
      if(new URL(m.base).hostname!=='127.0.0.1')ok(p.approved===true,'外部服务需要本次明确授权。')
     }
     const client=modelClient(m,secrets.model,{...opts,spend:()=>store.spend(m.daily)})
@@ -99,6 +104,7 @@ function localAgent(root,options={}){
     return {...result,used:store.calls()}
    }
    if(op==='model-test'){
+    ok(canUseModel(cfg.model),'请先选择并保存模型 ID。')
     ok(p.address===cfg.model.base,'模型地址不一致，请刷新。')
     const client=modelClient(cfg.model,secrets.model,{...opts,spend:()=>store.spend(cfg.model.daily)})
     const message=await client.test()
@@ -136,7 +142,19 @@ function localAgent(root,options={}){
    ok(c,'请先进入课程。')
    return memory.summarize(c)
   }
-  if(op==='settings')return settings(p,current(p))
+  if(op==='model-restore'){
+   const cfg=current(p)
+   ok(cfg.model.remembered&&!secrets.model,'请先确认需要恢复的钥匙串配置。')
+   await keys.prepare({part:'model'})
+   current(p)
+   keys.restore()
+   return ready()
+  }
+  if(op==='settings'){
+   current(p)
+   await keys.prepare(p)
+   return settings(p,current(p))
+  }
   if(['model-test','model-probe','survey-edit','survey-voice','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p),bytes,res)
   if(op==='mcp-allow'){
    const cfg=current(p)
@@ -149,6 +167,7 @@ function localAgent(root,options={}){
   }
   if(op==='upload'||op==='start'){
    current(p)
+   if(p.model&&keys.status().locked)throw Error('请先解锁模型钥匙串，或仅使用本机处理。')
    ok(p.licence===true,'请先确认资料处理权限。')
    if(bytes){
     ok(!p.url&&!p.mediaURL&&!p.sample,'请每次上传一个原件。')
