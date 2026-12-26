@@ -48,6 +48,25 @@ function article(raw,origin){
   }catch{}
  }
  const lines=plain(stripped(main.replace(/\r?\n/g,' ').replace(/<\/?(?:h[1-6]|p|li|article|div|blockquote|section|tr|br|figcaption)\b[^>]*>/gi,'\n')),'网页')
+ // Structured public video references are data, never execute page code.
+ const include=src=>{
+  if(!origin||typeof src!=='string'||!src.trim()||src.length>290||media.length>=8)return
+  try{
+   const u=sourceURL(new URL(src,origin).href)
+   if(u.href!==origin&&!media.includes(u.href))media.push(u.href)
+  }catch{}
+ }
+ for(const [tag] of raw.matchAll(/<meta\b[^>]{1,1600}>/ig)){
+  if(/^og:video(?::secure_url|:url)?$/i.test(attribute(tag,'property')))include(attribute(tag,'content'))
+ }
+ for(const [,tag,doc] of raw.matchAll(/(<script\b[^>]{0,800}>)([\s\S]*?)<\/script\s*>/ig)){
+  if(doc.length>65536||attribute(tag,'type').toLowerCase()!=='application/ld+json')continue
+  try{
+   const data=JSON.parse(doc)
+   const entries=Array.isArray(data)?data:Array.isArray(data?.['@graph'])?data['@graph']:[data]
+   for(const obj of entries.slice(0,30))if(obj?.['@type']==='VideoObject')include(obj.contentUrl)
+  }catch{}
+ }
  return {title,lines,images,media}
 }
 function detect(buf,type='',name=''){

@@ -43,6 +43,9 @@ function skills(s,old){
  const k=old||s.config.skill,h=s.config.history
  return '<header><h3>从原件提取教学知识</h3>'+tag('当前 V'+s.config.skill.version)+'</header>'+
   sub('采用可编辑的教学步骤。原件入库后，技能可以整理内容、自动关联节点和拟定课堂追问。审核与引用由教师决定。')+
+  '<details class="mxa-more"><summary>视频号原片 · WorkBuddy 接收</summary>'+
+   sub('在弥帧大脑粘贴分享链接和备注。点「接收原片」可选择 mix-download-skill 的案例文件夹，或查看本条视频的接收目录。')+
+   sub('只接收分享编号一致的本机 MP4。下载由 WorkBuddy 完成，这里不读取元宝登录信息。原片到达后按下方设置整理。')+'</details>'+
   '<div class="mxa-presets">'+presets.map((p,i)=>btn(p.name,'agPreset',{i},'soft')).join('')+
     btn('导入配置','agImportSkill',{},'text')+btn('导出当前版本','agExportSkill',{},'text')+
     '<input id="mxa-import" type="file" accept=".json" hidden></div>'+

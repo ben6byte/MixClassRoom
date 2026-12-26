@@ -117,8 +117,8 @@ function filters(v,isWebsite=false){
 const fmt=f=>f.format||'文本'
 const useOf=f=>f.purpose||'未标用途'
 const linked=(v,f)=>quoted(v).includes(f.id)
-const reviewLink=f=>btn(f.agent.stage==='ready'?(f.agent.deferred?'继续复核':'人工审核'):'查看进度','agOpen',{id:f.agent.jobId},'soft')
-const reviewStatus=f=>f.agent.deferred?'存疑待复核':f.agent.stage==='ready'?'待人工审核':f.agent.storedAt?'原件已入库':'来源已保存'
+const reviewLink=f=>btn(f.agent.stage==='waiting'?'接收原片':f.agent.stage==='ready'?(f.agent.deferred?'继续复核':'人工审核'):'查看进度','agOpen',{id:f.agent.jobId},'soft')
+const reviewStatus=f=>f.agent.stage==='waiting'?'等待原片':f.agent.deferred?'存疑待复核':f.agent.stage==='ready'?'待人工审核':f.agent.storedAt?'原件已入库':'来源已保存'
 const fBadge=(v,f,valid)=>!valid?tag('授权失效','amber'):linked(v,f)?tag('本课已引用','green'):tag(f.study?'允许自学':'仅教师',f.study?'green':'')
 function resourceLine(v,{f,valid,path},inbox){
  const a=linked(v,f)
@@ -133,7 +133,7 @@ function detail(v,g,entry,inbox){
  const {f,path,valid}=entry,nodes=f.nodeIds||[],a=linked(v,f)
  if(f.status==='stored')return '<div class="kb-detail"><h2>'+E(f.title)+'</h2><div class="kb-badges">'+tag(fmt(f))+tag(reviewStatus(f),'amber')+tag('仅教师')+'</div>'+
   '<p>'+E(f.content)+'</p><small>'+E(f.source)+'</small><h3>自动关联</h3>'+
-  (f.agent.stale?sub('图谱或审核经验已变化，打开审核时将重新匹配。'):nodes.map(id=>tag(A.get(g,id)?.title||'原节点已移除')).join('')||sub('暂未关联节点。'))+
+  (f.agent.stage==='waiting'?sub('收到原片后，智能体将提取内容并关联本课图谱。'):f.agent.stale?sub('图谱或审核经验已变化，打开审核时将重新匹配。'):nodes.map(id=>tag(A.get(g,id)?.title||'原节点已移除')).join('')||sub('暂未关联节点。'))+
   sub('审核通过后即可用于备课。')+'<div class="kb-footer">'+reviewLink(f)+'</div></div>'
  const art=f.art==='axis'?axis(true):['photo','movie','compare'].includes(f.art)?film(f.art==='compare'):''
  const route=path.length>1?'<div class="kb-route">'+path.map(id=>E(A.get(g,id).title)).join('  ›  ')+'</div>':''

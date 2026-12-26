@@ -49,6 +49,7 @@ function updateAgent(state,user,action,p,ctx,store,now=new Date().toISOString())
  if(action==='agentApprove'||action==='agentDefer'){
   const j=store.job(need(p.job,100))
   ok(j?.course===c.id&&j.status==='ready'&&j.ticket===p.ticket,'整理记录已变化，请重新打开本课程的候选内容。')
+  if(j.target==='video')ok(j.assets?.[0]?.kind==='video'&&Number.isFinite(j.duration)&&j.duration>0,'请先取得有效的视频原片。')
   ok(!c.resources.some(f=>f.agent?.jobId===j.id),'这份资料已经确认过，请直接从知识库引用。')
   ok(action==='agentDefer'||p.confirm===true,'核对原文和来源后，请确认本次审核。')
   ok(p.graph===j.graph&&p.graph===nodeVersion(c),'课程图谱有更新，请重新打开核对。')

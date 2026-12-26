@@ -33,6 +33,7 @@ const kinds=Object.entries(B.kinds)
 function composer(){
  return '<section class="mb-compose" aria-label="快速收集"><textarea id="mb-note" rows="3" maxlength="3500" aria-label="随手记" placeholder="记下灵感、摘录，或粘贴一个网页链接…"></textarea>'+
  '<div id="mb-link-line" hidden>'+ic('mbLink')+'<input id="mb-link" autocomplete="off" maxlength="290" type="url" aria-label="网页地址" placeholder="https://">'+btn('取消链接','mbLink',{},'text')+'</div>'+
+ '<div id="mb-video-intent" role="status" hidden></div>'+
  '<div id="mb-file-line" hidden><span></span>'+btn('移除附件','mbRemove',{},'text')+'</div>'+
  '<input hidden type="file" id="mb-photo" accept="image/jpeg,image/png,image/gif,image/webp,image/heic"><input hidden type="file" id="mb-file" accept="'+Object.keys(B.fileTypes).map(s=>'.'+s).join(',')+'">'+
  '<div class="mb-tools"><div class="mb-picks">'+
@@ -75,6 +76,7 @@ function reset(){
  if(!current)return
  current.file=null;current.url.value=current.text.value=''
  current.linkLine.hidden=current.fileLine.hidden=true
+ videoHint(current)
  K.setDirty(false)
 }
 function guarded(){
@@ -82,8 +84,9 @@ function guarded(){
  return current
 }
 function icon(kind){return '<i class="mb-type mb-'+kind+'">'+ic(symbols[kind])+'</i>'}
+const kindLabel=q=>q.detail||(q.kind==='link'&&B.channelId(q.url)?'微信视频号':q.kind==='link'&&B.videoURL(q.url)?'视频链接':B.kinds[q.kind])
 function article(q){
- const label=[({video:'示例短片',photo:'示例图片',article:'示例图文'})[q.sample]||q.detail||B.kinds[q.kind],q.kind==='file'?q.format:'',q.sorted?'已整理':'待整理'].filter(Boolean).join(' · ')
+ const label=[({video:'示例短片',photo:'示例图片',article:'示例图文'})[q.sample]||kindLabel(q),q.kind==='file'?q.format:'',q.sorted?'已整理':'待整理'].filter(Boolean).join(' · ')
  const body=q.text.startsWith(q.title+'\n')?q.text.slice(q.title.length+1).trim():q.text
  const content=body&&body!==q.title?body:q.url||''
  return '<article class="mb-item">'+icon(q.kind)+'<div class="mb-summary"><button type="button" data-a="mbView" data-p="'+esc(JSON.stringify({id:q.id}))+'">'+esc(q.title)+'</button>'+
@@ -102,6 +105,17 @@ function render(s){
  const prompt=s.items.length?btn('清除筛选','mbClear',{},'text'):sub('随手记一笔，或在上方粘贴图片、拖入文件。')
  s.host.innerHTML=list.map(article).join('')||'<div class="mb-empty">'+ic('box')+'<h3>'+empty+'</h3>'+prompt+'</div>'
 }
+K.refreshBrainButtons=()=>{
+ if(!visible(current)||!K.agent?.enabled())return
+ const items=new Map(current.items.map(q=>[q.id,q]))
+ for(const el of current.host.querySelectorAll('[data-a="mbAgent"]')){
+  const q=items.get(JSON.parse(el.dataset.p).id),label=el.querySelector('span')
+  if(q&&label){
+   const next=K.agent.intakeLabel(q)
+   if(label.textContent!==next)label.textContent=next
+  }
+ }
+}
 function storageError(e){
  return e?.name==='QuotaExceededError'?'本机存储空间不足，输入已保留。':'本机存储不可用，请检查浏览器是否允许保存网站数据。'
 }
@@ -112,13 +126,27 @@ async function refreshList(s){
  const recordingsList=(recordings.value||[]).map(q=>({kind:'recording',id:'audio-'+q.key,recordId:q.key,
   at:q.at,rev:q.rev,updated:q.brain?.updated||q.at,detail:'录音拍页 · '+q.duration+' · '+q.pages+' 页',title:q.title,format:'音频',
   text:q.brain?.text??q.marks.join('\n').slice(0,3500),tags:q.brain?.tags||[],sorted:!!q.brain}))
- s.items=[...(cards.value||[]),...recordingsList].sort((a,b)=>b.updated.localeCompare(a.updated))
+ s.items=[...(cards.value||[]).map(q=>K.agent?.enabled()?B.fromNote(q):q),...recordingsList].sort((a,b)=>b.updated.localeCompare(a.updated))
  s.status.textContent=[cards,recordings].some(q=>q.status==='rejected')?storageError(cards.reason||recordings.reason):''
  render(s)
 }
 
+function videoHint(s){
+ const el=s.root.querySelector('#mb-video-intent')
+ if(!el)return
+ let url=''
+ if(!s.file&&K.agent?.enabled()){
+  try{url=s.url.value.trim()?B.urlOf(s.url.value):B.splitLink(s.text.value).url}catch{}
+ }
+ el.hidden=!B.videoURL(url)
+ if(el.hidden){el.textContent='';return}
+ const channel=!!B.channelId(url)
+ el.innerHTML='<i>'+ic('play')+'</i><div><b>'+(channel?'已识别微信视频号':'已识别视频直链')+'</b>'+
+  '<small>点击「收进大脑」即确认有权'+(channel?'接收 WorkBuddy 原片':'下载原片')+'并在本机整理。提取和关联后由你审核。</small></div>'+btn('仅收藏','mbSave',{only:true},'text')
+}
 function attachment(s,file){
  s.file=file||null
+ videoHint(s)
  s.fileLine.hidden=!file
  s.fileLine.querySelector('span').textContent=file?file.name+' · '+(file.size<1048576?Math.ceil(file.size/1024)+' KB':(file.size/1048576).toFixed(1)+' MB'):''
  K.setDirty(dirty())
@@ -150,7 +178,8 @@ K.enhance.brain=()=>{
  }
  carry=null
  s.search.oninput=s.kind.onchange=()=>render(s)
- s.text.oninput=s.url.oninput=()=>K.setDirty(dirty())
+ s.text.oninput=s.url.oninput=()=>{videoHint(s);K.setDirty(dirty())}
+ videoHint(s)
  s.text.onkeydown=e=>{
   if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing){e.preventDefault();H.mbSave().catch(e=>fail(e.message))}
  }
@@ -166,6 +195,19 @@ K.enhance.brain=()=>{
  }
  const compose=root.querySelector('.mb-compose')
  // Only a deliberate paste/drop in the composer is handled. No clipboard reads.
+ s.url.onpaste=e=>{
+  const raw=e.clipboardData?.getData('text/plain')
+  if(!raw||!raw.includes('https://')||!/\s/.test(raw.trim()))return
+  e.preventDefault()
+  try{
+   const {url,text}=B.splitLink(raw)
+   if(!url)throw Error('请粘贴一条公开链接。')
+   const combined=[s.text.value.trim(),text].filter(Boolean).join('\n')
+   if(combined.length>3500)throw Error('备注过长，请删减后再粘贴。')
+   s.text.value=combined;s.url.value=url
+   videoHint(s);K.setDirty(dirty())
+  }catch(err){fail(err.message)}
+ }
  s.text.onpaste=e=>{
   if(!e.clipboardData?.files.length)return
   e.preventDefault();receive(e.clipboardData.files)
@@ -217,11 +259,11 @@ async function write(s,operation,message,after){
  }finally{s.root.inert=false;K.busy=false}
 }
 Object.assign(H,{
- mbSave:async()=>{
+ mbSave:async({only=false}={})=>{
   const s=guarded()
   if(!s.linkLine.hidden&&!s.url.value.trim())return fail('请填写网页地址，或先取消链接。')
   const q=await write(s,()=>s.store.add({text:s.text.value,url:s.url.value},s.file),'已存入本机个人收件箱',()=>{reset();clearFilters(s)})
-  if(q)await K.agent?.intake(q,s.store,s.owner)
+  if(q&&!only)await K.agent?.intake(q,s.store,s.owner,q.kind==='link'&&B.videoURL(q.url))
  },
  mbAgent:async p=>{
   const s=guarded()
@@ -245,7 +287,7 @@ Object.assign(H,{
  mbLink:()=>{
   const s=guarded()
   s.linkLine.hidden=!s.linkLine.hidden
-  if(s.linkLine.hidden){s.url.value='';K.setDirty(dirty());s.text.focus()}
+  if(s.linkLine.hidden){s.url.value='';videoHint(s);K.setDirty(dirty());s.text.focus()}
   else s.url.focus()
  },
  mbFilter:({filter})=>{const s=guarded();s.filter=filter;render(s)},
@@ -259,7 +301,7 @@ Object.assign(H,{
   const key={id:q.id,rev:q.rev}
   clearPreview(s)
   show('收集详情','<div class="mb-detail"><h3>'+esc(q.title)+'</h3>'+
-   sub([q.detail||B.kinds[q.kind],day(q.at),q.sorted?'已整理':'待整理'].join(' · '))+
+   sub([kindLabel(q),day(q.at),q.sorted?'已整理':'待整理'].join(' · '))+
    (q.text?para(q.text,'mb-body'):'')+
    (q.url?'<a class="mb-url" href="'+esc(B.urlOf(q.url))+'" target="_blank" rel="noopener noreferrer">'+esc(q.url)+ic('arrow')+'</a>':'')+
    (q.fileName?'<div id="mb-preview">'+sub(q.fileName)+'</div>':'')+
@@ -314,7 +356,7 @@ Object.assign(H,{
   if(!a)return fail('找不到此来源，请重新核对。')
   if(/^https?:/i.test(a.address)){s.url.value=B.urlOf(a.address);s.linkLine.hidden=false;s.text.value=a.name}
   else s.text.value=a.name+'\n'+a.address
-  s.modal.close();s.text.focus();K.setDirty(true)
+  s.modal.close();s.text.focus();videoHint(s);K.setDirty(true)
  }
 })
 // A separate human review is mandatory before putting any text in course state.

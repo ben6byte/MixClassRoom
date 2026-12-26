@@ -6,18 +6,22 @@ const {request,sourceURL}=require('./net.cjs')
 const {modelClient,permitsModel}=require('./connect.cjs')
 const {nodeVersion,version,identity,latest,history}=require('./memory.cjs')
 const {associate,decide}=require('./association.cjs')
+const {channelId,videoURL}=require('../brain-store.js')
+const {sourceFromNote,shareKey,isShare,repair,waitForVideo,downloadVideo}=require('./video.cjs')
+const {receiver}=require('./workbuddy.cjs')
 const maxBytes=100*1024*1024
 const types={image:'图片',audio:'音频',article:'网页',pdf:'PDF',video:'视频',text:'文本'}
 const approved=(c,j)=>c?.resources.some(f=>f.agent?.jobId===j.id&&f.agent.accepted)
 const publicJob=r=>({id:r.id,brain:r.brain,sample:r.sample,rev:r.rev,course:r.course,title:r.title,source:r.source,status:r.status,
- stage:r.stage,updated:r.updated,storedAt:r.storedAt,autoCount:r.autoIds?.length||0,format:r.format,size:r.assets?.reduce((s,a)=>s+a.size,0)||0,count:r.points?.length||0,calls:r.calls||0,skill:r.skill,version:r.version})
+ channel:channelId(r.url),origin:r.origin,stage:r.stage,updated:r.updated,storedAt:r.storedAt,autoCount:r.autoIds?.length||0,format:r.format,size:r.assets?.reduce((s,a)=>s+a.size,0)||0,count:r.points?.length||0,calls:r.calls||0,skill:r.skill,version:r.version})
 function details(r){
  return {...publicJob(r),assets:r.assets.map(({kind,mime,ext,size,caption})=>({kind,mime,ext,size,caption})),duration:r.duration,points:r.points||[],notes:r.notes||[],lines:r.lines||[],
   matched:r.matched||[],autoIds:r.autoIds||[],graphMethod:r.graphMethod,hints:r.hints||[],memory:r.memory,suggest:r.suggest,method:r.method,question:r.question,ticket:r.ticket,graph:r.graph,goal:r.goal,hasFile:!!r.assets.length,
   author:r.author||'',captions:r.captions||'',title:r.title,url:r.url||'',remark:r.remark||'',sample:r.sample||'',target:r.target,licence:r.licence,proxyHost:r.proxyHost||''}
 }
 function tasks({root,store,secrets,readers,samples,transport=request,port,getCourse}){
- let active
+ const inbox=receiver(root,maxBytes)
+ let active,stopped=false,timer,checking
  const controllers=new Map(),queue=[]
  const runnable=r=>r&&['queued','running'].includes(r.status)
  function cancel(id){
@@ -46,6 +50,7 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
  const indexing=new Map()
  async function review(r){
   const c=getCourse(r.course)
+  if(r.status==='waiting'&&channelId(r.url))return {...details(r),outDir:inbox.folder(r.url)}
   if(r.status!=='ready'||!c)return details(r)
   if(approved(c,r))return {...details(r),currentGraph:nodeVersion(c),hints:[]}
   if(r.graph!==nodeVersion(c)||r.memory!==version(c)||!r.grounded){
@@ -69,7 +74,53 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
    .map(e=>({title:e.title,kept:e.after.includes(m.id),method:e.method,note:e.note}))}))
   return {...details(r),matched,deferred}
  }
- function start(p,asset){
+ // Scan only per-share folders associated with consented, pending jobs.
+ // Local delivery never enables an external model, posts a link or starts a login.
+ function schedule(ms=6000){
+  if(stopped||timer)return
+  timer=setTimeout(()=>{
+   timer=undefined
+   scan().catch(()=>{}).finally(()=>{
+    if(!stopped&&store.jobs().some(j=>j.status==='waiting'&&channelId(j.url)))schedule()
+   })
+  },ms)
+  timer.unref()
+ }
+ async function receive(job){
+  const c=getCourse(job.course)
+  if(job.status!=='waiting'||!channelId(job.url)||!job.licence||!c||approved(c,job))return
+  const {buf,stamp,message}=await inbox.load(job.url,job.caseStamp)
+  if(stopped)return
+  const j=store.job(job.id)
+  if(!j||j.ticket!==job.ticket||j.status!=='waiting'||!buf)return {message}
+  const file=store.asset(buf,'video/mp4','case.mp4')
+  try{
+   return start({resume:j.id,ticket:j.ticket,revision:store.config().revision,course:j.course,brain:j.brain,
+    title:j.title,licence:true},file,{stamp})
+  }finally{store.release([file.key])}
+ }
+ async function scan(){
+  if(checking)return checking
+  checking=(async()=>{
+   for(const j of store.jobs()){
+    if(stopped)break
+    if(j.status==='waiting'&&channelId(j.url))await receive(j).catch(()=>{})
+   }
+  })().finally(()=>{checking=undefined})
+  return checking
+ }
+ function restore(){
+  let pending=false
+  for(let j of store.jobs()){
+   const c=getCourse(j.course)
+   if(!c||c.resources.some(f=>f.agent?.jobId===j.id))continue
+   const fixed=repair(j)
+   if(fixed)j=store.record(fixed)
+   if(j.status==='waiting'&&channelId(j.url))pending=true
+  }
+  if(pending)schedule(0)
+ }
+ function start(p,asset,delivery){
   if(p.licence!==true)throw Error('未获许可时请选择「仅收藏」，不会下载或分析。')
   const cfg=store.config(),skill=cfg.skill
   if(p.revision!==cfg.revision)throw Error('设置已变化，请重新核对数据范围。')
@@ -77,7 +128,8 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   if(!c)throw Error('请先选择课程。')
   const brain=space(p.brain,90)
   if(!brain)throw Error('请先将资料存入个人收件箱。')
-  const url=p.url?sourceURL(p.url).href:'',remarks=text(p.remark,3500),sample=space(p.sample,18)
+  const remarks=text(p.remark,3500),sample=space(p.sample,18)
+  const url=p.url?sourceURL(p.url).href:!p.resume&&!sample&&!asset?sourceFromNote(remarks):''
   const title=space(p.title,90),originLink=asset&&p.originLink?sourceURL(p.originLink).href:''
   if(!title)throw Error('请填写原件标题。')
   if(sample&&!['video','article','photo'].includes(sample))throw Error('没有此示例。')
@@ -86,14 +138,19 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   if(p.model===true&&(!permitsModel(cfg.model)||!Object.values([cfg.model.name,cfg.model.asr,cfg.model.vision]).some(Boolean)))throw Error('模型未配置或当前策略不允许调用。')
   if(p.model===true&&p.approvedBase!==cfg.model.base)throw Error('模型地址已变化，请再次确认。')
   if(p.model===true&&p.sensitive!==false)throw Error('学生个人数据及未公开材料请只在本机整理。')
-  const target=p.target==='video'?'video':'article'
+  const target=videoURL(url)||p.target==='video'||asset?.kind==='video'?'video':'article'
   const prev=p.resume?store.job(p.resume):null
   if(p.resume&&(!prev||prev.course!==c.id||prev.brain!==brain))throw Error('找不到对应的整理记录。')
+  const mediaURL=p.mediaURL?sourceURL(p.mediaURL).href:''
+  const filling=prev?.status==='waiting'
+  if((mediaURL&&(!filling||isShare(mediaURL)||asset))||(asset&&prev&&!filling))throw Error('请只为等待中的视频补充一份原片。')
+  if(filling&&(sample||url||asset&&asset.kind!=='video'||p.model===true))throw Error('请为这条记录提供有效的原片，默认在本机整理。')
+  if(filling&&isShare(prev.url)&&!asset&&!mediaURL)throw Error('请接收 WorkBuddy 案例、选择视频文件或补充公开直链。')
   if(prev?.proxyHost&&p.allowProxy===prev.proxyHost)cfg.proxyHosts=[...new Set([...cfg.proxyHosts,prev.proxyHost])]
-  const key=prev?.key||hash(JSON.stringify([c.id,sample||asset?.key||url||remarks,target,asset?.key?remarks:'']))
-  const old=prev||store.find(key)
+  const key=prev?.key||hash(JSON.stringify([c.id,sample||asset?.key||shareKey(url)||remarks,target,asset?.key?remarks:'']))
+  const old=prev||store.find(key)||(url&&videoURL(url)&&store.jobs().find(j=>j.course===c.id&&j.url&&shareKey(j.url)===shareKey(url)))
   if(old&&runnable(old))return publicJob(old)
-  if(old&&!p.resume&&['ready','manual'].includes(old.status))return {...publicJob(old),duplicate:true}
+  if(old&&!p.resume&&['ready','manual','waiting'].includes(old.status))return {...publicJob(old),duplicate:true}
   if(old&&approved(c,old))throw Error('资料已确认入库，原文和证据已经固定。')
   if(old&&p.resume&&p.ticket!==old.ticket)throw Error('任务已有新版本，请重新打开。')
   // A completed or cancelled job may be retried while its scratch files are still being removed.
@@ -102,34 +159,47 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   const main=old?.assets?.[0]||asset
   const link=old?.url||url
   const data={id:old?.id||randomUUID(),key,intakeAt:old?.intakeAt||new Date().toISOString(),storedAt:old?.storedAt,brain:old?.brain||brain,course:c.id,rev:old?.rev+1||1,ticket:randomUUID(),graph:nodeVersion(c),
-   source:old?.source||link||originLink||(sample||old?.sample?'弥帧示例 · '+title:'本机原件 · '+title),title,url:link,sample:old?.sample||sample,target:old?.target||target,
-   assets:main?[main]:[],remark:remarks,captions:text(p.captions,90000),author:space(p.author,90),status:'queued',stage:'来源已收录，等待整理',
+   source:old?.source||link||originLink||(sample||old?.sample?'弥帧示例 · '+title:'本机原件 · '+title),title:filling?old.title:title,url:link,sample:old?.sample||sample,target:old?.target||target,
+   savedInputs:old?.savedInputs,origin:delivery?'WorkBuddy':filling&&asset?'本机补充':mediaURL?'公开原片地址':old?.origin,caseStamp:delivery?.stamp||old?.caseStamp,
+   format:(old?.target||target)==='video'?'视频':undefined,
+   assets:main?[main]:[],remark:filling?old.remark:remarks,captions:filling?old.captions:text(p.captions,90000),author:filling?old.author:space(p.author,90),status:'queued',stage:'来源已收录，等待整理',
    model:p.model===true,licence:'本人确认可下载、分析和教师备课',calls:0,skill:skill.name,version:skill.version,question:skill.question,
-   goal:space(p.goal,180),notes:[],lines:[],points:[],matched:[],suggest:skill.link}
+   goal:filling?old.goal:space(p.goal,180),notes:[],lines:[],points:[],matched:[],suggest:skill.link}
+  if(!main&&!mediaURL&&!sample&&link&&isShare(link)){
+   store.record(waitForVideo(data))
+   schedule(0)
+   return publicJob(data)
+  }
   store.record(data)
   if(old)store.release(old.assets.slice(1).map(a=>a.key))
   const controller=new AbortController()
   controllers.set(data.id,controller)
-  queue.push({r:data,cfg,controller});pump()
+  queue.push({r:data,cfg,controller,mediaURL});pump()
   return publicJob(data)
  }
  async function pump(){
   if(active)return
   active=true
   while(queue.length){
-   const {r,cfg,controller}=queue.shift(),signal=controller.signal
+   const {r,cfg,controller,mediaURL}=queue.shift(),signal=controller.signal
    const tmp=path.join(root,'tmp-'+r.id)
    try{
     signal.throwIfAborted()
     await fsp.mkdir(tmp,{mode:0o700,recursive:true})
-    await processOne(r,cfg,tmp,signal)
+    await processOne(r,cfg,tmp,signal,mediaURL)
    }catch(e){
     if(!signal.aborted){
      r.status='failed'
      if(e.proxyHost)r.proxyHost=e.proxyHost
      r.stage=e?.message&&/^[\u4e00-\u9fffA-Z]{1}/.test(e.message)&&!/^(Command|Error|ENOENT|EACCES|EPERM|TypeError|Invalid|SyntaxError|Cannot)/.test(e.message)&&!/[\\/]|Bearer|sk-|token=/i.test(e.message)?
       space(e.message,140):'未完成提取，请检查来源、文件格式和连接，或补充文字后再试。'
-     store.record(r)
+     if(r.target==='video'&&r.url&&!(r.duration>0)){
+      const discard=r.assets.map(a=>a.key)
+      waitForVideo(r,'等待原片 · '+r.stage)
+      store.record(r)
+      store.release(discard)
+      if(channelId(r.url))schedule()
+     }else store.record(r)
     }
    }finally{
     if(controllers.get(r.id)===controller)controllers.delete(r.id)
@@ -139,7 +209,7 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   }
   active=false
  }
- async function processOne(r,cfg,tmp,signal){
+ async function processOne(r,cfg,tmp,signal,mediaURL){
   const skill=cfg.skill,model=cfg.model
   const progress=msg=>{signal.throwIfAborted();r.stage=msg;r.status='running';store.record(r)}
   const fetchAllowed=(url,options)=>transport(url,{...options,proxyHosts:cfg.proxyHosts})
@@ -163,25 +233,22 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
     const examples=await samples(),sample=examples[r.sample]
     if(!sample)throw Error('本机无法生成此类样例，请选择图文或导入文件。')
     add(await fsp.readFile(sample.file),sample.format,sample.name)
+   }else if(r.url&&r.target==='video'){
+    progress('下载并核对视频原片')
+    const raw=await downloadVideo(mediaURL||r.url,fetchAllowed,{limit:maxBytes,timeout:120000,signal},progress,!!mediaURL)
+    add(raw.data,raw.type,raw.name)
    }else if(r.url){
     progress('下载已授权原件')
     const raw=await fetchAllowed(r.url,{limit:maxBytes,timeout:120000,signal})
     add(raw.data,raw.headers['content-type']||'',new URL(raw.url).pathname,{origin:raw.url,charset:raw.headers['content-type']||''})
    }else add(Buffer.from(r.remark),'text/plain',r.title)
   }
-  progress('原件已入库，正在提取内容')
+  progress(r.assets[0].kind==='video'?'正在核对视频画面和时长':'原件已入库，正在提取内容')
   let main=r.assets[0],body=store.fileOf(main.key),lines=[]
   if(main.kind==='article'){
    const parsed=article(readText(fs.readFileSync(body),main.charset),main.origin||'')
    if(parsed.title&&r.url&&r.title===new URL(r.url).hostname)r.title=parsed.title
-   if(r.target==='video'){
-    if(!parsed.media.length)throw Error('没有找到可直接下载的视频文件。仅保留来源，请上传获准的原片或粘贴直链。')
-    progress('下载网页中获准的视频')
-    const raw=await fetchAllowed(parsed.media[0],{limit:maxBytes-main.size,timeout:120000,signal})
-    const candidate=add(raw.data,raw.headers['content-type']||'',new URL(raw.url).pathname,{origin:raw.url})
-    if(candidate.kind!=='video')throw Error('网页未返回可用的视频文件。')
-    r.assets=[candidate,main];main=candidate;body=store.fileOf(main.key)
-   }else{
+   if(r.target!=='video'){
     lines=parsed.lines
     if(parsed.images.length)progress('下载正文配图')
     for(const image of parsed.images){
@@ -214,6 +281,7 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   if(main.kind==='audio'||main.kind==='video'){
    const result=await readers.av({file:body,type:main.ext,source:main.kind,signal,tmp,progress,sidecar:r.captions,lang:model.lang,maxMinutes:model.minutes,
     ocr:skill.ocr,extraFrames:skill.extraFrames,transcribe:client&&model.asr?client.transcribe:null,visual:client&&model.vision?client.visual:null})
+   if(main.kind==='video'&&!(Number.isFinite(result.duration)&&result.duration>0))throw Error('无法确认视频时长，请检查原片。')
    lines=result.lines;r.duration=result.duration;r.notes.push(...result.notes)
   }
   const images=r.assets.filter(a=>a.kind==='image')
@@ -228,7 +296,7 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
     lines.push(...observations.map(o=>({kind:'视觉模型观察',text:o.point,picture:1})))
    }else r.notes.push('外部图像理解仅接收 JPEG，当前文件使用本机识别。')
   }
-  if(main.kind!=='text'&&r.remark)lines.push(...plain(r.remark,'教师补充'))
+  if(main.kind!=='text'&&main.kind!=='video'&&r.remark)lines.push(...plain(r.remark,'教师补充'))
   if(!['video','audio'].includes(main.kind)&&r.captions)lines.push(...plain(r.captions,'教师补充'))
   signal.throwIfAborted()
   r.lines=lines.slice(0,1200)
@@ -258,6 +326,6 @@ function tasks({root,store,secrets,readers,samples,transport=request,port,getCou
   if(!r||runnable(r)||controllers.has(id))throw Error('请先暂停处理，再移除。')
   store.forget(id)
  }
- return {start,cancel,snapshot,pending,review,forget,busy:()=>!!controllers.size,stop(){for(const c of controllers.values())c.abort()}}
+ return {start,cancel,snapshot,pending,review,forget,restore,receive,busy:()=>!!controllers.size,stop(){stopped=true;clearTimeout(timer);for(const c of controllers.values())c.abort()}}
 }
 module.exports={tasks,publicJob,details,nodeVersion,maxBytes}

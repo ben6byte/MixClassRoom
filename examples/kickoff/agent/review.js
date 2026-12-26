@@ -21,7 +21,7 @@ function mediaBox(j){
  return '<div class="mxa-source-side"><div id="mxa-media"></div>'+
   '<div class="mxa-metadata"><b>'+E(j.format||'已保存')+(j.duration?' · '+E(stamp(j.duration)):'')+'</b>'+
   (L.safeURL(j.url)?K.link('打开来源',j.url):'')+'</div>'+
-  '<details><summary>来源与原件</summary>'+para(j.source,'mxa-source')+
+  '<details><summary>来源与原件</summary>'+para(j.source,'mxa-source')+(j.origin?sub('原片来自'+(j.origin==='WorkBuddy'?' WorkBuddy · mix-download-skill':j.origin)):'')+
   sub(j.licence)+'<div class="actions">'+assets+'</div>'+sub('网页原始代码以纯文本保存，不在页面执行。')+'</details>'+
   '<div class="mxa-evidence-top"><b>来源证据 · '+j.lines.length+'</b><input type="search" id="mxa-line-search" placeholder="查找原文" aria-label="查找原文"></div>'+
   '<div class="mxa-lines" id="mxa-lines"></div></div>'

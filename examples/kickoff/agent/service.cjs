@@ -120,7 +120,7 @@ function localAgent(root,options={}){
    current(p)
    ok(p.licence===true,'请先确认资料处理权限。')
    if(bytes){
-    ok(!p.url&&!p.resume&&!p.sample,'请每次上传一个原件。')
+    ok(!p.url&&!p.mediaURL&&!p.sample,'请每次上传一个原件。')
     const file=store.asset(bytes,need(p.type||'application/octet-stream',100),need(p.filename,255))
     try{return queue.start(p,file)}finally{store.release([file.key])}
    }
@@ -135,6 +135,12 @@ function localAgent(root,options={}){
    queue.forget(id);return ready()
   }
   if(op==='job')return queue.review(r)
+  if(op==='receive'){
+   ok(p.ticket===r.ticket&&r.status==='waiting'&&r.course===p.course,'资料有更新，请重新打开。')
+   const result=await queue.receive(r)
+   if(result?.message)return {waiting:true,message:result.message}
+   return queue.review(store.job(id))
+  }
   if(op==='content'){
    const a=r.assets[p.index]
    ok(p.ticket===r.ticket&&Number.isSafeInteger(p.index)&&a,'原件有变化，请重新打开。')
@@ -199,6 +205,6 @@ function localAgent(root,options={}){
   const c=getCourse(view.course)
   if(c&&view.resources)view.resources=[...queue.pending(c),...view.resources]
  }
- return {route,inject,allowed,change,library,restore:()=>store.get('room'),attach:fn=>{getState=fn},runId:store.runId,close}
+ return {route,inject,allowed,change,library,restore:()=>store.get('room'),attach:fn=>{getState=fn;queue.restore()},runId:store.runId,close}
 }
 module.exports={localAgent}

@@ -4,7 +4,7 @@
 const http=require('node:http'),https=require('node:https')
 const dns=require('node:dns').promises
 const {BlockList,isIP}=require('node:net')
-const {urlOf}=require('../brain-store.js')
+const {urlOf,channelId}=require('../brain-store.js')
 const deny=new BlockList()
 for(const range of ['0.0.0.0/8','10.0.0.0/8','100.64.0.0/10','127.0.0.0/8','169.254.0.0/16','172.16.0.0/12',
  '192.0.0.0/24','192.0.2.0/24','192.88.99.0/24','192.168.0.0/16','198.18.0.0/15','198.51.100.0/24','203.0.113.0/24','224.0.0.0/3',
@@ -54,6 +54,8 @@ async function request(raw,opts={}){
  let u=service?serviceURL(raw):sourceURL(raw)
  for(let count=0;count<4;count++){
   combined.throwIfAborted()
+  // A Channels preview is a share reference. Only accept its separate local media.
+  if(!service&&(channelId(u.href)||u.hostname==='channels.weixin.qq.com'))throw safeError('视频号分享页没有提供公开原片，请接收已授权的视频文件。')
   const local=service&&u.hostname==='127.0.0.1'
   if(local&&Number(u.port)===guardPort)throw Error('请填写模型或工具服务的端口，不能使用本应用的端口。')
   let dest

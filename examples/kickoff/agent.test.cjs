@@ -549,3 +549,180 @@ test('相同内容、同一原件不累计，过时方法与变化的节点停�
  assert.equal(memory.experience(c,j,now).votes.size,0)
  assert.equal(memory.summarize(c,now).items[0].status,'图谱已变化')
 })
+
+const sph='https://weixin.qq.com/sph/Fixture_X1'
+const testVideo=Buffer.from('0000ftypisom00000000')
+const clipReaders={...dummy,av:async()=>({duration:16,notes:[],lines:[{kind:'字幕',text:'画出运动轴线，核对方向连续性。',start:4,end:10}]})}
+function deliver(j,bytes=testVideo,extra={}){
+ const meta=Buffer.from(JSON.stringify({user:'teacher',course:j.course,revision:0,licence:true,brain:j.brain,resume:j.id,ticket:j.ticket,
+  title:j.title,filename:'clip.mp4',type:'video/mp4',...extra})),head=Buffer.alloc(4)
+ head.writeUInt32BE(meta.length)
+ return Buffer.concat([head,meta,bytes])
+}
+const binary={'content-type':'application/octet-stream'}
+test('分享加说明不当作原文，保留唯一来源。只拿到预览、说明或伪造字幕不能审核',async t=>{
+ let n=0
+ const s=await fixture(t,undefined,{transport:async()=>{n++;throw Error('不应访问分享页')}})
+ const p={...sample,remark:sph+'\n下载并记录到知识库',captions:'不应成为证据',target:'article'}
+ const j=await s.wait((await s.call('start',p)).id)
+ assert.equal(j.url,sph);assert.equal(j.status,'waiting');assert.equal(j.format,'视频')
+ assert.deepEqual([j.count,j.hasFile,j.autoCount,j.storedAt,n],[0,false,0,undefined,0])
+ assert.equal((await s.call('start',{...p,brain:'repeated',url:'https://channels.weixin.qq.com/finder-preview/pages/sph?id=Fixture_X1'})).id,j.id)
+ const f=(await s.get()).resources.find(x=>x.agent?.jobId===j.id)
+ assert.equal(f.agent.stage,'waiting');assert.deepEqual(f.nodeIds,[])
+ assert.ok(!JSON.stringify(await s.get('li')).includes('Fixture_X1'))
+ for(const action of ['agentApprove','agentDefer'])await s.change(action,accept(j),400)
+ await s.call('start',{...p,resume:j.id,ticket:j.ticket},400)
+ assert.equal((await s.send('upload',deliver(j,Buffer.from('<html>只有封面</html>')),binary)).status,400)
+ assert.equal((await s.send('upload',deliver(j,testVideo,{ticket:'stale'}),binary)).status,400)
+ assert.equal((await s.send('upload',deliver(j,testVideo,{course:'c2'}),binary)).status,400)
+ assert.equal((await s.send('upload',deliver(j,testVideo,{licence:false}),binary)).status,400)
+ assert.equal((await s.call('job',{id:j.id})).ticket,j.ticket)
+ assert.equal(n,0)
+})
+test('原视频丢失时补件沿用同一记录，课堂指令不进入知识和图谱。只能在教师确认后引用',async t=>{
+ const s=await fixture(t,undefined,{readers:clipReaders})
+ const j=await s.wait((await s.call('start',{...sample,url:sph,remark:'请整理运动轴线之外的内容。'})).id)
+ const upload=await s.send('upload',deliver(j),binary)
+ assert.equal(upload.status,200)
+ const v=await s.wait((await upload.json()).id)
+ assert.deepEqual([v.id,v.url,v.remark,v.source,v.assets[0].kind,v.duration,v.status],[j.id,sph,j.remark,sph,'video',16,'ready'])
+ assert.equal(v.points.length,1);assert.ok(v.autoIds.length>0)
+ assert.ok(!JSON.stringify(v.lines).includes(j.remark))
+ assert.equal((await s.send('upload',deliver(j),binary)).status,400)
+ await s.change('agentApprove',accept(j),400)
+ const id=(await s.change('agentApprove',accept(v))).result.id
+ const f=(await s.get()).resources.find(x=>x.id===id)
+ assert.equal(f.source,sph);assert.equal(f.agent.duration,16)
+ assert.equal((await s.call('state')).jobs.length,1)
+ assert.equal((await s.send('upload',deliver(v),binary)).status,400)
+})
+test('只修复误识别为纯文字的未审分享，保留时间、编号与原始字节，旧审核失效，重启幂等',async t=>{
+ const root=temp(t),db=storage(root),state=init(),c=state.courses[0],note=sph+'\n下载并记录到知识库'
+ const asset=db.asset(Buffer.from(note),'text/plain','note.txt')
+ const old={...sample,id:'before',key:'legacy',ticket:'old',rev:1,intakeAt:'2026-01-01T00:00:00Z',format:'文本',target:'article',url:'',
+  remark:note,title:sph,assets:[asset],status:'ready',points:[{point:sph},{point:'下载并记录到知识库'}],autoIds:['wrong'],lines:[{text:sph}]}
+ db.record(old)
+ db.record({...old,id:'fixed',key:'approved'})
+ db.record({...old,id:'other',key:'other',remark:'原件与备注不同'})
+ c.resources.push({...c.resources[0],id:'approved',agent:{jobId:'fixed',accepted:true}})
+ db.set('room',state)
+ const saved=db.fileOf(asset.key)
+ db.close()
+ const s=await fixture(t,root)
+ const j=await s.call('job',{id:old.id})
+ assert.deepEqual([j.id,j.url,j.status,j.remark,j.title,j.rev,j.assets.length,j.points.length,j.autoIds.length],
+  [old.id,sph,'waiting',note,'微信视频号 · Fixture_X1',2,0,0,0])
+ assert.notEqual(j.ticket,old.ticket)
+ assert.equal(fs.readFileSync(saved,'utf8'),note)
+ assert.equal((await s.call('state')).jobs.find(x=>x.id==='fixed').status,'ready')
+ assert.equal((await s.call('state')).jobs.find(x=>x.id==='other').status,'ready')
+ await s.change('agentApprove',accept(old),400)
+ assert.equal((await s.call('start',{...sample,url:sph})).id,old.id)
+ await s.stop()
+ const db2=storage(root)
+ assert.equal(db2.job(old.id).intakeAt,old.intakeAt)
+ db2.forget('other');db2.forget('fixed');assert.ok(fs.existsSync(saved))
+ db2.close()
+ const again=await fixture(t,root)
+ assert.equal((await again.call('job',{id:old.id})).ticket,j.ticket)
+ await again.call('forget',{id:old.id,ticket:j.ticket})
+ assert.ok(!fs.existsSync(saved))
+})
+
+test('WorkBuddy 仅接收匹配且完整的本地案例，拒绝任意路径、软链接、硬链接和未完成下载',async t=>{
+ const root=temp(t),{receiver}=require('./agent/workbuddy.cjs'),inbox=receiver(root,100)
+ const dir=inbox.folder(sph)
+ assert.equal((await inbox.load(sph)).buf,undefined)
+ const meta=path.join(dir,'原始数据.json'),file='视频_示例_作者.mp4',good={platform:'微信视频号',sph_id:'Fixture_X1',share_url:sph,video_file:file}
+ const target=path.join(dir,file),save=patch=>fs.writeFileSync(meta,JSON.stringify({...good,...patch}))
+ const outside=path.join(root,'fixture.mp4')
+ fs.writeFileSync(outside,testVideo)
+ for(const wrong of [{sph_id:'other'},{video_file:'../../fixture.mp4'},{share_url:sph+'b'},{video_file:''}]){
+  save(wrong)
+  assert.ok(!(await inbox.load(sph)).buf)
+ }
+ save({})
+ fs.symlinkSync(outside,target)
+ assert.ok(!(await inbox.load(sph)).buf)
+ fs.unlinkSync(target)
+ fs.linkSync(outside,target)
+ assert.ok(!(await inbox.load(sph)).buf)
+ fs.unlinkSync(target)
+ fs.writeFileSync(target,Buffer.alloc(0))
+ assert.ok(!(await inbox.load(sph)).buf)
+ fs.writeFileSync(target,Buffer.alloc(101))
+ assert.ok(!(await inbox.load(sph)).buf)
+ fs.writeFileSync(target,Buffer.from('<html>描述</html>'))
+ assert.ok(!(await inbox.load(sph)).buf)
+ fs.writeFileSync(target,testVideo)
+ const match=await inbox.load(sph)
+ assert.deepEqual(match.buf,testVideo)
+ assert.ok(!(await inbox.load(sph,match.stamp)).buf)
+ const redirected=path.join(root,'second')
+ fs.renameSync(dir,redirected)
+ fs.symlinkSync(redirected,dir)
+ assert.ok(!(await inbox.load(sph)).buf)
+})
+test('本机启动后接收已授权的 WorkBuddy 案例，保留原来源，元数据与临时地址不进入任务或教学证据',async t=>{
+ const root=temp(t),options={readers:clipReaders,transport:async()=>{throw Error('测试中禁止联网')}}
+ const s=await fixture(t,root,options),j=await s.wait((await s.call('start',{...sample,url:sph})).id)
+ await s.stop()
+ const dir=j.outDir,file='视频_标题_教师.mp4'
+ fs.mkdirSync(dir,{recursive:true})
+ fs.writeFileSync(path.join(dir,file),testVideo)
+ fs.writeFileSync(path.join(dir,'原始数据.json'),JSON.stringify({platform:'微信视频号',sph_id:'Fixture_X1',
+  share_url:sph,video_file:file,video_url:'https://example.org/private-temporary',description:'不作为证据',preview_raw:{private:'do-not-import'}}))
+ const a=await fixture(t,root,options)
+ let v
+ for(let i=0;i<65;i++){
+  v=await a.wait(j.id)
+  if(v.status!=='waiting')break
+  await delay(15)
+ }
+ assert.deepEqual([v.id,v.origin,v.url,v.source,v.status,v.duration],[j.id,'WorkBuddy',sph,sph,'ready',16])
+ assert.equal(v.rev,j.rev+1)
+ assert.ok(!JSON.stringify(v).match(/private-temporary|不作为证据|do-not-import/))
+ assert.ok(!JSON.stringify(v.lines).includes(sample.remark))
+ assert.equal((await a.call('state')).jobs.length,1)
+ await a.call('receive',{course:j.course,id:j.id,ticket:j.ticket},400)
+ assert.ok(fs.existsSync(path.join(dir,file)))
+})
+test('公开原片自动下载。错误的内容类型、预览和音轨不能入库，临时补件地址不持久化',async t=>{
+ const clip='https://cdn.example.org/movie.mp4',calls=[]
+ const transport=async url=>{
+  calls.push(url)
+  const raw=(mime,buf)=>({headers:{'content-type':mime},url,data:Buffer.from(buf)})
+  if(url===clip)return raw('application/octet-stream',testVideo)
+  if(url.endsWith('bad.mp4'))return raw('video/mp4','<html>只有预览</html>')
+  if(url.endsWith('audio.mp4'))return raw('video/mp4','0000ftypisom-no-video')
+  return raw('text/html','<html><head><meta property="og:video:secure_url" content="'+clip+'"></head><body>这行说明不是证据</body></html>')
+ }
+ const s=await fixture(t,undefined,{transport,readers:{...clipReaders,av:async args=>{
+  if(fs.readFileSync(args.file).toString().endsWith('-no-video'))throw Error('缺少视频轨道。')
+  return clipReaders.av(args)
+ }}})
+ const old=await s.wait((await s.call('start',{...sample,url:sph})).id)
+ let prev=old
+ const fill=(j,mediaURL)=>({...sample,resume:j.id,ticket:j.ticket,mediaURL})
+ for(const bad of ['https://127.0.0.1/v.mp4','https://media.example.org/m.mp4?token=discard',sph])
+  await s.call('start',fill(old,bad),400)
+ assert.equal(calls.length,0)
+ for(const kind of ['bad','audio']){
+  prev=await s.wait((await s.call('start',fill(prev,'https://cdn.example.org/'+kind+'.mp4'))).id)
+  assert.equal(prev.status,'waiting');assert.equal(prev.hasFile,false);assert.equal(prev.count,0)
+  assert.ok(!prev.storedAt)
+ }
+ const ok=await s.wait((await s.call('start',fill(prev,clip))).id)
+ assert.equal(ok.source,sph);assert.equal(ok.status,'ready');assert.equal(ok.points.length,1)
+ assert.ok(!JSON.stringify(ok).includes(clip))
+ const direct=await s.wait((await s.call('start',{...sample,url:clip})).id)
+ assert.equal(direct.status,'ready');assert.equal(direct.target,'video')
+ const page='https://example.org/article'
+ const article=await s.wait((await s.call('start',{...sample,target:'video',url:page})).id)
+ assert.equal(article.status,'ready');assert.equal(article.assets.length,1);assert.equal(article.assets[0].kind,'video')
+ assert.deepEqual(calls.slice(-2),[page,clip])
+ assert.ok(!JSON.stringify(article.lines).includes('这行说明'))
+ assert.deepEqual(X.article('<script type="application/ld+json">{"@type":"VideoObject","contentUrl":"'+clip+'"}</script>',page).media,[clip])
+ assert.deepEqual(X.article('<meta property="og:video" content="https://127.0.0.1/x.mp4">',page).media,[])
+})

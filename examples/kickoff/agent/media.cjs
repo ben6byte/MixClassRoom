@@ -71,12 +71,13 @@ function createReaders(dir,{native=true}={}){
   const args=input(file,type),notes=[]
   const convert=(opts,ms)=>cmd(tools.ffmpeg,['-nostdin',...args,...opts],signal,ms)
   let meta
-  try{meta=JSON.parse(await cmd(tools.ffprobe,[...args,'-show_entries','stream=codec_type,width,height:format=duration','-of','json'],signal,16000))}
+  try{meta=JSON.parse(await cmd(tools.ffprobe,[...args,'-show_entries','stream=codec_type,width,height:stream_disposition=attached_pic:format=duration','-of','json'],signal,16000))}
   catch{throw Error('无法读取视频或音频，请检查文件是否完整。')}
   const duration=Number(meta.format?.duration),tracks=meta.streams||[]
   if(!Number.isFinite(duration)||duration<=0||duration>maxMinutes*60+.1)throw Error('时长未知或超出本次上限（'+maxMinutes+' 分钟），可以先截取片段。')
   if(tracks.some(t=>t.width*t.height>34000000))throw Error('视频分辨率过高，请先压缩。')
-  const video=tracks.some(t=>t.codec_type==='video')&&source==='video'
+  const video=tracks.some(t=>t.codec_type==='video'&&!t.disposition?.attached_pic&&t.width>0&&t.height>0)&&source==='video'
+  if(source==='video'&&!video)throw Error('原件没有可用的视频画面，请核对后重新选择。')
   const audio=tracks.some(t=>t.codec_type==='audio')
   if(!video&&!audio)throw Error('未找到可用的视频或音轨。')
   const lines=[]

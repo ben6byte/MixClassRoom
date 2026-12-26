@@ -36,6 +36,51 @@ function urlOf(raw){
   throw Error('链接包含登录或授权参数，请使用可公开访问的原文地址。')
  return value
 }
+// The same recognizer runs at paste time, at intake and for old private jobs.
+// Match an actual host and share ID. Never infer identity from a title or a filename.
+function channelId(url){
+ try{
+  const u=new URL(url)
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return ''
+  if(u.hostname==='weixin.qq.com')return u.pathname.match(/^\/sph\/([\w-]{1,160})\/?$/)?.[1]||''
+  if(u.hostname==='channels.weixin.qq.com'&&/^\/finder-preview\/pages\/sph\/?$/.test(u.pathname)){
+   const ids=u.searchParams.getAll('id')
+   if(ids.length===1&&/^[\w-]{1,160}$/.test(ids[0]))return ids[0]
+  }
+ }catch{}
+ return ''
+}
+function videoURL(url){
+ try{return !!channelId(url)||/\.(?:mp4|m4v|webm|mov)$/i.test(new URL(url).pathname)}catch{return false}
+}
+function splitLink(input){
+ const text=String(input||'').trim()
+ const tokens=text.match(/https?:\/\/[^\s<>"'“”‘’【】（）《》，。；！？、]+/ig)||[]
+ if(!tokens.length)return {url:'',text}
+ const links=tokens.map(x=>x.replace(/^(https:\/\/weixin\.qq\.com\/sph\/[\w-]+)[\u3400-\u9fff].*$/i,'$1').replace(/[.,;!、）]+$/g,'').replace(/\)+$/g,s=>(x.match(/\(/g)||[]).length?s:''))
+ const values=[...new Set(links.map(urlOf))]
+ if(values.length>1)throw Error('发现多条链接，请每次收进一条，或在「链接」中指定要处理的网址。')
+ let note=text
+ for(const token of links)note=note.replace(token,'')
+ return {url:values[0],text:note.replace(/^\s*[，。；：、-]\s*/gmu,'').replace(/[（【] *[）】]/gu,'').trim()}
+}
+function fromNote(q){
+ if(q.kind!=='note'||q.url||q.sample)return q
+ try{
+  const {url,text}=splitLink(q.text)
+  if(videoURL(url))return {...q,kind:'link',url,text,format:'视频',title:q.title===url&&channelId(url)?'微信视频号 · '+channelId(url):q.title}
+ }catch{}
+ return q
+}
+function workBuddyFile(data,url){
+ const id=channelId(url)
+ if(!id||data?.platform!=='微信视频号'||data.sph_id!==id||channelId(data.share_url)!==id)
+  throw Error('案例与本条视频号链接不匹配，请核对原始数据和原片。')
+ const file=data.video_file
+ if(typeof file!=='string'||!file||file.length>255||/[/\\:\u0000-\u001f]/.test(file)||!/^视频_.+\.mp4$/i.test(file))
+  throw Error('此案例还没有完成 MP4 下载，只有文案或封面不能提取视频知识。')
+ return file
+}
 function clean(x,n){
  const value=String(x||'').trim()
  if(value.length>n)throw Error('内容超出 '+n+' 字，请缩短后再保存。')
@@ -47,11 +92,11 @@ function newId(){
 }
 function make(input,file,at=new Date().toISOString(),id=newId()){
  let text=clean(input.text,3500),url=input.url
- if(!file&&!url&&/^https?:\/\/\S+$/i.test(text)){url=text;text=''}
+ if(!file&&!url)({url,text}=splitLink(text))
  url=urlOf(url)
  if(!file&&!text&&!url)throw Error('请填写内容或粘贴公开网页链接。')
- const info=file?classify(file):{kind:url?'link':'note',format:url?'网页':'文本'}
- const title=clean(input.title,90)||String(info.fileName||text.split('\n')[0]||(url&&new URL(url).hostname)).slice(0,64)
+ const info=file?classify(file):{kind:url?'link':'note',format:videoURL(url)?'视频':url?'网页':'文本'}
+ const title=clean(input.title,90)||String(info.fileName||(channelId(url)&&'微信视频号 · '+channelId(url))||(videoURL(url)&&new URL(url).pathname.split('/').pop())||text.split('\n')[0]||(url&&new URL(url).hostname)).slice(0,64)
  return {id,...info,title,text,url,at,updated:at,rev:1,sorted:false,tags:[],...(['video','article','photo'].includes(input.sample)?{sample:input.sample}:{})}
 }
 function organize(item,p,at=new Date().toISOString()){
@@ -60,7 +105,7 @@ function organize(item,p,at=new Date().toISOString()){
  const tags=[...new Set(clean(p.tags,160).split(/[,，、\s]+/).filter(Boolean))]
  const url=item.url?urlOf(p.url):''
  if(item.url&&!url)throw Error('请保留网页地址。')
- return {...item,title,text,url,tags,sorted:true,updated:at,rev:item.rev+1}
+ return {...item,title,text,url,tags,...(item.kind==='link'?{format:videoURL(url)?'视频':'网页'}:{}),sorted:true,updated:at,rev:item.rev+1}
 }
 function matches(q,{kind='',filter='',term=''}={}){
  return (!kind||kind===q.kind)&&(!filter||(filter==='done')===q.sorted)&&
@@ -124,7 +169,7 @@ function open(owner){
   remove:item=>change(item,null)
  }
 }
-const api={kinds,fileTypes,maxFile,scope,recordingName,make,organize,matches,open,urlOf,classify,handoff}
+const api={kinds,fileTypes,maxFile,scope,recordingName,make,organize,matches,open,urlOf,classify,handoff,splitLink,fromNote,channelId,videoURL,workBuddyFile}
 if(typeof module==='object'&&module.exports)module.exports=api
 else root.MixBrainStore=api
 })(globalThis,typeof module==='object'&&module.exports?require('./library-core.js'):globalThis.CourseLibrary)

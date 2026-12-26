@@ -10,6 +10,35 @@ function user(id,course='c1',runId){
   teacher:()=>id==='teacher',student:()=>M.students.includes(id)}
 }
 const draft=(p,file)=>B.make(p,file,clock,'local-1')
+test('分享口令分离链接与说明，视频号按主机、路径和编号识别',()=>{
+ const id='New_Id-7',url='https://weixin.qq.com/sph/'+id
+ const q=draft({text:url+'\n下载并记录到知识库'})
+ assert.deepEqual([q.url,q.text,q.kind,q.format,q.title],[url,'下载并记录到知识库','link','视频','微信视频号 · '+id])
+ assert.equal(B.channelId('https://channels.weixin.qq.com/finder-preview/pages/sph?id='+id),id)
+ for(const invalid of ['https://notweixin.qq.com/sph/'+id,url+'/next','https://weixin.qq.com.evil.example/sph/'+id,
+  'https://channels.weixin.qq.com/finder-preview/pages/sph?id=a&id=b','https://example.org/?url='+url,'https://abc@weixin.qq.com/sph/'+id])
+  assert.equal(B.channelId(invalid),'')
+ assert.equal(draft({text:'参考片（'+url+'），请归档。'}).url,url)
+ assert.equal(draft({text:'分享 https://movie.example.org/Clip.MP4?part=2。'}).format,'视频')
+ assert.throws(()=>draft({text:'请收 '+url+'?token=private'}),/授权参数/)
+ assert.throws(()=>draft({text:url+'\nhttps://example.org/v.mp4'}),/多条链接/)
+ assert.equal(draft({text:url+'\n'+url}).url,url)
+ const old={kind:'note',title:url,text:url+'\n下载',id:'old',tags:['待处理']}
+ assert.deepEqual([B.fromNote(old).url,B.fromNote(old).id,B.fromNote(old).text],[url,old.id,'下载'])
+ assert.equal(old.kind,'note')
+ const attached=draft({text:url},{name:'自有短片.mov',size:320})
+ assert.equal(attached.kind,'file')
+ assert.equal(attached.url,'')
+})
+test('WorkBuddy 清单要求平台、分享编号、来源和纯文件名一致',()=>{
+ const url='https://weixin.qq.com/sph/Sample_U',video_file='视频_标题_作者.mp4'
+ const meta={platform:'微信视频号',sph_id:'Sample_U',share_url:url,video_file}
+ assert.equal(B.workBuddyFile(meta,url),video_file)
+ for(const bad of [{platform:'其他'},{sph_id:'Sample_u'},{share_url:url+'x'},{video_file:''},{video_file:'../'+video_file},
+  {video_file:'视频_..\\other.mp4'},{video_file:'视频_照片.jpg'},{video_file:'/tmp/a.mp4'}])
+  assert.throws(()=>B.workBuddyFile({...meta,...bad},url))
+})
+
 test('弥帧大脑 | 按试用身份隔离，换课不换库，联测轮次独立，旧教师录音保留',()=>{
  const t=B.scope(user('teacher')),a=B.scope(user('li')),b=B.scope(user('lin'))
  assert.equal(B.recordingName(t),'mix.local.recordings')

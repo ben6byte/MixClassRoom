@@ -51,14 +51,14 @@ function storage(root){
   return {key,kind,mime,ext,size:data.length}
  }
  function release(keys){
-  const pinned=new Set(jobs().flatMap(r=>(r.assets||[]).map(a=>a.key)))
+  const pinned=new Set(jobs().flatMap(r=>[...r.assets,...r.savedInputs||[]].map(a=>a.key)))
   for(const key of keys)if(!pinned.has(key))fs.rmSync(fileOf(key),{force:true})
  }
  function forget(id){
   const r=job(id)
   if(!r)return
   db.prepare('DELETE FROM jobs WHERE id=?').run(id)
-  release(r.assets.map(x=>x.key))
+  release([...r.assets,...r.savedInputs||[]].map(x=>x.key))
  }
  const calls=()=>get('calls')?.date===today()?get('calls').used:0
  function spend(max){
