@@ -862,3 +862,71 @@ test('语音与问卷分开授权。本机听写不传音频，API 只发转码�
  assert.equal(samples.length,2)
  assert.deepEqual((await a.call('state',{})).jobs,[])
 })
+
+test('连接测试仅使用当前输入，不落盘、不替换现有连接，地址改变时绝不沿用旧密钥',async t=>{
+ const root=temp(t),seen=[],headers=[]
+ const transport=async(url,opts)=>{
+  seen.push([url,opts.method,opts.body?JSON.parse(opts.body):null])
+  headers.push(opts.headers.authorization)
+  const out=url.endsWith('/models')?{data:[{id:'writing'},{id:'writing'},{id:'second'},{id:''},{id:'bad\nid'},{id:'temporary-test-only'}]}:
+    url.endsWith('/responses')?{output:[{type:'message',content:[{type:'output_text',text:'OK'}]}]}:{choices:[{message:{content:'OK'}}]}
+  return {data:Buffer.from(JSON.stringify(out)),httpStatus:200}
+ }
+ const s=await fixture(t,root,{transport})
+ const m={...C.defaults().model,name:'original',base:'http://127.0.0.1:8901/v1'}
+ const empty=await s.call('settings',{part:'model',data:C.defaults().model,token:'sample-only',revision:0},400)
+ assert.match(empty.error,/根地址/)
+ assert.equal((await s.call('state',{})).config.revision,0)
+ const saved=await s.call('settings',{part:'model',data:m,revision:0,token:'saved-test-only'})
+ const opts={consented:true,revision:1,address:m.base,policy:'local',name:'new',format:'chat'}
+ const test=(p={},code=200)=>s.call('model-probe',{...opts,...p},code)
+ for(const p of [{revision:0},{user:'s1'},{consented:false},{address:''},{address:s.origin},
+  {address:'https://api.example.com/v1'},{address:'https://api.example.com/v1',policy:'ask'},
+  {policy:'off'},{format:'unknown'},{address:m.base+'/chat/completions'},{clear:true,token:'cannot-save'}])await test(p,400)
+ assert.equal(seen.length,0)
+ const list=await test({name:'',token:'temporary-test-only'})
+ assert.deepEqual(list.models,['writing','second'])
+ assert.equal(list.kind,'list')
+ const text=await test({input:'学生答案',plan:{title:'私人题目'}})
+ assert.equal(text.kind,'text');assert.equal(text.passed,true);assert.equal(text.httpStatus,200)
+ assert.ok(text.ms>=0)
+ const external=await test({policy:'ask',address:'https://api.example.com/v1',approved:true,format:'responses'})
+ assert.equal(external.passed,true)
+ await test({address:m.base+'/different'})
+ await test({clear:true})
+ await test({name:'original'})
+ assert.deepEqual(headers,['Bearer temporary-test-only','Bearer saved-test-only',undefined,undefined,undefined,'Bearer saved-test-only'])
+ assert.deepEqual(seen[0],[m.base+'/models','GET',null])
+ assert.equal(seen[1][0],m.base+'/chat/completions')
+ assert.equal(seen[1][2].messages[1].content,'OK')
+ assert.equal(seen[2][0],'https://api.example.com/v1/responses')
+ assert.equal(seen[2][2].store,false)
+ const after=await s.call('state',{})
+ assert.deepEqual(after.config,saved.config)
+ assert.equal(after.used,6)
+ assert.deepEqual(after.jobs,[])
+ assert.doesNotMatch(JSON.stringify([after,seen,list,text,external]),/saved-test-only|temporary-test-only|私人题目|学生答案/)
+ await s.stop()
+ const db=fs.readFileSync(path.join(root,'local.sqlite'))
+ assert.ok(!db.includes('saved-test-only')&&!db.includes('temporary-test-only'))
+})
+test('连接诊断区分鉴权、地址、限流和空响应，不回显服务返回的私密内容，遵守每日上限',async t=>{
+ let count=0
+ const s=await fixture(t,temp(t),{transport:async url=>{
+  count++
+  const code=Number(url.split('/')[3])
+  if(code!==200)throw Object.assign(Error('raw-provider-content'),{httpStatus:code})
+  return {httpStatus:200,data:Buffer.from('{"error":"raw-provider-content"}')}
+ }})
+ await s.call('settings',{revision:0,part:'model',data:{...C.defaults().model,daily:5}})
+ const test=(n,code=200)=>s.call('model-probe',{revision:1,address:'http://127.0.0.1:8901/'+n,policy:'local',format:'chat',name:'example',consented:true},code)
+ for(const [n,hint] of [[401,/密钥/],[403,/拒绝/],[404,/根地址/],[429,/限流/],[200,/可用文字/]]){
+  const r=await test(n)
+  assert.equal(r.passed,false)
+  assert.equal(r.httpStatus,n)
+  assert.match(r.message,hint)
+  assert.doesNotMatch(JSON.stringify(r),/raw-provider-content/)
+ }
+ assert.match((await test(200,400)).error,/上限/)
+ assert.equal(count,5)
+})

@@ -7,7 +7,84 @@ const tabs=[['general','通用','tnGear'],['model','大模型 API','ai'],['voice
 const local='local:teaching'
 const modelTitle=x=>x==='local'?'限本机模型':x==='ask'?'逐次确认':'已停用'
 const toolUrl=cfg=>cfg.url===local?'本机示例 · 教学卡片':cfg.url
-let found,panel,rev,output
+let found,panel,rev,output,probe
+Object.assign(paths,{tnLink:'M9 15l6-6M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2'})
+function cancelProbe(){
+ if(probe){probe.controller.abort();probe.release();probe=null}
+}
+function watchConnection(f){
+ f.addEventListener('input',()=>{
+  cancelProbe()
+  const target=f.querySelector('.mxa-connection')
+  target.hidden=true;target.replaceChildren()
+  $('#mxa-result')?.replaceChildren()
+ })
+ modal.addEventListener('close',cancelProbe,{once:true})
+}
+function connectionMessage(f,state,title,detail='',models=[]){
+ const target=f.querySelector('.mxa-connection')
+ target.hidden=false;target.dataset.state=state
+ target.innerHTML='<strong>'+E(title)+'</strong>'+(detail?sub(detail):'')
+ if(models.length){
+  const select=document.createElement('select')
+  select.setAttribute('aria-label','选择读取到的模型')
+  select.add(new Option('选择一个模型填入默认文字模型 ID',''))
+  for(const id of models)select.add(new Option(id,id))
+  select.onchange=()=>{
+   if(!select.value)return
+   f.elements.name.value=select.value
+   connectionMessage(f,'info','已填入模型 ID','再点「测试连接」，检查该模型能否返回文字。')
+  }
+  target.append(select)
+ }
+ target.scrollIntoView({block:'nearest'})
+}
+async function checkConnection(el){
+ const f=el.form,fields=f.elements,m=current().model
+ if(probe){
+  cancelProbe();connectionMessage(f,'info','已停止等待','已发出的请求可能仍会计费。')
+  return
+ }
+ const address=fields.base.value.trim(),name=fields.name.value.trim()
+ const policy=fields.policy.value,format=fields.format.value
+ const invalid=(msg,field)=>{
+  field.focus({preventScroll:true})
+  connectionMessage(f,'error','尚未发出测试',msg)
+ }
+ if(!address)return invalid('请填写 API 根地址。模型 ID 可留空以尝试读取模型列表。',fields.base)
+ if(policy==='off')return invalid('请先选择本机模型或逐次确认外部服务。',fields.policy)
+ let u
+ try{u=new URL(address)}catch{return invalid('请检查 API 根地址，应包含 http:// 或 https://。',fields.base)}
+ if(u.username||u.password||u.search||u.hash)return invalid('根地址不能带账号、密码或查询参数。请将密钥单独填写。',fields.base)
+ const external=u.hostname!=='127.0.0.1'
+ if(external&&policy!=='ask')return invalid('此地址为外部服务，请选择「允许外部服务，每次确认」。',fields.policy)
+ if(external&&u.protocol!=='https:')return invalid('外部服务须使用 HTTPS 地址。',fields.base)
+ const clear=!!fields.clear?.checked
+ if(clear&&fields.token.value)return invalid('请取消清除密钥，或移除新输入的密钥。',fields.clear)
+ const changed=u.href.replace(/\/+$/,'')!==m.base
+ const method=name?'发送固定短消息 OK 给「'+name+'」':'请求读取可用模型列表'
+ const notice=changed&&G.state.hasModel&&!fields.token.value?'地址已更改，不会使用之前的密钥。\n':''
+ if((external||changed&&fields.token.value)&&!confirm('测试以下 API 连接？\n'+u.href+'\n'+notice+method+'。不发送问卷或教学资料。本次计一次请求，服务商可能收费。'))return
+ const controller=new AbortController(),label=el.querySelector('span')
+ const save=f.querySelector('button[type=submit]')
+ const ticket=probe={controller,release:()=>{label.textContent='测试连接';save.disabled=false}}
+ label.textContent='停止测试';save.disabled=true
+ $('#mxa-result')?.replaceChildren()
+ connectionMessage(f,'info','正在测试…',method+'，最多等待 30 秒。')
+ try{
+  const result=await api('model-probe',{address,revision:rev,consented:true,approved:external,format,policy,name,clear,token:fields.token.value.trim()},null,controller.signal)
+  if(probe!==ticket||!el.isConnected||!modal.open)return
+  G.state.used=result.used
+  $('#mxa-meter').textContent='今日已用 '+result.used+' / '+m.daily+' 次'
+  const title=result.passed?(name?'连接成功 · '+name:'模型列表可访问'):(result.httpStatus?'服务已响应 · 测试未通过':'连接失败')
+  const detail=[result.httpStatus?'HTTP '+result.httpStatus:'',result.ms+' ms',result.message].filter(Boolean).join(' · ')
+  connectionMessage(f,result.passed?'success':'error',title,detail,result.models)
+ }catch(e){
+  if(probe===ticket&&el.isConnected&&modal.open)connectionMessage(f,'error','测试未完成',e.message)
+ }finally{
+  if(probe===ticket){probe=null;ticket.release()}
+ }
+}
 const optional=(k,label,v,max=96,hint='')=>input(k,label,v||'','text',max,false).replace('<input ','<input autocomplete="off" spellcheck="false" placeholder="'+E(hint)+'" ')
 const n=(k,label,v,min,max)=>'<label><span>'+E(label)+'</span><input type="number" required name="'+k+'" value="'+v+'" min="'+min+'" max="'+max+'" step="1"></label>'
 const secret=exists=>'<label><span>密钥 '+(exists?' · 已在内存中设置':'（可选）')+'</span><input name="token" type="password" maxlength="2048" autocomplete="new-password" placeholder="'+(exists?'留空保留当前值':'仅填写密钥值，支持 Bearer')+'"></label>'+
@@ -18,7 +95,7 @@ const mcpRow=t=>'<strong>'+E(t.name)+'</strong>'+sub(t.info)
 function models(s){
  const m=s.config.model
  const enabled=s.canModel&&m.name
- const test=enabled?'<section class="mxa-test"><h3>验证已保存的连接</h3>'+
+ const test=enabled?'<section class="mxa-test"><h3>测试已保存的模型</h3>'+
   sub(m.base+' · 测试仅发送虚构示例，每次计一次调用。')+
   '<div class="mxa-probe">'+select('trialModel','测试问卷的模型',[m.name,...m.alternatives||[]],m.name)+
   btn('发送示例题测试','agSurveyTest',{},'soft','tQuiz')+'</div>'+
@@ -26,19 +103,20 @@ function models(s){
   '<details><summary>测试资料整理</summary>'+sub('用默认文字模型整理一句关于运动轴线的示例。')+
    btn('发送示例并测试','agTest',{},'soft')+'</details></section>':''
  return '<header><h3>大模型 API</h3>'+tag(modelTitle(m.policy))+'</header>'+
-  sub('学情调研与资料整理共用此连接。提交修改时只发送问卷题面和你的要求，外部服务每次单独确认。')+
+  sub('学情调研与资料整理共用此连接。可以先测试，再保存。外部请求每次确认。')+
   form('agSet',grid(select('policy','调用范围',[['local','仅允许本机模型'],['ask','允许外部服务，每次确认'],['off','停用模型 API']],m.policy),
    select('format','接口协议',[['chat','Chat Completions'],['responses','Responses']],m.format))+
    optional('base','API 根地址（含版本路径）',m.base,400,'https://服务域名/v1 或 http://127.0.0.1:端口/v1')+
-   grid(optional('name','默认文字模型 ID',m.name),optional('alternatives','其他文字模型 ID（选填）',(m.alternatives||[]).join(', '),1300,'同一服务，逗号分隔，最多 12 个'))+
+   grid(optional('name','默认文字模型 ID',m.name,96,'留空可测试读取模型列表'),optional('alternatives','其他文字模型 ID（选填）',(m.alternatives||[]).join(', '),1300,'同一服务，逗号分隔，最多 12 个'))+
    secret(s.hasModel)+
    '<details class="mxa-advanced"><summary>语音、视觉与调用上限</summary>'+
    grid(optional('asr','语音转写模型 ID（选填）',m.asr),optional('vision','视觉模型 ID（选填）',m.vision),
     select('lang','识别语言',[['zh-CN','中文'],['en-US','英语']],m.lang),n('minutes','单份资料最长分钟数',m.minutes,1,180),
     n('calls','资料整理单份调用上限',m.calls,1,8),n('daily','每日调用上限',m.daily,1,500))+
    sub('调用次数按北京时间重置。实际收费以服务方为准。')+'</details>'+
-   foot(sub('今日已用 '+s.used+' / '+m.daily+' 次')+submit('保存模型设置')),'',{part:'model'})+
-   (enabled?test:sub(m.base&&m.name?'当前调用范围不允许使用这个地址，请调整范围后保存。':'保存可用的文字模型后，可以用一道示例题验证连接。'))
+   '<div class="mxa-connection" role="status" aria-live="polite" hidden></div>'+
+   foot('<span class="sub" id="mxa-meter">今日已用 '+s.used+' / '+m.daily+' 次</span>'+btn('测试连接','agConnect',{},'soft','tnLink')+submit('保存模型设置')),'',{part:'model'})+
+   (enabled?test:sub(m.base&&m.name?'当前调用范围不允许使用这个地址，请调整范围后保存。':'保存文字模型后，还可以用示例题验证问卷修改能力。'))
 }
 const presets=[
  {name:'案例拆解',points:4,focus:'情境、冲突、镜头选择、转折、证据',instructions:'只引用案例中能核对的关键段落或时间点，说明创作选择、视听效果及可讨论的另一种方案，标明推断。',question:'围绕「{知识点}」，换一种机位或剪法会产生什么变化？'},
@@ -118,6 +196,7 @@ function network(s){
    sub('最多 16 个域名，不接受通配符。删除条目并保存可取消兼容。')+actions('保存网络设置'),'',{part:'network'})
 }
 function render(which='model',history){
+ cancelProbe()
  panel=which
  const s=G.state
  rev=s.config.revision
@@ -126,7 +205,10 @@ function render(which='model',history){
   .replace('<button ','<button aria-pressed="'+(tab===which)+'" ')).join('')+'</nav>'+
   '<div class="mxa-prefs">'+body(s,history)+'<div role="status" id="mxa-result"></div></div>','mxa-config mxa-settings')
  const details=modal.querySelector('.mxa-advanced')
- if(details)details.addEventListener('invalid',()=>{details.open=true},true)
+ if(details){
+  details.addEventListener('invalid',()=>{details.open=true},true)
+  watchConnection(details.closest('form'))
+ }
  modal.querySelector('.mxa-tabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function saved(s,message){
@@ -164,11 +246,22 @@ Object.assign(H,{
   await G.refresh();render(tab)
  },
  async agSet(p,el){
-  const {part,token,clear,...data}=p
+  const {part,clear,...data}=p
+  const token=(data.token||'').trim();delete data.token
   const cfg=current(),revision=rev
   if(part==='model'){
+   data.base=data.base.trim()
+   if(!data.base&&token){
+    el.elements.base.focus({preventScroll:true})
+    connectionMessage(el,'error','尚未保存','还需要 API 根地址。输入框里的密钥已保留，请补充地址并测试连接。')
+    return
+   }
+   if(data.base&&![data.name,data.asr,data.vision].some(x=>x?.trim())){
+    connectionMessage(el,'info','请选择一个模型','点击「测试连接」读取模型列表，或手动填写模型 ID 后再保存。')
+    return
+   }
    for(const key of ['calls','daily','minutes'])data[key]=Number(data[key])
-   if(data.base&&/\/(chat\/completions|responses|audio\/transcriptions)\/?$/i.test(data.base.trim()))return fail('请填写 API 根地址，移除末尾的具体接口路径。')
+   if(data.base&&/\/(chat\/completions|responses|audio\/transcriptions|models)\/?$/i.test(data.base.trim()))return fail('请填写 API 根地址，移除末尾的具体接口路径。')
   }
   if(part==='skill')data.points=Number(data.points)
   if(clear&&token)return fail('如要更换密钥，取消勾选清除并输入新值。')
@@ -217,17 +310,20 @@ Object.assign(H,{
   if(f.clear)f.clear.checked=true
   f.url.focus()
  },
+ agConnect:async(p,el)=>checkConnection(el),
  async agSurveyTest(p,el){
   const m=current().model,model=modal.querySelector('[name=trialModel]').value
   const plan={title:'连接测试',intro:'',allowEdit:false,items:[globalThis.MixSurvey.field('short','q1','你常用哪种学习工具？')]}
   const external=new URL(m.base).hostname!=='127.0.0.1'
   if(external&&!confirm('将一条虚构示例题发送给 '+model+' 验证修改能力？\n'+m.base+'\n本次请求可能产生费用。'))return
   await busy(el,'正在测试…',async()=>{
+   $('#mxa-result').replaceChildren()
    const result=await api('survey-edit',{revision:rev,address:m.base,consented:true,approved:external,course:K.view.course,model,
     plan,focus:'q1',input:'只把第 1 题设为必答，保留其余全部内容。'})
    if(!el.isConnected||!modal.open)return
    plan.items[0].required=true
    G.state.used=result.used
+   $('#mxa-meter').textContent='今日已用 '+result.used+' / '+m.daily+' 次'
    const valid=JSON.stringify(result.plan)===JSON.stringify(globalThis.MixSurvey.cleanPlan(plan))
    $('#mxa-result').innerHTML=tip(model+(valid?' 已将示例题改为必答，问卷修改测试通过。':' 已返回内容，但没有按要求只改必答设置。请核对模型。'))
    $('#mxa-result').scrollIntoView({block:'nearest'})

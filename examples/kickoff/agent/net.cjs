@@ -80,7 +80,7 @@ async function request(raw,opts={}){
    }
    if(code<200||code>299){
     response.destroy()
-    throw safeError((service?'服务':'来源')+'返回 HTTP '+code+([401,403].includes(code)?'，请核对授权。':'，请检查地址和可用性。'))
+    throw Object.assign(safeError((service?'服务':'来源')+'返回 HTTP '+code+([401,403].includes(code)?'，请核对授权。':'，请检查地址和可用性。')),{httpStatus:code})
    }
    if(Number(h['content-length'])>limit){response.destroy();throw safeError('文件超过本次大小限制，已停止读取。')}
    if(h['content-encoding']&&h['content-encoding']!=='identity'){response.destroy();throw safeError('不接受压缩传输，请换用原件或直接上传。')}
@@ -101,7 +101,7 @@ async function request(raw,opts={}){
     }else chunks.push(chunk)
    }
    if(sse)throw safeError('MCP 事件流结束，未返回对应结果。')
-   return {data:Buffer.concat(chunks),headers:h,url:u.href}
+   return {data:Buffer.concat(chunks),headers:h,url:u.href,httpStatus:code}
   }catch(e){
    if(e.public)throw e
    if(signal?.aborted)throw safeError('操作已取消。')

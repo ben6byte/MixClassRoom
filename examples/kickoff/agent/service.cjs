@@ -6,6 +6,7 @@ const {modelClient,mcpClient,normalize,credential,permitsModel}=require('./conne
 const {request}=require('./net.cjs')
 const memory=require('./memory.cjs')
 const survey=require('./survey.cjs')
+const {probe}=require('./connection.cjs')
 const {createReaders}=require('./media.cjs')
 const {buildSamples}=require('./samples.cjs')
 const {demoServer}=require('./lab.cjs')
@@ -48,6 +49,8 @@ function localAgent(root,options={}){
  const settings=(p,cfg)=>{
   const part=p.part
   ok(!queue.busy(),'还有资料在整理中，请等待完成或暂停后再调整。')
+  if(part==='model'&&p.token&&!p.data?.base?.trim())throw Error('密钥需要配套 API 根地址。请补充地址后测试连接，当前未保存。')
+  if(part==='model'&&p.clear&&p.token)throw Error('请先取消清除密钥，再保存新密钥。')
   const next=normalize(cfg,part,p.data)
   let change
   if(['model','mcp'].includes(part)){
@@ -72,6 +75,11 @@ function localAgent(root,options={}){
   const opts={guardPort:port,signal,transport:(url,extras)=>transport(url,{...extras,proxyHosts:cfg.proxyHosts})}
   try{
    ok(p.consented===true,'请先核对即将发送的内容。')
+   if(op==='model-probe'){
+    const result=await probe(p,cfg,secrets.model,{...opts,spend:()=>store.spend(cfg.model.daily)})
+    signal.throwIfAborted()
+    return {...result,used:store.calls()}
+   }
    if(op==='survey-edit'||op==='survey-voice'){
     const m=cfg.model,voice=op==='survey-voice',native=voice&&(cfg.dictation||'native')==='native'
     ok(getCourse(p.course),'请先进入课程。')
@@ -129,7 +137,7 @@ function localAgent(root,options={}){
    return memory.summarize(c)
   }
   if(op==='settings')return settings(p,current(p))
-  if(['model-test','survey-edit','survey-voice','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p),bytes,res)
+  if(['model-test','model-probe','survey-edit','survey-voice','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p),bytes,res)
   if(op==='mcp-allow'){
    const cfg=current(p)
    ok(cfg.mcp.enabled&&Array.isArray(p.fingerprints)&&p.fingerprints.length<=20,'请选择最多 20 个已检查的工具。')

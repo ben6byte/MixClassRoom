@@ -25,7 +25,7 @@ async function api(op,data={},file,signal){
  }
  let response
  try{response=await fetch('/agent/'+op,{method:'POST',cache:'no-store',headers:{...headers(),'Content-Type':file?'application/octet-stream':'application/json'},body,signal})}
- catch{throw Error(op.startsWith('survey-')?'本机服务暂时不可用，已保留修改要求。请检查连接后重试。':'本机整理服务暂时不可用，收件箱仍会保留。请检查试用服务。')}
+ catch{throw Error(op==='model-probe'?'本机服务连接中断，请检查教师服务后重试。':op.startsWith('survey-')?'本机服务暂时不可用，已保留修改要求。请检查连接后重试。':'本机整理服务暂时不可用，收件箱仍会保留。请检查试用服务。')}
  if(K.user!==user)throw Error('身份已切换，请重新进入。')
  if(op==='content'&&response.ok)return response.blob()
  const out=await response.json()
