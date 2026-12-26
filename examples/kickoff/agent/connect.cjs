@@ -1,6 +1,7 @@
 'use strict'
 const {randomUUID}=require('node:crypto')
 const {request,serviceURL}=require('./net.cjs')
+const {keyRequired}=require('./providers.js')
 const {text,plain,space,hash,rank,validatePoints}=require('./extract.cjs')
 const preset='先写清材料中可以观察到的事实，再给出教学要点和待核实的条件。不得虚构原文没有的事实。'
 const defaults=()=>({revision:0,alias:'弥帧大脑',proxyHosts:[],dictation:'native',model:{alternatives:[],policy:'local',base:'',format:'chat',name:'',vision:'',asr:'',lang:'zh-CN',calls:3,daily:15,minutes:60},
@@ -55,13 +56,33 @@ const json=raw=>{try{return JSON.parse(raw)}catch{throw Error('服务未返回�
 function permitsModel(m){
  return m.policy!=='off'&&m.base&&(m.policy==='ask'||serviceURL(m.base).hostname==='127.0.0.1')
 }
+class ModelKeyError extends Error{
+ constructor(code,message){
+  super(message)
+  this.code=code
+ }
+}
+function requireModelKey(model,token){
+ if(token||!keyRequired(model))return
+ if(model.remembered)throw new ModelKeyError('MODEL_KEY_LOCKED','钥匙串暂不可用，请先解锁并重新读取，或填写当前 API 密钥。')
+ throw new ModelKeyError('MODEL_KEY_MISSING','请在「大模型 API」补填密钥，当前请求未发出。')
+}
 function modelClient(cfg,token,{guardPort,signal,spend,transport=request}){
  async function post(path,data,contentType='application/json'){
   if(!permitsModel(cfg))throw Error('当前策略未允许调用该模型地址。')
+  requireModelKey(cfg,token)
   signal?.throwIfAborted()
   spend()
-  const res=await transport(cfg.base+path,{service:true,guardPort,method:'POST',signal,timeout:90000,
-   headers:{...auth(token),'content-type':contentType},body:Buffer.isBuffer(data)?data:JSON.stringify(data)})
+  let res
+  try{
+   res=await transport(cfg.base+path,{service:true,guardPort,method:'POST',signal,timeout:90000,
+    headers:{...auth(token),'content-type':contentType},body:Buffer.isBuffer(data)?data:JSON.stringify(data)})
+  }catch(e){
+   if(e.httpStatus!==401)throw e
+   throw Object.assign(new ModelKeyError('MODEL_KEY_REJECTED',token?
+    '模型服务拒绝了当前密钥（HTTP 401）。请核对服务地址，更新密钥并测试连接。':
+    '此模型服务要求身份验证（HTTP 401）。请补填密钥并测试连接。'),{httpStatus:401})
+  }
   return json(res.data.toString())
  }
  async function complete(model,instruction,content,images=[],outputLimit=2400){
@@ -177,4 +198,4 @@ function mcpClient(url,token,{guardPort,signal,transport=request}){
  }
  return {discover,call}
 }
-module.exports={defaults,normalize,credential,permitsModel,modelClient,mcpClient}
+module.exports={defaults,normalize,credential,permitsModel,requireModelKey,ModelKeyError,modelClient,mcpClient}

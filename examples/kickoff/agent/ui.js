@@ -29,7 +29,8 @@ async function api(op,data={},file,signal){
  if(K.user!==user)throw Error('身份已切换，请重新进入。')
  if(op==='content'&&response.ok)return response.blob()
  const out=await response.json()
- if(!response.ok)throw Error(out.error||'本机未能完成操作。')
+ if(response.status===403)throw Error('本机教师页面授权已失效。请先保留未保存的内容，刷新后再试。')
+ if(!response.ok)throw Object.assign(Error(out.error||'本机未能完成操作。'),{code:out.code})
  return out
 }
 const showBox=(title,body,cls='')=>show(title,'<div class="mxa-box '+cls+'">'+body+'</div>')

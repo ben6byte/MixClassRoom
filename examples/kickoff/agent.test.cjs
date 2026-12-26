@@ -82,6 +82,8 @@ test('提取保留图文证据与时间码，过滤脚本、重复、外部指�
 test('教师专属端点校验来源与随机令牌，普通联测服务不加载此功能',async t=>{
  const {send,origin,html,call}=await fixture(t)
  assert.match(html,/agent\/review\.js/)
+ assert.match(html,/agent\/providers\.js.*agent\/settings\.js/)
+ assert.equal((await fetch(origin+'/examples/kickoff/agent/providers.js')).status,200)
  for(const headers of [{origin:'https://example.com'},{'x-mix-agent':'random'},{origin:''}])assert.equal((await send('state',{},headers)).status,403)
  assert.match((await call('state',{user:'li'},400)).error,/教师/)
  assert.equal((await fetch(origin+'/examples/kickoff/agent/store.cjs')).status,404)
@@ -982,9 +984,12 @@ test('十个预设分别确认后按协议请求模型列表和文字测试，�
   await assert.rejects(run({policy:'off'}),/停用/)
   await assert.rejects(run({policy:'local'}),/外部接口/)
   assert.deepEqual(sent,[])
-  const list=await run({name:''})
+  await assert.rejects(run({name:''}),/密钥/)
+  await assert.rejects(run({}),/密钥/)
+  assert.equal(sent.length,0)
+  const list=await run({name:'',token:'fixture-only'})
   assert.deepEqual(list.models,[p.example])
-  assert.deepEqual(sent[0],[p.base+'/models','GET',undefined,null])
+  assert.deepEqual(sent[0],[p.base+'/models','GET','Bearer fixture-only',null])
   assert.equal((await run({token:'fixture-only'})).passed,true,p.label)
   assert.deepEqual(sent[1].slice(0,3),[urls.get(p.label),'POST','Bearer fixture-only'])
   const body=sent[1][3]
@@ -1119,7 +1124,8 @@ test('钥匙串锁定时不裸发请求，只有教师能恢复当前配置，�
  }
  const b=await fixture(t,root,{keychain:store,transport})
  const state=await b.call('state')
- assert.ok(!state.hasModel&&!state.canModel&&state.modelAccess.locked)
+ assert.ok(!state.hasModel&&!state.canModel&&state.modelAccess.locked&&!state.modelAccess.missing)
+ assert.equal((await b.call('survey-edit',{course:'c1',address:data.base,revision:1,approved:true,consented:true},400)).code,'MODEL_KEY_LOCKED')
  const probe={address:data.base,policy:'ask',approved:true,consented:true,name:data.name,format:'chat',revision:1}
  await b.call('model-probe',probe,400)
  await b.call('model-test',probe,400)
@@ -1185,4 +1191,93 @@ test('取消本机查看、验证失败或查看期间变更设置，均不泄�
  await a.call('settings',{part:'model',revision:1,data,clear:true})
  allow()
  assert.ok(!JSON.stringify(await pending).includes(value))
+})
+
+test('升级前的 DeepSeek 地址和模型名仍在、临时密钥已失效时，所有模型入口在计数和发送前停止',async t=>{
+ const root=temp(t),db=storage(root),cfg=db.config()
+ const m=cfg.model={...cfg.model,base:'https://api.deepseek.com',policy:'ask',name:'deepseek-flash',asr:'voice'}
+ cfg.revision=5;cfg.dictation='api';db.set('config',cfg);db.close()
+ let sends=0
+ const a=await fixture(t,root,{transport:async()=>{sends++;throw Error('unexpected network')}})
+ const st=await a.call('state')
+ assert.ok(st.modelAccess.missing&&!st.modelAccess.locked&&!st.canModel&&!st.hasModel)
+ assert.equal(st.config.model.name,m.name)
+ const p={revision:5,course:'c1',model:m.name,name:m.name,policy:'ask',format:'chat',address:m.base,approved:true,consented:true}
+ const check=out=>{assert.equal(out.code,'MODEL_KEY_MISSING');assert.match(out.error,/补填密钥/)}
+ check(await a.call('survey-edit',{...p,plan:sampleSurvey(),input:'按题意改为选择题或判断题'},400))
+ check(await a.call('model-probe',p,400))
+ check(await a.call('model-probe',{...p,address:'https://API.DEEPSEEK.COM/v1/',name:''},400))
+ check(await a.call('model-test',p,400))
+ check(await a.call('start',{...sample,revision:5,model:true,approvedBase:m.base,sensitive:false},400))
+ const info=Buffer.from(JSON.stringify({...p,user:'teacher',mode:'api',model:m.asr}))
+ const size=Buffer.alloc(4);size.writeUInt32BE(info.length)
+ const voice=await a.send('survey-voice',Buffer.concat([size,info,Buffer.from('fixture-audio')]),{'content-type':'application/octet-stream'})
+ assert.equal(voice.status,400);check(await voice.json())
+ const end=await a.call('state')
+ assert.equal(sends,0);assert.equal(end.used,0);assert.equal(end.jobs.length,0)
+ assert.deepEqual(end.config,cfg)
+})
+test('自定义服务仅在明确无密钥时允许匿名。曾有临时密钥的地址重启、重存后仍需补填',async t=>{
+ const root=temp(t),base='https://api.example.com/v1',data={...C.defaults().model,base,policy:'ask',name:'custom'}
+ let sent=0
+ const transport=async(url,options)=>{
+  sent++;assert.equal(options.headers.authorization,undefined)
+  return {httpStatus:200,data:Buffer.from('{"choices":[{"message":{"content":"OK"}}]}')}
+ }
+ const a=await fixture(t,root,{transport})
+ await a.call('settings',{revision:0,part:'model',data,token:'fixture-session-only'})
+ await a.stop()
+ const b=await fixture(t,root,{transport})
+ assert.ok((await b.call('state')).modelAccess.missing)
+ const p={revision:1,approved:true,consented:true,address:base,policy:'ask',format:'chat',name:'custom'}
+ assert.equal((await b.call('model-probe',p,400)).code,'MODEL_KEY_MISSING')
+ const edited=await b.call('settings',{revision:1,part:'model',data:{...data,name:'custom-2'}})
+ assert.ok(!edited.canModel&&edited.modelAccess.missing)
+ assert.equal(sent,0)
+ const reset=await b.call('settings',{revision:2,part:'model',data,clear:true})
+ assert.ok(reset.canModel&&!reset.modelAccess.missing)
+ assert.ok((await b.call('model-probe',{...p,revision:3})).passed)
+ assert.equal(sent,1)
+})
+test('服务端 401 不重试、不回显服务响应。更换密钥并从钥匙串恢复后，同一份问卷可生成改题预览',async t=>{
+ const root=temp(t),keychain=fakeVault(),base='https://api.deepseek.com'
+ const data={...C.defaults().model,base,policy:'ask',name:'deepseek-flash'}
+ const request='将所有题改为选择题和判断题，其他题型取消',plan=Q.cleanPlan(Q.starter({name:'教学演示'}))
+ const original=structuredClone(plan),seen=[]
+ const transport=async(url,o)=>{
+  const auth=o.headers.authorization
+  assert.equal(url,base+'/chat/completions')
+  seen.push(!!auth)
+  if(auth!=='Bearer fixture-accepted')throw Object.assign(Error('服务内部细节 fixture-private'),{httpStatus:401})
+  const text=JSON.parse(o.body).messages[1].content
+  const {draft,request:input}=JSON.parse(text)
+  assert.equal(input,request)
+  const changes=draft.items.filter(q=>!['section','single','multiple','yesno'].includes(q.type))
+   .map((q,i)=>({op:'update',id:q.id,patch:i%2?
+    {type:'single',title:'你如何练习？',options:['独立完成','同伴协作']}:
+    {type:'yesno',title:'你是否参加过相关练习？'}}))
+  return {httpStatus:200,data:Buffer.from(JSON.stringify({choices:[{message:{content:JSON.stringify({changes})}}]}))}
+ }
+ const a=await fixture(t,root,{keychain,transport})
+ await a.call('settings',{part:'model',revision:0,data,token:'fixture-rejected',remember:true})
+ const p={course:'c1',revision:1,address:base,model:data.name,approved:true,consented:true,plan,input:request}
+ const denied=await a.call('survey-edit',p,400)
+ assert.equal(denied.code,'MODEL_KEY_REJECTED')
+ assert.match(denied.error,/401.*密钥/);assert.doesNotMatch(JSON.stringify(denied),/内部细节|fixture/)
+ assert.deepEqual(seen,[true])
+ await a.call('settings',{part:'model',revision:1,data,token:'fixture-accepted',remember:true})
+ await a.stop()
+ const b=await fixture(t,root,{keychain,transport})
+ const st=await b.call('state')
+ assert.ok(st.canModel&&st.hasModel&&st.modelAccess.remembered&&!st.modelAccess.missing)
+ const before=await b.get()
+ const result=await b.call('survey-edit',{...p,revision:2})
+ assert.equal(result.plan.items.filter(q=>q.type!=='section').length,16)
+ assert.ok(result.plan.items.every(q=>['single','multiple','yesno','section'].includes(q.type)))
+ const order=q=>[q.id,q.required]
+ assert.deepEqual(result.plan.items.map(order),original.items.map(order))
+ assert.ok(chat.differences(original,result.plan).every(d=>d.kind==='修改'))
+ assert.equal(result.used,2);assert.deepEqual(seen,[true,true])
+ const after=await b.get()
+ for(const k of ['revision','formDrafts','formAnswers','campaigns'])assert.deepEqual(after[k],before[k])
 })

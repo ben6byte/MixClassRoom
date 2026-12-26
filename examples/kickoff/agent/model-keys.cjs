@@ -5,6 +5,7 @@ const {execFile,spawn,spawnSync}=require('node:child_process')
 const {promisify}=require('node:util')
 const {hash}=require('./extract.cjs')
 const {credential}=require('./connect.cjs')
+const {keyRequired}=require('./providers.js')
 const run=promisify(execFile)
 const refused=()=>Error('本机钥匙串暂不可用。请检查解锁和访问权限，或取消勾选后仅在本次使用。')
 function nativeHelper(root,filename,prefix){
@@ -103,7 +104,8 @@ function modelKeys(root,store,vault,secrets){
  }
  const status=()=>{
   const m=store.config().model
-  return {available:!!vault,remembered:!!(m.remembered&&secrets.model),locked:!!(m.remembered&&!secrets.model)}
+  return {available:!!vault,remembered:!!(m.remembered&&secrets.model),locked:!!(m.remembered&&!secrets.model),
+   missing:!m.remembered&&!secrets.model&&keyRequired(m)}
  }
  const prepare=async p=>{
   if(p.part==='model'&&(p.remember===true||store.config().model.remembered)){
@@ -117,6 +119,7 @@ function modelKeys(root,store,vault,secrets){
   if(persist&&!value)throw Error('要保存到钥匙串，请填写当前地址的密钥。')
   if(persist&&!vault)throw refused()
   if(persist)m.remembered=true
+  if(value||(!p.clear&&!changed&&old.savedWithKey))m.savedWithKey=true
   m.savedAt=new Date().toISOString()
   const put=persist&&(!old.remembered||changed||value!==secrets.model)
   const remove=old.remembered&&(changed||!persist)

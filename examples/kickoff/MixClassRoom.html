@@ -11931,6 +11931,12 @@ function mount(s,apply){
   return choices[0]||''
  }
  const hasLocal=()=>!local()||c.mode==='quick'
+ const keyIssue=()=>{
+  const st=state()
+  if(!st||hasLocal()||st.config.model.policy==='off')return ''
+  return st.modelAccess?.locked?'locked':st.modelAccess?.missing?'missing':''
+ }
+ const repair=()=>H.agConfig({tab:'model',focusKey:true})
  const fingerprint=()=>JSON.stringify(s.plan)
  const valid=a=>a&&a.source===fingerprint()
  const target=()=>s.plan.items.find(x=>x.id===c.focus)
@@ -11960,14 +11966,17 @@ function mount(s,apply){
   ask.setAttribute('aria-busy',String(busy))
   const item=target()
   context.innerHTML=item?'<div>'+ic('clip')+'<span>'+E(numberAt(s.plan,item)+' · '+item.title)+'</span>'+icon('unpin','取消引用','cross')+'</div>':''
+  const issue=keyIssue(),fix=issue||(c.problem&&c.keyError?'rejected':'')
+  const repairButton=fix?action('repair',fix==='locked'?'解锁钥匙串':fix==='missing'||!state()?.hasModel?'补填密钥':'更新密钥'):''
   hint.innerHTML=job?'<span class="sq-working">'+ic('ai')+E(job.label)+'</span>':
    record?'<span class="sq-recording">'+ic('qbWave')+'<span id="sq-seconds">'+(record.recorder?'正在录音':'等待麦克风权限')+'</span></span>'+action('stop','取消'):
-   c.problem?'<span>'+E(c.problem)+'</span>'+icon('clear','关闭提示','cross'):
-   c.preview?'<span>'+E(c.preview.model)+' · 待确认 '+c.preview.rows.length+' 处修改</span>'+action('review','查看修改')+action('discard','放弃'):''
+   c.problem?'<span>'+E(c.problem)+'</span>'+repairButton+icon('clear','关闭提示','cross'):
+   c.preview?'<span>'+E(c.preview.model)+' · 待确认 '+c.preview.rows.length+' 处修改</span>'+action('review','查看修改')+action('discard','放弃'):
+   issue?'<span>'+(issue==='locked'?'未能读取钥匙串，问卷不会发送。':'已保存 API 地址，请补填密钥后再发送。')+'</span>'+repairButton:''
   const model=selected(),lang=state()?.config.dictation==='api'?'语音转写 API':'本机听写'
-  const label=hasLocal()?'本机规则':model||'选择模型'
+  const label=hasLocal()?'本机规则':model||(issue&&state()?.config.model.name)||'选择模型'
   const modelBtn='<button type="button" data-sq="models" title="'+E(model||label)+'" aria-label="选择模型，当前'+E(label)+'" aria-expanded="false" aria-haspopup="true">'+ic('ai')+'<span>'+E(label)+'</span>'+ic('chev')+'</button>'
-  shell.querySelector('.sq-picker').innerHTML=modelBtn+(local()&&!model&&!hasLocal()?action('settings','配置 API','tnGear','class="sq-config"'):'')
+  shell.querySelector('.sq-picker').innerHTML=modelBtn+(local()&&!model&&!hasLocal()&&!issue?action('settings','配置 API','tnGear','class="sq-config"'):'')
   shell.querySelector('.sq-voice').innerHTML=record?icon('finish','结束录音并转文字','qbStop','sq-finish'):icon('mic','语音输入 · '+lang,'qbMic')
   const send=shell.querySelector('.sq-go')
   send.innerHTML=job?icon('stop','停止请求','qbStop','sq-submit'):icon('submit','发送修改要求（Enter）','sendUp','sq-submit')
@@ -11978,7 +11987,7 @@ function mount(s,apply){
   resize()
  }
  function problem(message){
-  c.problem=message;status()
+  c.keyError=false;c.problem=message;status()
  }
  function openMenu(which){
   if(popup===which){dismiss();return}
@@ -11992,7 +12001,8 @@ function mount(s,apply){
   }else{
    const pick=(id,name,checked)=>action('choose',name,checked?'qbTick':'','data-key="'+id+'" aria-pressed="'+checked+'"')
    menu.innerHTML='<small>问卷编辑模型</small>'+choices.map((name,i)=>pick(i,name,selected()===name)).join('')+
-    (choices.length?'':'<p>'+E(local()?'尚未配置可用的文字模型':'模型服务需在本机教师版启用')+'</p>')+
+    (choices.length?'':keyIssue()?action('repair',keyIssue()==='locked'?'重新读取钥匙串':'补填 API 密钥','tnGear'):
+     '<p>'+E(local()?'尚未配置可用的文字模型':'模型服务需在本机教师版启用')+'</p>')+
     pick('quick','本机规则 · 必答与选答',hasLocal())+'<hr>'+action('settings','配置大模型 API','tnGear')+action('speech','语音输入设置','qbMic')
   }
   menu.hidden=false
@@ -12046,6 +12056,7 @@ function mount(s,apply){
  }
  async function request(op,p,file,done){
   if(!active()||job||record)return
+  c.keyError=false
   const ticket=job={ctrl:new AbortController(),label:file?'正在转写录音…':p.model+' 正在修改问卷…'}
   c.problem='';status()
   try{
@@ -12056,7 +12067,8 @@ function mount(s,apply){
   }catch(e){
    if(active()&&job===ticket){
     c.problem=e.message||'操作未完成，输入内容已保留。'
-    if(c.problem.includes('设置已更新'))local()?.refresh().catch(()=>{})
+    c.keyError=['MODEL_KEY_MISSING','MODEL_KEY_LOCKED','MODEL_KEY_REJECTED'].includes(e.code)
+    if(c.keyError||c.problem.includes('设置已更新'))local()?.refresh().catch(()=>{})
    }
   }finally{
    if(job===ticket){
@@ -12070,6 +12082,7 @@ function mount(s,apply){
   if(job||record||!ask.value.trim())return
   dismiss();invalidated()
   if(hasLocal())return quick()
+  if(keyIssue())return repair()
   const model=selected()
   if(!model){
    openMenu('models')
@@ -12188,7 +12201,7 @@ function mount(s,apply){
    if(voiceFile)$('#sq-file').click()
    else return config('voice')
   },
-  discard,review,clear:()=>problem(''),submit
+  discard,review,clear:()=>problem(''),repair,submit
  }
  const ctx=current={
   use,discard,allow,revise(){modal.close();focus()},
@@ -12196,6 +12209,10 @@ function mount(s,apply){
   refresh(){
    if(!active())return
    const cfg=state()?.config
+   if(c.keyError&&cfg&&(c.revision!==cfg.revision||c.locked&&!state().modelAccess?.locked)){
+    c.problem='';c.keyError=false
+   }
+   c.locked=state()?.modelAccess?.locked
    if(cfg&&c.revision!==cfg.revision){
     dismiss()
     if(c.mode==='pick'&&!modelNames().includes(c.model)||c.mode==='quick'&&!c.hadModel&&modelNames().length)c.mode='auto'
@@ -12242,6 +12259,9 @@ function mount(s,apply){
    if(popup){dismiss();focus()}
    else if(record||job)stop()
   }
+ })
+ listen(document,'visibilitychange',()=>{
+  if(!document.hidden&&active()&&!modal.open&&!job&&!record&&local())local().refresh().catch(()=>{})
  })
  listen(window,'pagehide',detach)
  listen(window,'resize',resize)

@@ -1,22 +1,8 @@
 'use strict'
 // Explicit service agreements. Tokens are write-only and never pass through the lesson edit buffer.
 ;(function(K,G){
-// Provider selection only edits the form. Model availability and billing depend on the teacher's account.
-const providers=[
- {"region":"国内","label":"DeepSeek","name":"DeepSeek","base":"https://api.deepseek.com","format":"chat","example":"deepseek-flash","note":"使用开放平台 API 密钥。","docs":"https://api-docs.deepseek.com/zh-cn/"},
- {"region":"国内","label":"通义千问","name":"阿里云百炼 · 通义千问","base":"https://dashscope.aliyuncs.com/compatible-mode/v1","format":"chat","example":"qwen-plus","note":"北京地域通用地址。其他地域或专属业务空间请按控制台改地址。","docs":"https://help.aliyun.com/zh/model-studio/get-api-key"},
- {"region":"国内","label":"智谱 GLM","name":"智谱开放平台 · GLM","base":"https://open.bigmodel.cn/api/paas/v4","format":"chat","example":"glm-4.7-flash","note":"使用智谱国内通用接口，编程套餐请按控制台改地址。","docs":"https://docs.bigmodel.cn/cn/guide/develop/openai/introduction"},
- {"region":"国内","label":"Kimi","name":"月之暗面 · Kimi","base":"https://api.moonshot.cn/v1","format":"chat","example":"kimi-k3.1-pro","note":"请使用中国大陆开放平台签发的密钥。","docs":"https://platform.moonshot.cn/docs/guide/start-using-kimi-api"},
- {"region":"国内","label":"豆包","name":"火山方舟 · 豆包","base":"https://ark.cn-beijing.volces.com/api/v3","format":"chat","example":"doubao-seed-2-2-turbo-261215","note":"北京地域。请填写已开通的模型 ID 或推理接入点 ID。","docs":"https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh"},
- {"region":"国外","label":"OpenAI","name":"OpenAI · GPT","base":"https://api.openai.com/v1","format":"responses","example":"gpt-6.1-terra","note":"使用 API 平台密钥，按项目可用模型选择 ID。","docs":"https://developers.openai.com/api/reference/resources/responses/methods/create"},
- {"region":"国外","label":"Gemini","name":"Google · Gemini","base":"https://generativelanguage.googleapis.com/v1beta/openai","format":"chat","example":"gemini-helium","note":"使用 Gemini API 的 OpenAI 兼容接口。","docs":"https://ai.google.dev/gemini-api/docs/openai"},
- {"region":"国外","label":"Claude","name":"Anthropic · Claude","base":"https://api.anthropic.com/v1","format":"chat","example":"claude-haiku-5-5","note":"使用兼容接口和单个工作区的密钥。暂不支持额外工作区请求头。","docs":"https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk"},
- {"region":"国外","label":"Grok","name":"Grok","base":"https://api.grok.com/v1","format":"responses","example":"grok-4.7","note":"请按账号已开通的推理模型填写。","docs":"https://docs.x.ai/developers/quickstart"},
- {"region":"国外","label":"Mistral","name":"Mistral AI","base":"https://api.mistral.ai/openai/v1","format":"chat","example":"mistral-small-latest","note":"使用 Mistral 的 OpenAI 兼容接口。","docs":"https://docs.mistral.ai/inference/conversations/chat-completion"}
-]
-const bare=value=>value.trim().replace(/\/+$/,'')
-const providerAt=value=>providers.find(x=>x.base===bare(value))
-if(typeof module==='object'&&module.exports){module.exports={providers,providerAt};return}
+if(typeof module==='object'&&module.exports){module.exports=require('./providers.js');return}
+const {providers,providerAt,bare,keyRequired}=G.catalog
 function providerPanel(){
  const groups=['国内','国外'].map(region=>'<optgroup label="'+region+'服务商">'+providers.filter(p=>p.region===region)
   .map(p=>'<option value="'+E(p.base)+'">'+E(p.name)+'</option>').join('')+'</optgroup>').join('')
@@ -27,18 +13,19 @@ function savedModel(s){
  const m=s.config.model,profile=providerAt(m.base)
  if(!m.base)return '<div class="mxa-no-model">选择服务商后自动填入地址和协议。可先保存密钥，稍后再选模型。</div>'
  const status=s.hasModel?(s.modelAccess?.remembered?'密钥已存入钥匙串':'密钥仅本次有效'):
-  s.modelAccess?.locked?'钥匙串暂不可用':'未设置密钥'
+  s.modelAccess?.locked?'钥匙串暂不可用':s.modelAccess?.missing?'待补填密钥':'未设置密钥'
  const name=profile?.label||'自定义 / 本机'
+ const pending=s.modelAccess?.locked||s.modelAccess?.missing
  const date=m.savedAt?new Date(m.savedAt):null
  const when=date&&Number.isFinite(date.getTime())?date.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''
  const extra=m.alternatives?.length?'<div class="mxa-alt"><span>其他模型</span>'+E(m.alternatives.join('、'))+'</div>':''
  const show=s.hasModel&&s.modelAccess?.viewer?btn('查看完整密钥','agViewModelKey',{},'text','agShowKey'):''
  return '<section class="mxa-saved-model" aria-label="已保存的 API 配置">'+
-  '<div class="mxa-model-name"><span>已保存</span><strong>'+E(name)+'</strong><b>'+E(m.name||'待选择文字模型')+'</b>'+
+  '<div class="mxa-model-name"><span>'+(pending?'地址已保存':'已保存')+'</span><strong>'+E(name)+'</strong><b>'+E(m.name||'待选择文字模型')+'</b>'+
   (when?'<time>'+E(when)+' 保存</time>':'')+'</div>'+
   '<div class="mxa-endpoint"><span>API 地址</span><code>'+E(m.base)+'</code></div>'+extra+
   '<div class="mxa-key-state"><span>API 密钥</span>'+(s.hasModel?'<b aria-hidden="true">••••••••</b>':'')+
-  '<small>'+E(status)+'</small>'+show+'</div></section>'
+  '<small'+(pending?' class="mxa-key-pending"':'')+'>'+E(status)+'</small>'+show+'</div></section>'
 }
 function generalSettings(s){
  return '<div class="mxa-api-heading"><h3>大模型 API</h3>'+
@@ -48,12 +35,13 @@ function generalSettings(s){
 }
 function modelSecret(s){
  const locked=s.modelAccess?.locked,stored=s.modelAccess?.remembered
+ const customReset=s.modelAccess?.missing&&!keyRequired({base:s.config.model.base})
  const hint=s.hasModel?'••••••••  留空保留，输入可替换':'只粘贴密钥值，不含 Bearer'
  return '<label><span>API 密钥</span><input name="token" type="password" maxlength="2048" autocomplete="new-password" spellcheck="false" placeholder="'+hint+'"></label>'+
   '<div class="mxa-key-options">'+
   (s.modelAccess?.available?check('remember','保存到这台 Mac 的钥匙串',stored||locked):
     sub('密钥仅在本机服务运行期间有效。'))+
-  (s.hasModel||locked?check('clear','移除已保存的密钥'):'')+'</div>'+
+  (s.hasModel||locked?check('clear','移除已保存的密钥'):customReset?check('clear','此自定义服务不再需要密钥'):'')+'</div>'+
   (locked&&s.modelAccess?.available?btn('重新读取钥匙串','agRestoreModel',{},'soft'):'')+
   (locked?sub('暂时无法读取钥匙串。请解锁并重试，或在本机重新填写密钥。'):'')
 }
@@ -213,6 +201,10 @@ async function checkConnection(el){
  const clear=!!fields.clear?.checked
  if(clear&&fields.token.value)return invalid('请取消清除密钥，或移除新输入的密钥。',fields.clear)
  const changed=u.href.replace(/\/+$/,'')!==m.base
+ const same=!changed&&!clear
+ if(!fields.token.value.trim()&&!(same&&G.state.hasModel)&&keyRequired(same?m:{base:u.href})){
+  return invalid(same&&G.state.modelAccess?.locked?'请先解锁并重新读取钥匙串，或填写密钥。':'请先填写这个地址的 API 密钥。没有发送请求。',fields.token)
+ }
  const method=name?'发送固定短消息 OK 给「'+name+'」':'请求读取可用模型列表'
  const notice=changed&&G.state.hasModel&&!fields.token.value?'地址已更改，不会使用之前的密钥。\n':''
  if((external||changed&&fields.token.value)&&!confirm('测试以下 API 连接？\n'+u.href+'\n'+notice+method+'。不发送问卷或教学资料。本次计一次请求，服务商可能收费。'))return
@@ -228,7 +220,8 @@ async function checkConnection(el){
   G.state.used=result.used
   $('#mxa-meter').textContent='今日已用 '+result.used+' / '+m.daily+' 次'
   const title=result.passed?(name?'连接成功 · '+name:'模型列表可访问'):(result.httpStatus?'服务已响应 · 测试未通过':'连接失败')
-  const detail=[result.httpStatus?'HTTP '+result.httpStatus:'',result.ms+' ms',result.message].filter(Boolean).join(' · ')
+  const detail=[result.httpStatus?'HTTP '+result.httpStatus:'',result.ms+' ms',result.message+
+   (result.passed&&fields.token.value.trim()?'新密钥尚未保存，请点「保存模型设置」。':'')].filter(Boolean).join(' · ')
   connectionMessage(f,result.passed?'success':'error',title,detail,result.models)
   if(external&&!result.passed&&(result.proxyHost===u.hostname||result.message==='域名指向代理保留地址。请先在「本机与网络」核对代理设置。')&&!current().proxyHosts.includes(u.hostname))offerProxy(f,u.hostname)
  }catch(e){
@@ -269,7 +262,8 @@ function models(s){
    sub('调用次数按北京时间重置。实际收费以服务方为准。')+'</details>'+
    '<div class="mxa-connection" role="status" aria-live="polite" hidden></div>'+
    foot('<span class="sub" id="mxa-meter">今日已用 '+s.used+' / '+m.daily+' 次</span>'+btn('测试连接','agConnect',{},'soft','tnLink')+submit('保存模型设置')),'',{part:'model'})+
-   (enabled?test:sub(m.base&&m.name?'当前调用范围不允许使用这个地址，请调整范围后保存。':'保存文字模型后，还可以用示例题验证问卷修改能力。'))
+   (enabled?test:sub(s.modelAccess?.locked?'请先解锁钥匙串或重新填写密钥。':s.modelAccess?.missing?
+    '请填写密钥并保存模型设置，再用示例题测试问卷修改。':m.base&&m.name?'当前调用范围不允许使用这个地址，请调整范围后保存。':'保存文字模型后，还可以用示例题验证问卷修改能力。'))
 }
 const presets=[
  {name:'案例拆解',points:4,focus:'情境、冲突、镜头选择、转折、证据',instructions:'只引用案例中能核对的关键段落或时间点，说明创作选择、视听效果及可讨论的另一种方案，标明推断。',question:'围绕「{知识点}」，换一种机位或剪法会产生什么变化？'},
@@ -395,10 +389,15 @@ function inspectTool(name){
  modal.querySelector('[name=tool]').onchange=e=>inspectTool(e.target.value)
 }
 Object.assign(H,{
- async agConfig({tab='model'}={}){
+ async agConfig({tab='model',focusKey=false}={}){
   if(!tabs.some(([k])=>k===tab))return
   found=null
   await G.refresh();render(tab)
+  if(tab==='model'&&focusKey){
+   const field=modal.querySelector(G.state.modelAccess?.locked&&G.state.modelAccess?.available?'[data-a=agRestoreModel]':'input[name=token]')
+   field?.focus({preventScroll:true})
+   field?.scrollIntoView({block:'center'})
+  }
  },
  async agViewModelKey(_,el){
   const cfg=current()
@@ -459,7 +458,14 @@ Object.assign(H,{
    const result=await api('settings',{part,data,token,clear,remember,revision})
    if(el.elements.token)el.elements.token.value=''
    if(el.isConnected&&modal.open){
-    saved(result,part==='model'&&result.config.model.base&&!result.config.model.name?'配置已保存。可点「测试连接」选择文字模型。':part==='alias'?'入口名称已更新。':part==='skill'?'已保存 V'+result.config.skill.version+'，新整理任务将按此执行。':'设置已保存。')
+    let message='设置已保存。'
+    if(part==='model'&&result.config.model.base){
+     if(result.modelAccess.missing)message='地址已保存，仍需补填 API 密钥。'
+     else if(!result.config.model.name)message='配置已保存。可点「测试连接」选择文字模型。'
+     else if(result.hasModel)message=result.modelAccess.remembered?'模型设置已保存，密钥已存入这台 Mac 的钥匙串。':'设置已保存。密钥仅本次有效，重启服务后需重新填写。'
+    }else if(part==='alias')message='入口名称已更新。'
+    else if(part==='skill')message='已保存 V'+result.config.skill.version+'，新整理任务将按此执行。'
+    saved(result,message)
     if(part==='mcp'&&result.config.mcp.enabled)modal.querySelector('[data-a=agDiscover]')?.scrollIntoView({block:'center'})
    }else G.apply(result)
   })

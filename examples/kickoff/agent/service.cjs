@@ -3,7 +3,8 @@
 const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto')
 const {storage}=require('./store.cjs')
 const {modelKeys}=require('./model-keys.cjs')
-const {modelClient,mcpClient,normalize,credential,permitsModel}=require('./connect.cjs')
+const {modelClient,mcpClient,normalize,credential,permitsModel,requireModelKey,ModelKeyError}=require('./connect.cjs')
+const {keyRequired}=require('./providers.js')
 const {request}=require('./net.cjs')
 const memory=require('./memory.cjs')
 const survey=require('./survey.cjs')
@@ -40,7 +41,7 @@ function localAgent(root,options={}){
  const getCourse=id=>getState().courses.find(c=>c.id===id)
  const samples=()=>sampleFiles??=buildSamples(path.join(root,'samples')).catch(e=>{sampleFiles=null;throw e})
  const queue=tasks({root,store,readers,secrets,samples,transport,port:()=>port,getCourse})
- const canUseModel=m=>!!(permitsModel(m)&&(m.name||m.asr||m.vision)&&(!m.remembered||secrets.model))
+ const canUseModel=m=>!!(permitsModel(m)&&(m.name||m.asr||m.vision)&&(!keyRequired(m)||secrets.model))
  const ready=()=>({config:store.config(),capabilities:readers.capabilities,hasModel:!!secrets.model,hasMcp:!!secrets.mcp,
   modelAccess:{...keys.status(),viewer:!!options.viewModelKey},used:store.calls(),canModel:canUseModel(store.config().model),jobs:queue.snapshot()})
  const current=p=>{
@@ -80,7 +81,7 @@ function localAgent(root,options={}){
   try{
    ok(p.consented===true,'请先核对即将发送的内容。')
    if(op==='model-probe'){
-    if(cfg.model.remembered&&!secrets.model&&p.address===cfg.model.base&&!p.token&&!p.clear)throw Error('请先重新读取钥匙串，或填写当前 API 密钥。')
+    // The probe validates the draft address and key together before it spends a call.
     const result=await probe(p,cfg,secrets.model,{...opts,spend:()=>store.spend(cfg.model.daily)})
     signal.throwIfAborted()
     return {...result,used:store.calls()}
@@ -90,6 +91,7 @@ function localAgent(root,options={}){
     ok(getCourse(p.course),'请先进入课程。')
     ok(!voice||p.mode===(cfg.dictation||'native'),'语音设置已更改。')
     if(!native){
+     requireModelKey(m,secrets.model)
      ok(canUseModel(m)&&p.address===m.base,'请核对 API 地址、密钥与调用范围。')
      if(new URL(m.base).hostname!=='127.0.0.1')ok(p.approved===true,'外部服务需要本次明确授权。')
     }
@@ -104,6 +106,7 @@ function localAgent(root,options={}){
     return {...result,used:store.calls()}
    }
    if(op==='model-test'){
+    requireModelKey(cfg.model,secrets.model)
     ok(canUseModel(cfg.model),'请先选择并保存模型 ID。')
     ok(p.address===cfg.model.base,'模型地址不一致，请刷新。')
     const client=modelClient(cfg.model,secrets.model,{...opts,spend:()=>store.spend(cfg.model.daily)})
@@ -196,7 +199,7 @@ function localAgent(root,options={}){
   }
   if(op==='upload'||op==='start'){
    current(p)
-   if(p.model&&keys.status().locked)throw Error('请先解锁模型钥匙串，或仅使用本机处理。')
+   if(p.model===true)requireModelKey(store.config().model,secrets.model)
    ok(p.licence===true,'请先确认资料处理权限。')
    if(bytes){
     ok(!p.url&&!p.mediaURL&&!p.sample,'请每次上传一个原件。')
@@ -234,7 +237,7 @@ function localAgent(root,options={}){
  const allowed=(req)=>req.headers.origin==='http://'+req.headers.host&&req.headers['x-mix-agent']===token
  async function route(req,res,pathname,reply){
   port=req.socket.localPort
-  const client=[base+'agent/ui.js',base+'agent/review.js',base+'agent/settings.js',base+'agent/ui.css'].includes(pathname)
+  const client=[base+'agent/ui.js',base+'agent/review.js',base+'agent/providers.js',base+'agent/settings.js',base+'agent/ui.css'].includes(pathname)
   if(client&&['GET','HEAD'].includes(req.method)){
    const file=await fs.promises.readFile(path.join(__dirname,path.basename(pathname)))
    res.writeHead(200,{'Content-Type':pathname.endsWith('js')?'text/javascript':'text/css','Content-Length':file.length})
@@ -249,12 +252,12 @@ function localAgent(root,options={}){
    if(result)reply(200,result)
   }catch(e){
    const message=typeof e.message==='string'&&/^[\u4e00-\u9fff]|^(MCP|API) /u.test(e.message)?e.message.slice(0,200):'操作未完成，请检查输入或稍后重试。'
-   if(!res.headersSent)reply(400,{error:message})
+   if(!res.headersSent)reply(400,{error:message,code:e instanceof ModelKeyError?e.code:undefined})
   }
   return true
  }
  const inject=file=>Buffer.from(file.toString().replace('</head>',()=>'<meta name="mix-agent" content="'+token+'" data-alias="'+M.clean(store.config().alias,14).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'"><link rel="stylesheet" href="./agent/ui.css"></head>')
-   .replace('</body>','<script src="./agent/ui.js"></script><script src="./agent/review.js"></script><script src="./agent/settings.js"></script></body>'))
+   .replace('</body>','<script src="./agent/ui.js"></script><script src="./agent/review.js"></script><script src="./agent/providers.js"></script><script src="./agent/settings.js"></script></body>'))
  const change=(state,user,action,p,context)=>{
   const next=typeof action==='string'&&action.startsWith('agent')?updateAgent(state,user,action,p,context,store):M.update(state,user,action,p,context)
   if(user==='teacher'&&['kbAssign','archive'].includes(action)&&Array.isArray(p.nodeIds)){

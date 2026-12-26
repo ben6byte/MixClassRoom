@@ -1,7 +1,7 @@
 'use strict'
 // Stateless diagnostic. Use exactly the selected service, never persist a draft credential or a provider response.
 const {performance}=require('node:perf_hooks')
-const {credential,modelClient,permitsModel}=require('./connect.cjs')
+const {credential,modelClient,permitsModel,requireModelKey}=require('./connect.cjs')
 const {serviceURL}=require('./net.cjs')
 
 function reason(e,status,list){
@@ -34,6 +34,7 @@ async function probe(p,cfg,saved,opts){
  if(p.clear&&p.token)throw Error('请取消勾选清除密钥，或移除新输入的密钥。')
  if(local&&Number(new URL(base).port)===opts.guardPort)throw Error('请使用模型服务的端口，不能使用本应用的端口。')
  const token=credential(p.token||'')||(!p.clear&&base===m.base?saved:'')
+ requireModelKey(!p.clear&&base===m.base?m:model,token)
  const list=!name,start=performance.now()
  let httpStatus=0
  const transport=async(url,options)=>{
