@@ -69,9 +69,9 @@ function load(){
  try {raw=localStorage.getItem(key)}
  catch {
   if(!portable)throw Error('请允许浏览器保存本机数据。')
-  return inMemory(M.init({vocational:true,explore:true}))
+  return inMemory(M.init({vocational:true,explore:true,lessonSamples:true}))
  }
- if(!raw)return M.init({vocational:true,explore:true})
+ if(!raw)return M.init({vocational:true,explore:true,lessonSamples:true})
  try{return JSON.parse(raw)}catch{throw Error('本机记录无法读取，原记录已保留。请换用其他浏览器试用。')}
 }
 let serviceState='ready',polling=false
@@ -160,7 +160,7 @@ function redraw(top=false){
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':(teacher()&&K.teacherNav?.label(page))||icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=!!K.brain?.dirty()||K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=!!K.brain?.dirty()||K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore();K.lesson?.restore()}
  K.authorChat?.mount(user,page)
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
@@ -307,7 +307,7 @@ Object.assign(handlers,{
   if(teacher()&&next.planId!==view.planId)return fail('当前课次已经切换。请关闭此窗口，载入新版后重新核对。')
   if(modal.querySelector('[data-action=qbPublish]')&&JSON.stringify([view.formDrafts,view.classes,view.draft.goal])!==JSON.stringify([next.formDrafts,next.classes,next.draft.goal]))return fail('问卷、课标或班级已有变化，请关闭窗口并重新核对发放范围。')
   if(modal.querySelector('[data-kb-review]'))return fail('内容已更新，请先保留文字并重新打开这个窗口核对。')
-  const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-release-check],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=archive],[data-a=restoreDraft]')
+  const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-release-check],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=lfPick],[data-action=lfAdopt],[data-action=archive],[data-a=restoreDraft]')
   if(guarded&&JSON.stringify([view.draft,view.resources,view.changes])!==JSON.stringify([next.draft,next.resources,next.changes]))return fail('草稿或资料已经变更。请关闭此窗口，载入新版后重新核对。')
   if(modal.querySelector('[data-standard-check]')&&JSON.stringify([next.bases,next.standards,next.classes,next.draft,next.standardTemplates])!==JSON.stringify([view.bases,view.standards,view.classes,view.draft,view.standardTemplates]))return fail('课程标准、依据或班级已改变。请先复制未保存的文字，再重新载入核对。')
   if(modal.querySelector('[data-a=publish],[data-action=publishMany],[data-release-check]')&&JSON.stringify([next.classes,next.releases])!==JSON.stringify([view.classes,view.releases]))return fail('教学班或执行版已变化。请关闭旧预览，重新载入核对。')
@@ -338,8 +338,10 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,JSON.parse(b.dataset.p),b)
 })
 document.addEventListener('submit',e=>{
- e.preventDefault();const f=e.target,p={...JSON.parse(f.dataset.p),...Object.fromEntries(new FormData(f))}
- for(const el of f.querySelectorAll('[type=checkbox]'))p[el.name]=el.checked
+ e.preventDefault();const f=e.target
+ if(f.classList.contains('lf-draft')&&!K.lesson.validate(true))return
+ const p={...JSON.parse(f.dataset.p),...Object.fromEntries(new FormData(f))}
+ for(const el of f.querySelectorAll('[type=checkbox][name]'))p[el.name]=el.checked
  act(f.dataset.action,p,f)
 })
 document.addEventListener('input',e=>{if(e.target.closest('main form'))K.edits.update(e.target)})

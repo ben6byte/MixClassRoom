@@ -96,6 +96,7 @@ handlers.publishMany=({releaseId},f)=>{
  show(src?'确认追加班级':'确认发布范围',check+tag(d.name)+row(d.lesson,(src?'沿用原发布内容':'仅使用已保存的备课')+((src?.due||due)?' · 截止 '+(src?.due||due):''))+
   card('接收班级',summary)+card('学生端',para(d.prompt)+sub('教师开放活动后显示')+para(d.task))+
   card('公共大屏',para(d.lesson)+para(d.prompt)+sub('姓名、单独反馈和教师备注不投屏。'))+
+  K.lesson.release(d)+
   sub('引用 '+d.resourceIds.length+' 份原件与 '+(d.clips||[]).length+' 个片段。每个班独立保存发布记录。')+
   (empty?para('所选教学班缺少课程目标，请先补全课程标准或核对固定执行版。','warn')+go('课程标准','structure'):'')+
   (mismatch?para('教学班执行版与所选模块或原发布不一致，请返回选班，或核对执行版。','warn'):'')+

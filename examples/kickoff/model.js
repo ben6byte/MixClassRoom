@@ -6,6 +6,7 @@ const A=typeof module==='object'&&module.exports?require('./atlas.js'):global.Co
 const L=typeof module==='object'&&module.exports?require('./library-core.js'):global.CourseLibrary
 const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
 const B=typeof module==='object'&&module.exports?require('./blueprint.js'):global.CourseDesign
+const F=typeof module==='object'&&module.exports?require('./lesson-flow.js'):global.LessonFlow
 const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
 const students=['li','lin','guest']
 const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
@@ -33,7 +34,32 @@ function makeCourse(id,name,demo=false){
   sources:[],shelves:['个人知识库'],plans:[],planId:id+'-base',releases:[],rooms:[],history:[],resources:[],reviews:[],gradeLog:[]}
 }
 function person(){return {study:{},notes:[],self:[],pin:'',lastLane:'course',progress:0,mode:'原声',privateText:'',savedPractice:'',badges:[]}}
-function init({vocational=false,explore=false}={}){
+// Extra lesson tiles are opt-in, only for a fresh local trial.
+function sampleTasks(c){
+ const presets=[
+  [1,'景别与叙事信息','case',45,'同一动作，远景和近景各保留了哪些信息？','用三个景别讲清人物进入书店的过程。'],
+  [2,'双人对话与视线','task',90,'两个角色的视线方向怎样才能接上？','为两人对话设计一组正反打镜头。'],
+  [4,'多人场面调度','project',90,'第三人加入后，观众的注意力发生了什么变化？','小组绘制三人走位图，拍摄并互评一段场景。']
+ ]
+ for(const [i,title,method,minutes,prompt,task] of presets){
+  const lesson='第 '+i+' 次课 · '+title
+  const doc=F.make(method,{lesson,task,minutes})
+  const body={...lessonCopy(seedDraft(c.draft.name)),lesson,task,prompt,minutes,lessonFlow:doc,flow:doc.steps.map(F.label)}
+  c.plans.push({id:'sample-plan-'+i,body,at:''})
+ }
+ const d=c.draft
+ d.lessonFlow=F.make('boppps',d)
+ const captions=[
+  ['展示书店对话的两种剪法，请学生先判断哪一版看得更清楚，再介绍轴线和同侧机位的目标。','对照人物视线，写下第一判断和一条画面证据。'],
+  ['在平面图上连接两位演员，示范同侧三个机位的摆放。','独立标出对话轴线，预测两个人在画面中的位置。'],
+  ['让演员跨过原轴线，提示小组比较空镜与交代镜头的效果。','分组绘制三机位分镜，交换检查，依据反馈修订一次。'],
+  ['给出人物移动后的新场景，撤去机位提示。','独立画出新轴线，选择机位并说明理由。'],
+  ['回看两版分镜，归纳建立空间连续性的关键条件。','写下一个下次拍摄时要检查的细节。']
+ ]
+ d.lessonFlow.steps.forEach((s,i)=>{[s.teacher,s.student]=captions[i]})
+ d.flow=d.lessonFlow.steps.map(F.label)
+}
+function init({vocational=false,explore=false,lessonSamples=false}={}){
  const c=makeCourse('c1','微电影编导',true)
  // Only the fictional starter course has these sample school fields. Never
  // assign a code, credit or school requirement to a teacher's new course.
@@ -42,6 +68,7 @@ function init({vocational=false,explore=false}={}){
   previous:'视听语言基础',next:'微短剧综合实训'
  }})
  if(explore)L.seed(c)
+ if(lessonSamples&&explore)sampleTasks(c)
  const s={schema:1,revision:0,seq:1,courses:[c],personal:Object.fromEntries(students.map(id=>[id,person()])),contributions:[],settings:{team:'任课教师',focus:'提醒',budget:0},log:[]}
  return s
 }
@@ -131,6 +158,12 @@ function publish(s,c,k,at,options={}){
  const due=expiry(options.due,at)
  if(due)ok(source.every(r=>!r.expiry||r.expiry>=due),'资源授权早于任务截止日，请调整期限或替换资源')
  const snap={standardNo:editionOf(c,k).n,planId:c.planId||c.id+'-base',due,id:'v'+(++s.seq),n:c.releases.length+1,classId:k.id,courseId:c.id,className:k.name,time:at,body:copy(d),resources:copy(source)}
+ // Teacher activity scripts follow the released lesson, outside its public copy.
+ const guide=d.lessonFlow||(c.unitOrigins?.[c.planId]?F.fromDraft(d,c.unitOrigins[c.planId]):null)
+ if(guide){
+  ;(c.lessonGuides??={})[snap.id]=copy(guide)
+  snap.body.lessonFlow=F.publicCopy(guide)
+ }
  c.publicName=d.name;c.publicMajor=d.major;c.releases.push(snap);return snap
 }
 function extendRelease(s,c,k,source,batch,at){
@@ -141,6 +174,7 @@ function extendRelease(s,c,k,source,batch,at){
   ok(now?.status==='ready'&&[saved,now].every(item=>permits(item,k)&&active(item,at)&&(!source.due||!item.expiry||item.expiry>=source.due)),'原发布中的资料未授权给该班或授权已到期')
  }
  const snap={...copy(source),id:'v'+(++s.seq),n:c.releases.length+1,className:k.name,classId:k.id,time:at,batch,linkedFrom:source.id}
+ if(c.lessonGuides?.[source.id])c.lessonGuides[snap.id]=copy(c.lessonGuides[source.id])
  c.releases.push(snap)
  return snap
 }
@@ -184,7 +218,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  const v=r?c.releases.find(v=>v.id===r.release):latest
  const list=s.courses.map(o=>({id:o.id,name:teacher?o.draft.name:o.publicName,major:teacher?o.draft.major:o.publicMajor||'AI微短剧创作',classes:o.classes.map(q=>({id:q.id,name:q.name,term:q.term,join:q.join||'request'}))}))
  const meta={revision:s.revision,user,course:c.id,classId:k?.id||'',roomId:r?.id||'',catalog:list}
- const board=r?.active?{id:r.id,mode:r.mode,step:r.step,stage:v.body.flow[r.step],title:v.body.lesson,course:v.body.name,version:v.n,scenario:v.body.scenario||'book',questionId:r.questionId,question:r.question||v.body.prompt,broadcast:r.broadcast,
+ const board=r?.active?{id:r.id,mode:r.mode,step:r.step,stage:v.body.flow[r.step],stagePrompt:v.body.lessonFlow?.steps?.[r.step]?.display||'',title:v.body.lesson,course:v.body.name,version:v.n,scenario:v.body.scenario||'book',questionId:r.questionId,question:r.question||v.body.prompt,broadcast:r.broadcast,
   task:r.activity?v.body.task:'',revealed:r.revealed.map(j=>({n:j+1,label:(v.body.markers||points)[j]})),count:r.publicCount?{done:Object.values(r.work).filter(w=>w.observation).length,total:k.members.length}:null}:null
 
  if(admin)return {...meta,settings:s.settings,adminLog:(s.adminLog||[]).filter(q=>!q.classId||q.classId===k?.id),classes:c.classes.map(q=>({id:q.id,name:q.name,term:q.term,people:q.members.length,requests:q.requests.length,hours:q.hours})),stats:rr.map(z=>{const v=c.releases.find(q=>q.id===z.release);const work=Object.values(z.work);return {id:z.id,active:z.active,lesson:v.body.lesson,version:v.n,started:z.started,total:(z.roster||k.members).length,submitted:work.filter(x=>x.observation).length,groups:z.groups.length,done:z.groups.filter(x=>x.submitted).length,handedIn:work.filter(x=>x.versions.length).length,assessed:work.filter(x=>x.assessment&&x.assessment.status!=='待评价').length}})}
@@ -198,7 +232,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),...B.faculty(c,k),board,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),...B.faculty(c,k),board,teachingStage:c.lessonGuides?.[v?.id]?.steps?.[r?.step]||null,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
@@ -224,8 +258,8 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  return {...min,work:own,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
    questions:r.questions.filter(q=>q.owner===user),joined:r.attendance.includes(user)},hint:own.hints?(v.body.scenario==='custom'?customHints:hints).slice(0,Math.min(own.hints,r.answers?4:3,v.body.helper)):[]}
 }
-const lessonFields=['lesson','lessonModule','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
-function lessonCopy(d){return {lessonModule:'',...Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}}
+const lessonFields=['lesson','lessonFlow','lessonModule','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
+function lessonCopy(d){return {lessonModule:'',lessonFlow:null,...Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}}
 function archiveDraft(c,at,action){
  c.history.push({at,action,planId:c.planId||c.id+'-base',body:copy(c.draft)})
  if(c.history.length>24)c.history=c.history.slice(-24)
@@ -261,15 +295,18 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  if(user==='teacher')normalizeCourse(c)
  const d=c?.draft
  const beforeStandard=user==='teacher'&&d?copy(d.standard):null
+ // Opening a tile must not evict real revisions from the 24-entry edit history.
  const restored=action==='restoreDraft'?c.history.at(-1-Number(data.offset)):null
- if(c&&user==='teacher'&&['draft','module','moduleMove','standard','link','citeWebsite','restoreDraft','adopt','newLesson','switchLesson','importLesson','clip','unlinkClip'].includes(action))archiveDraft(c,at,action)
+ if(c&&user==='teacher'&&['draft','module','moduleMove','standard','link','citeWebsite','restoreDraft','adopt','newLesson','importLesson','clip','unlinkClip'].includes(action))archiveDraft(c,at,action)
  switch(action) {
  case 'atlas':{
   teacher();A.save(c,data.graph,at);result.atlasVersion=c.atlas.version
   break}
  case 'create':{
   teacher();const next=makeCourse(uid('c'),need(data.name,90))
-  if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=normalizeDraft(copy(src.draft));next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''}
+  if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=normalizeDraft(copy(src.draft));next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''
+   if(next.draft.lessonFlow)for(const step of next.draft.lessonFlow.steps){step.resources=[];step.display=''}
+  }
   for(const key of ['major','type'])if(data[key])next.draft[key]=need(data[key],90)
   if(data.hours)next.draft.hours=number(data.hours,1,2000)
   if(data.goal){next.draft.goal=need(data.goal,1600);next.draft.standard.find(q=>q.objective).body=next.draft.goal}
@@ -285,7 +322,24 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   if('helper' in data)d.helper=one(+data.helper,[0,1,2,3,4,5])
   if('team' in data)d.team=one(data.team,['lead','all'])
   if('verify' in data)d.verify=one(data.verify,['now','later','flex'])
-  if('flow' in data){const stages=need(data.flow,440).split(/[\n、]+/).map(s=>s.trim()).filter(Boolean);ok(stages.length&&stages.length<=40,'请保留 1 到 40 个教学环节');d.flow=stages}
+  if('lessonFlow' in data){
+   ok(data.planId===(c.planId||c.id+'-base'),'教学任务已切换，请重新打开本课。')
+   ok(!('flow' in data),'请只提交一份教学流程。')
+   const doc=F.parse(data.lessonFlow)
+   const old=F.fromDraft(d,c.unitOrigins?.[c.planId])
+   F.checkResources(doc,old,c.resources,f=>active(f,at))
+   d.lessonFlow=doc;d.flow=doc.steps.map(F.label)
+  }else if('flow' in data){
+   const structured=d.lessonFlow||c.unitOrigins?.[c.planId]
+   const stages=need(data.flow,structured?5200:440).split(structured?/\n+/:/[\n、]+/).map(s=>s.trim()).filter(Boolean)
+   ok(stages.length&&stages.length<=40,'请保留 1 到 40 个教学环节')
+   if(stages.join('\n')!==d.flow.join('\n')){
+    if(structured){
+     d.lessonFlow=F.parse(F.syncLegacy(d,stages,c.unitOrigins?.[c.planId]))
+     d.flow=d.lessonFlow.steps.map(F.label)
+    }else d.flow=stages
+   }
+  }
   const goal=d.standard.find(q=>q.objective);if(goal)goal.body=d.goal
   if('scenario' in data)d.scenario=one(data.scenario,['book','custom'])
   if('markers' in data){
@@ -300,24 +354,44 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   if(action==='newLesson'){
    next={id:uid('plan'),body:lessonCopy(data.copy?d:seedDraft(d.name))}
    next.body.lesson=need(data.title,90)
-   if(data.copy)next.body.memo=''
+   if(data.copy){
+    next.body.memo=''
+    if(!d.lessonFlow&&c.unitOrigins?.[c.planId])next.body.lessonFlow=F.fromDraft(d,c.unitOrigins[c.planId])
+   }
+   if(!data.copy&&data.method){
+    const minutes=number(data.minutes??90,1,2000)
+    ok(Number.isInteger(minutes),'课次时长请填写整数分钟。')
+    const doc=F.make(data.method,{lesson:next.body.lesson,minutes,grouped:data.grouped!==false,rounds:data.rounds})
+    Object.assign(next.body,{minutes,lessonFlow:doc,flow:doc.steps.map(F.label)})
+   }
   }else if(action==='importLesson'){
    const ver=c.releases.find(q=>q.id===data.id)
    ok(ver,'找不到所选课次版本')
    next={id:uid('plan'),body:lessonCopy(ver.body)}
+   if(c.lessonGuides?.[ver.id])next.body.lessonFlow=copy(c.lessonGuides[ver.id])
   }else{
    next=c.plans.find(x=>x.id===data.id);ok(next,'没有这个草稿')
    c.plans=c.plans.filter(x=>x.id!==data.id)
   }
   c.plans.push(old);c.planId=next.id
-  Object.assign(d,{lessonModule:''},next.body)
+  Object.assign(d,lessonCopy(seedDraft(d.name)),next.body)
   break}
  case 'restoreDraft':{
   teacher()
   const row=restored
   ok(+data.offset>=0&&Number.isInteger(+data.offset)&&row?.body&&row.at===data.at,'历史已变化，请重新核对')
+  c.planId??=c.id+'-base'
+  if(data.planId!=null)ok(data.planId===c.planId&&(!row.planId||row.planId===c.planId),'请回到对应的教学任务再恢复这份历史。')
+  if(row.planId&&row.planId!==c.planId){
+   // Requests made before the task board lack a target. Preserve today's
+   // lesson and reopen the snapshot's own slot before applying its history.
+   const i=c.plans?.findIndex(p=>p.id===row.planId)
+   ok(i>=0,'原教学任务不存在，无法恢复这份历史。')
+   c.plans.splice(i,1,{id:c.planId,body:lessonCopy(d),at})
+   c.planId=row.planId
+  }
   c.draft=normalizeDraft(copy(row.body))
-  if(c.unitOrigins&&row.planId!==c.planId)delete c.unitOrigins[c.planId]
+  if(c.unitOrigins&&!row.planId)delete c.unitOrigins[c.planId]
   break}
  case 'class':{
   teacher();const name=need(data.name,45),term=need(data.term,45)

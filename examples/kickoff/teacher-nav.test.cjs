@@ -186,7 +186,7 @@ test('教师导航 | 线上与离线打包同一份脚本和完整主题、手�
  assert.ok(single.includes(css)&&single.includes(app))
  assert.equal(single,source('MixClassRoom.html'))
  const files=await (await import('./members/build.mjs')).files()
- for(const name of ['teacher-nav.js','teacher-nav.css','brain.css','brain-store.js','brain.js']){
+ for(const name of ['teacher-nav.js','teacher-nav.css','brain.css','brain-store.js','brain.js','lesson-flow.js','lesson-ui.js','lesson.css']){
   assert.equal(files['/examples/kickoff/'+name],source(name))
   assert.ok(source('server.cjs').includes("'"+name+"'"))
  }
@@ -228,4 +228,64 @@ test('弥帧大脑 | 教务、大屏不接受个人收集或录音深链接',asy
   const {root}=await open(page,{user})
   assert.doesNotMatch(root.innerHTML,/mb-entry|弥帧大脑|个人收件箱|开启摄像头|录音拍页|暂时无法打开/)
  }
+})
+
+test('教学任务 | 电脑和手机首次进入都展示本课方块，发布两个版本不增加课次',async()=>{
+ let state=M.init({vocational:true,explore:true,lessonSamples:true})
+ const ctx={course:'c1',classId:'k1'}
+ for(let i=0;i<2;i++)state=M.update(state,'teacher','publish',{},ctx).state
+ for(const width of [1440,390]){
+  const {root,k,modal}=await open('tasks',{state,width})
+  const html=root.innerHTML
+  assert.equal((html.match(/data-a="lfOpen"/g)||[]).length,4)
+  assert.equal((html.match(/data-kind="published"/g)||[]).length,1)
+  assert.equal((html.match(/data-a="lfVersions"/g)||[]).length,1)
+  assert.match(html,/2401 班 · 已发布/)
+  assert.match(html,/新建任务/)
+  assert.doesNotMatch(html,/id="lf-overview"/)
+  let at=-1
+  for(const title of ['景别与叙事信息','双人对话与视线','轴线与机位','多人场面调度']){
+   const next=html.indexOf('<h3 title="第 ',at+1)
+   assert.ok(next>at&&html.slice(next,html.indexOf('</h3>',next)).includes(title))
+   at=next
+  }
+  k.handlers.lfVersions({id:k.view.planId})
+  assert.equal((modal.innerHTML.match(/data-a="snapshot"/g)||[]).length,2)
+  assert.equal(k.page,'tasks')
+ }
+})
+test('教学任务 | 每个课次先展示教学流程，再显示环节标签，手机和电脑均保留助手与保存入口',async()=>{
+ const state=M.init({vocational:true,explore:true,lessonSamples:true})
+ for(const width of [1440,390]){
+  const {root}=await open('prep',{state,width})
+  const html=root.innerHTML
+  const tabs=[...html.matchAll(/role="tab" aria-controls="lf-(overview|stage)" aria-selected="(true|false)"[^>]*>.*?<span>([^<]*)<\/span><\/button>/g)]
+  assert.deepEqual(tabs.map(t=>t[3]),['教学流程','BOP1','P2-1','P2-2','P3','S'])
+  assert.deepEqual(tabs.map(t=>t[2]),['true','false','false','false','false','false'])
+  assert.match(html,/id="lf-stage"[^>]* hidden/)
+  assert.equal((html.match(/name="lessonFlow"/g)||[]).length,1)
+  assert.doesNotMatch(html,/name="flow"/)
+  assert.match(html,/保存草稿/)
+  assert.match(html,/data-action="lfAsk"/)
+  assert.match(html,/推荐流程/)
+  assert.match(html,/课次时长/)
+ }
+})
+test('教学任务 | 自定义命名课次在切换后保持位置，课程与课次筛选相互隔离',async()=>{
+ let state=M.init()
+ const context={course:'c1',classId:'k1'}
+ const apply=(op,params)=>{state=M.update(state,'teacher',op,params,context).state}
+ apply('newLesson',{title:'第一份练习',method:'task'})
+ const id=state.courses[0].planId
+ apply('newLesson',{title:'第二份练习',method:'case'})
+ const list=async()=>[...(await open('tasks',{state})).root.innerHTML.matchAll(/<h3 title="([^"]+)"/g)].map(q=>q[1])
+ const before=await list()
+ apply('switchLesson',{id})
+ assert.deepEqual(await list(),before)
+ assert(before.indexOf('第一份练习')<before.indexOf('第二份练习'))
+ apply('create',{name:'另一门课程'})
+ state.courses.reverse()
+ const html=(await open('tasks',{state})).root.innerHTML
+ assert.equal((html.match(/data-a="lfOpen"/g)||[]).length,1)
+ assert.doesNotMatch(html,/第一份练习|第二份练习|轴线与机位/)
 })

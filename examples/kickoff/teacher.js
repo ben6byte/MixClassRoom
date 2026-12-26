@@ -25,43 +25,11 @@ function courseModule(d){
  if(missing)return choice+'<small class="warn">原模块已从标准移除，请重新选择或改为暂不指定。</small>'
  return list.length?choice:choice+sub('在课程标准中添加模块后可直接选用。')
 }
-const draftForm=d=>(K.designPrep?.(K.view)||'')+form('draft',
- '<div class="cp-lesson-fields">'+input('lesson','课次名称',d.lesson)+courseModule(d)+'</div>'+K.standardFields.goalForm('课程目标 · 同步课程标准',d.goal,false,true)+
- area('prompt','观察问题',d.prompt,1600,false,2)+area('task','实践任务 · 开放活动后可见',d.task,1600,false)+
- area('answer','参考答案 · 教师主动开放',d.answer,1600,false,2)+area('memo','教师私密备注',d.memo,1600,false,2)+
- '<details><summary>流程、权限与任务设置</summary>'+select('scenario','课件类型',[['book','示例 · 书店对话'],['custom','自定义 · 文字与揭示点']],d.scenario||'book')+area('markers','可自由揭示的内容 · 每行一项',(d.markers||M.points).join('\n'),650)+area('flow','教学环节 · 每行一项',d.flow.join('\n'),440)+grid(input('minutes','时长（分钟）',d.minutes,'number'),select('helper','AI 辅助上限',[['0','L0 关闭'],['1','L1 观察'],['2','L2 比较'],['3','L3 方法'],['4','L4 讲解'],['5','L5 拓展']],d.helper))+
- select('team','小组提交规则',[['lead','指定成员提交'],['all','全员确认同一版本后由指定人提交']],d.team)+
- select('verify','独立验证时机',[['flex','学生选择当堂或课后'],['now','当堂完成'],['later','课后完成']],d.verify)+'</details>','保存备课草稿',{},'draft')
 const prepSources=(v,d)=>para(d.goal||'先设置课程目标。')+go('课程标准','structure')+
  '<h3>标准中的教学模块</h3>'+(M.modulesOf(d).map((m,i)=>row((i+1)+' · '+m.title,m.mode,btn('选用','useModule',{index:i},'text'))).join('')||sub('可在课程标准的内容节添加模块。'))+'<hr><h3>资源引用</h3>'+
  (v.resources.filter(f=>f.status==='ready').map(f=>row(f.title,M.active(f,new Date().toISOString())?(f.study?'可用于自学':'仅限教师'):'授权失效',btn(d.resourceIds.includes(f.id)?'移除':'引用','link',{id:f.id},'text'))).join('')||sub('入库后可在此引用。'))+
  go('课程知识库','knowledge','soft','library')+go('资源中心','resource')+'<hr><h3>共建备课参考</h3>'+ (v.posts.filter(p=>p.inPrep).map(p=>row(p.title,p.text)).join('')||sub('暂无获授权的投稿。'))
-pages.prep=v=>{
- const d=v.draft
- if(K.desktop?.enabled(v.user))return K.desktop.prep(v,draftForm(d),prepSources(v,d))
- return K.courseUI.mobileNav('prep')+h('备课工作台','草稿更新不会改变正在进行的课堂。',btn('融合备课','fusion',{},'soft','ai')+btn('课次草稿','plans',{},'','layers')+btn('预览发布','preview',{},'primary','send'))+
- '<div class="desk"><section class="pane leftPane"><h2>素材与目标</h2>'+prepSources(v,d)+'</section>'+
- '<div class="grip" tabindex="0" role="separator" aria-label="调整左栏" aria-orientation="vertical"></div>'+
- '<section class="pane middlePane"><h2>课次草稿</h2>'+draftForm(d)+'<div class="assistant">'+form('suggest',input('question','备课助手 · 本机规则示例','','text',180),'生成建议')+'</div></section>'+
- '<div class="grip" tabindex="0" role="separator" aria-label="调整右栏" aria-orientation="vertical"></div>'+
- '<section class="pane rightPane"><header><h2>教学流程</h2>'+btn('紧凑 / 缩略图','compact',{},'text')+'</header>'+d.flow.map((s,i)=>'<div class="thumb">'+(i<2&&d.scenario!=='custom'?film(i===1):'<div class="mini">'+esc(s)+'</div>')+para((i+1)+' · '+s)+'</div>').join('')+'</section></div>'
-}
-function readPanel(key){try{return localStorage.getItem(key)}catch{return null}}
-function rememberPanel(key,value){try{localStorage.setItem(key,value)}catch{/* Keep the current layout in this window. */}}
-enhance.prep=()=>{
- const box=$('.desk')
- if(!box)return
- box.classList.toggle('compact',readPanel('mix.compact')==='1')
- document.querySelectorAll('.grip').forEach((g,i)=>{
-  const name=i?'--right':'--left'
-  const set=width=>{const n=Math.min(33,Math.max(17,width));box.style.setProperty(name,n+'%');g.setAttribute('aria-valuenow',Math.round(n));rememberPanel('mix'+name,n)}
-  set(Number(readPanel('mix'+name))||23)
-  g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);e.preventDefault()}
-  g.onpointermove=e=>{if(g.hasPointerCapture(e.pointerId)){const rect=box.getBoundingClientRect();set((i?rect.right-e.clientX:e.clientX-rect.left)/rect.width*100)}}
-  g.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();set(Number(g.getAttribute('aria-valuenow'))+(i?-1:1)*(e.key==='ArrowRight'?1:-1))}}
- })
-}
-handlers.compact=()=>rememberPanel('mix.compact',$('.desk').classList.toggle('compact')?'1':'0')
+pages.prep=v=>K.lesson.page(v,courseModule(v.draft),prepSources(v,v.draft))
 handlers.suggest=p=>{
  const f=$('.draft'),goal=f.elements.goal.value||'本课目标'
  const resources=K.view.resources.filter(a=>K.view.draft.resourceIds.includes(a.id)&&M.active(a,new Date().toISOString()))
@@ -73,14 +41,16 @@ handlers.plans=()=>{
  if(!discard())return
  const v=K.view
  show('管理课次草稿',row('当前 · '+v.draft.lesson,'课程目标与标准在所有课次中共用。')+
- form('newLesson',input('title','新课次名称')+check('copy','复制本次任务和流程，不带私密备注'),'新建课次')+
- card('已保存的课次',v.plans.map(p=>row(p.body.lesson,day(p.at),btn('切换','switchLesson',{id:p.id},'soft'))).join('')||sub('新建后会自动保存上一课次。'))+
- card('本体课修改历史',sub('最近 24 次。恢复会替换当前课程结构与课次草稿，已发布版本不变。')+
+ btn('新建任务','tnLesson',{},'primary','plus')+
+ card('已保存的课次',v.plans.map(p=>row(p.body.lesson,day(p.at),btn('打开任务','lfOpen',{id:p.id},'soft'))).join('')||sub('新建后会自动保存上一课次。'))+
+ card('本体课修改历史',sub('保留最近 24 次修改。恢复前须回到对应课次。恢复会替换课程结构与该课次的草稿，已发布版本不变。')+
  [...v.changes].reverse().map((q,offset)=>q.body?row(q.body.lesson,day(q.at)+' · '+q.body.name,btn('比对','draftCompare',{offset},'text')):'').join('')))
 }
 handlers.draftCompare=({offset})=>{
  const v=K.view,a=v.changes.at(-1-offset)
- const describe=d=>row(d.name,d.lesson+' · '+d.standard.length+' 节 · '+M.modulesOf(d).length+' 模块')+row('课程目标',d.goal)+row('任务',d.task)+row('私密备注',d.memo)
- show('比对课次草稿',card('现在',describe(v.draft))+card(day(a.at),describe(a.body))+btn('恢复为当前草稿','restoreDraft',{offset,at:a.at,confirmText:'按历史版本恢复本体课与当前课次草稿？'},'primary'))
+ const describe=d=>row(d.name,d.lesson+' · '+d.standard.length+' 节 · '+M.modulesOf(d).length+' 模块')+row('课程目标',d.goal)+row('任务',d.task)+row('教学环节',d.flow.join(' → '))+(d.lessonFlow?'<details><summary>查看环节内容</summary>'+para(LessonFlow.describe(d.lessonFlow))+'</details>':'')+row('私密备注',d.memo)
+ show('比对课次草稿',card('现在',describe(v.draft))+card(day(a.at),describe(a.body))+
+  (a.planId&&a.planId!==v.planId?btn('回到对应课次','lfOpen',{id:a.planId},'soft'):
+   btn('恢复为当前草稿','restoreDraft',{offset,at:a.at,planId:v.planId,confirmText:'按历史版本恢复本体课与当前课次草稿？'},'primary')))
 }
 })(globalThis.Kickoff)

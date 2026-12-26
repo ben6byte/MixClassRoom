@@ -50,7 +50,6 @@ const enabled=user=>user==='teacher'&&wide.matches
 const named=(title,action,params={},style='',icon='')=>btn(title,action,params,style,icon)
  .replace('<button ','<button title="'+esc(title)+'" aria-label="'+esc(title)+'" ')
 const tool=(title,action,icon,p={},style='')=>named(title,action,p,'dc-icon '+style,icon)
-const number=n=>String(n+1).padStart(2,'0')
 const appearance=()=>prefs.red?'红黑':'蓝白'
 function skin(){
  document.body.dataset.skin=prefs.red?'red':'blue'
@@ -67,8 +66,6 @@ function prepare(user,page){
  skin()
 }
 const panels=(labels)=>'<div class="dc-tabs">'+labels.map((l,i)=>named(l,'dcPanel',{i})).join('')+tool('关闭右栏','dcSide','cross')+'</div>'
-const tab=(title,i)=>named(title,'dcSection',{i},'dc-tab')
-const tabbar=labels=>'<div class="dc-tabs dc-sections">'+labels.map(tab).join('')+'<span class="dc-state"></span></div>'
 const side=(html)=>'<div class="dc-subpane" hidden>'+html+'</div>'
 const footer=html=>'<div class="dc-actions">'+html+'</div>'
 const head=(title,small,actions)=>'<div class="dc-heading"><div><h1>'+esc(title)+'</h1>'+sub(small)+'</div>'+actions+'</div>'
@@ -111,21 +108,6 @@ function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  return '<div class="dc-body tn-shell'+(hub?' tn-landing':'')+'">'+rail(page)+grip('dc-left','左栏')+top+
  '<div class="dc-center'+(panel?' dc-editor':'')+'">'+(tabs||'')+'<div id="fresh"></div><div id="editAlert"></div><main id="main" tabindex="-1">'+center+'</main>'+(assist||'')+bar+'</div>'+
  (panel?'<section class="dc-panel" aria-label="'+(content.panelTitle||(prep?'教学流程与素材':'课程标准与版本'))+'">'+panel+'</section>'+grip('dc-right','右栏'):'')+'</div>'
-}
-function prep(v,draft,sources){
- const d=v.draft,story=d.scenario!=='custom'
- const shots=story?'<div class="dc-shots">'+['镜头 A','镜头 B'].map((n,i)=>'<figure>'+film(!!i)+'<figcaption>'+esc(n)+'　·　书店对话</figcaption></figure>').join('')+'</div>':''
- const flow=d.flow.map((s,i)=>'<button type="button" class="dc-step" aria-pressed="false" data-a="dcStage" data-p=\'{"i":'+i+'}\'><span>'+number(i)+'</span>'+
-  '<i>'+(i<2&&story?film(!!i):ic('layers'))+'</i><b>'+esc(s)+'</b></button>').join('')
- const panel=panels(['教学流程','素材与目标','记录'])+
-  side(subhead('教学流程',d.flow.length+' 个环节',tool('缩略图与紧凑列表切换','dcCompact','list2'))+
-   sub('选择环节可在草稿中修改。')+flow+btn('编辑教学流程','dcStage',{i:0},'soft','edit'))+
-  side('<h2>素材与目标</h2>'+sources)+
-  side('<h2>课次草稿与记录</h2>'+row('当前课次',d.lesson,btn('管理','plans'))+
-   v.releases.filter(r=>r.classId===v.classId).reverse().map(r=>row('已发布 V'+r.n,day(r.time))).join('')+K.standardCheck(v))+
-  footer(btn('课次草稿','plans',{},'','layers')+btn('发布记录','releaseHistory',{},'','time'))
- return {tabs:K.courseUI.tabs('prep'),panel,assist:command(true),
-  center:head(d.lesson,d.name+'　/　'+d.minutes+' 分钟',named('引用资料','dcPanel',{i:1},'','clip'))+tabbar(['课次草稿','教学流程','任务设置'])+shots+draft}
 }
 function fold(value){prefs[innerWidth<1010?'narrowFold':'fold']=value}
 function setTitle(el,text){
@@ -244,18 +226,6 @@ Object.assign(handlers,{
   sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))
  },
  dcPanel({i}){reveal(i)},
- dcSection({i}){
-  central=i;sync()
-  if(i===0){$('main').scrollTop=0;return}
-  if(i===1){reveal(0);$('.dc-subpane').scrollTop=0;return}
-  if(K.page==='prep')scrollToEl($('.draft [name=team]'))
- },
- dcStage({i}){
-  for(const [n,b] of document.querySelectorAll('.dc-step').entries())b.setAttribute('aria-pressed',n===i)
-  const el=$('.draft [name=flow]');scrollToEl(el)
-  const lines=el.value.split('\n'),start=lines.slice(0,i).reduce((n,l)=>n+l.length+1,0)
-  el.setSelectionRange(start,start+(lines[i]?.length||0))
- },
  dcSave(){
   const f=$('main form[data-action=draft],main form[data-action=create],main form[data-action=class]')
   if(!f)return
@@ -274,5 +244,5 @@ Object.assign(handlers,{
   $('#modal').close();field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));scrollToEl(field)
  }
 })
-K.desktop={authorDevice,enabled,prepare,shell,prep,mount,watch,named,tool,head,panels,side,footer,subhead,command,progress,reveal,sync}
+K.desktop={authorDevice,enabled,prepare,shell,mount,watch,named,tool,head,panels,side,footer,subhead,command,progress,reveal,sync}
 })(globalThis.Kickoff)

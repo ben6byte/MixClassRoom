@@ -7,7 +7,7 @@ const control=(label,kind,value,style='soft',confirmText)=>btn(label,'control',{
 function scene(b){
  if(!b)return blank('等待教师开始授课','课堂开启后，这里将显示教师选择的公共内容。')
  return '<div class="scene"><header>'+tag('V'+b.version+' · '+(b.mode==='follow'?'跟随课堂':'自由探索'))+'<b>'+esc(b.title)+'</b>'+tag('环节 '+(b.step+1)+' · '+b.stage)+'</header>'+
- (b.broadcast?para(b.broadcast,'broadcast'):'')+para(b.question,'question')+
+ (b.broadcast?para(b.broadcast,'broadcast'):'')+(b.stagePrompt?para(b.stagePrompt,'lf-stage-prompt'):'')+para(b.question,'question')+
  (b.scenario==='custom'?'':'<div class="frames"><figure>'+film()+'<figcaption>镜头 01</figcaption></figure><figure>'+film(true,1)+'<figcaption>镜头 02</figcaption></figure></div>')+
  wrap(b.revealed.map(p=>tag(p.n+' · '+p.label,'green')).join(''),'chips')+
  (b.task?para(b.task,'task'):'')+(b.count?para('已回应 '+b.count.done+' / '+b.count.total):'')+
@@ -20,19 +20,29 @@ function versions(v){
 }
 handlers.snapshot=({id})=>{
  const q=K.view.releases.find(r=>r.id===id),d=q.body
- show('V'+q.n+' · '+q.className,para(d.lesson)+row('教学目标',d.goal)+row('观察问题',d.prompt)+row('实践任务',d.task)+row('参考答案',d.answer)+row('教学环节',d.flow.join(' → '))+sub('此处为教师预览。开课将使用此快照。')+btn('使用本版授课','start',{id},'primary')+btn('另存为课次草稿','importLesson',{id,to:'prep'},'soft'))
+ show('V'+q.n+' · '+q.className,para(d.lesson)+row('教学目标',d.goal)+row('观察问题',d.prompt)+row('实践任务',d.task)+row('参考答案',d.answer)+K.lesson.release(d)+sub('此处为教师预览。开课将使用此快照。')+(q.classId===K.view.classId?btn('使用本版授课','start',{id},'primary'):sub('如需使用本版授课，请先切换到该教学班。'))+btn('另存为课次草稿','importLesson',{id,to:'prep'},'soft'))
 }
 function questions(v){
  const rows=v.room.questions
  return card(teacher()?'私密求助':'提问记录',[...rows].reverse().map(q=>'<article><header><h3>'+esc(q.topic)+'</h3>'+tag(q.done?'已解决':'待跟进',q.done?'green':'amber')+'</header>'+sub((teacher()?who(q.owner)+' · ':'')+day(q.at))+para(q.body)+(q.excerpt?row('附上片段',q.excerpt):'')+q.thread.map(m=>row(who(m.by),m.text,sub(day(m.at)))).join('')+form('reply',area('text','私密回复','',1200,true,2),'发送',{id:q.id})+btn(q.done?'重新打开':'标为解决','resolve',{id:q.id},'text')+'</article>').join('')||sub('还没有求助。'),tag('仅师生双方可见'))
 }
 K.questions=questions
+function cue(v){
+ const s=v.teachingStage
+ if(!s)return ''
+ const files=s.resources.map(id=>v.resources.find(r=>r.id===id))
+ const refs=files.map(f=>f?.status==='ready'&&M.active(f,new Date().toISOString())?
+  btn(f.title,'lfRead',{id:f.id},'text','clip'):tag('资料不可用')).join('')
+ return '<details class="lf-cue" open><summary>教师提示 · '+esc(s.code)+' · '+esc(s.minutes)+' 分钟</summary>'+
+  [['教师活动',s.teacher],['学生活动',s.student],['阶段成果',s.outcome],['评价与反馈',s.feedback],['设计意图',s.why]]
+   .filter(([,value])=>value).map(([title,text])=>row(title,text)).join('')+refs+'</details>'
+}
 function controller(v){
  const r=v.room,d=v.version.body
  if(r.control!==ctx.device)return card('主控设备 · '+r.control,sub('当前窗口模拟'+ctx.device+'。请先由主控端发起移交。')+(r.transfer===ctx.device?control('确认接管','accept',ctx.device,'primary'):''))
  return card('课堂控制',wrap(control('跟随','mode','follow',r.mode==='follow'?'primary':'')+control('自由探索','mode','free',r.mode==='free'?'primary':''))+
  '<h3>教学环节</h3>'+wrap(d.flow.map((q,i)=>control(q,'step',i,i===r.step?'primary':'')).join(''))+
- '<h3>自由揭示</h3>'+wrap((d.markers||M.points).map((q,i)=>control((i+1)+' '+q,'reveal',i,r.revealed.includes(i)?'active':'')).join('')+control('撤销上次','undo',null,'text'))+
+ cue(v)+'<h3>自由揭示</h3>'+wrap((d.markers||M.points).map((q,i)=>control((i+1)+' '+q,'reveal',i,r.revealed.includes(i)?'active':'')).join('')+control('撤销上次','undo',null,'text'))+
  '<h3>开放与收回</h3>'+wrap([['activity','实践任务'],['answers','参考答案'],['publicCount','汇总人数']].map(([key,label])=>control((r[key]?'收回':'开放')+label,key,!r[key],r[key]?'soft':'','确定'+(r[key]?'收回':'开放')+label+'？')).join('')+(r.showItem?btn('停止案例展示','clearDisplay'):'') )+
  '<details><summary>提问与临时集合</summary>'+form('control',input('value','课堂提问 · 留空恢复原题',r.question,'text',260,false),'更新提问',{kind:'question'})+
  form('control',input('value','临时广播 · 留空结束集合',r.broadcast,'text',260,false),'更新广播',{kind:'broadcast'})+'</details>'+

@@ -430,7 +430,7 @@ function install(M){
    c.plans.push({id:c.planId||c.id+'-base',body:M.lessonCopy(d),at})
    c.planId=uid('plan')
    const base=M.lessonCopy(M.seedDraft(d.name))
-   Object.assign(d,base,lesson)
+   Object.assign(d,base,lesson,{lessonFlow:null})
    // Do not store grade criteria, private guidance or survey analysis in
    // the public draft. This teacher-only reference follows the new plan ID.
    c.unitOrigins??={}

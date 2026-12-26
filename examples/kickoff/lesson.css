@@ -1,0 +1,258 @@
+/* One course, one tile per lesson. The teacher can open any part of the
+   tile, except for the independent release controls in its footer. */
+.lf-board{container:lessons / inline-size}
+.lf-board .tn-filterbar{border:0;padding-bottom:19px}
+.lf-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.lf-card{
+ display:flex;flex-direction:column;min-width:0;padding:0;margin:0;position:relative;isolation:isolate;
+ background:var(--paper);border:1px solid var(--tn-line);border-radius:16px;overflow:hidden;box-shadow:var(--tn-shadow);
+ transition:box-shadow .16s ease,border-color .16s ease
+}
+.lf-card.lf-current{border-color:color-mix(in srgb,var(--signal) 55%,var(--rule))}
+.lf-card:is(:hover,:focus-within){border-color:var(--accent);box-shadow:0 5px 20px color-mix(in srgb,var(--signal) 12%,transparent)}
+.lf-cover{position:relative;overflow:hidden;aspect-ratio:2.3;display:flex;align-items:center;justify-content:center;color:var(--lf-dark);background:linear-gradient(120deg,var(--lf-light),var(--lf-mid))}
+.lf-tone-0{--lf-light:#e1eaff;--lf-mid:#86aaf6;--lf-dark:#3155b6;--lf-shine:#f4f8ff}
+.lf-tone-1{--lf-light:#d2f4ee;--lf-mid:#82d2c6;--lf-dark:#167e79;--lf-shine:#defff9}
+.lf-tone-2{--lf-light:#e7e1ff;--lf-mid:#a899ef;--lf-dark:#553aaa;--lf-shine:#f9f6ff}
+.lf-tone-3{--lf-light:#ffecd3;--lf-mid:#f8b581;--lf-dark:#b9592a;--lf-shine:#fffaee}
+[data-skin=red] .lf-cover{filter:saturate(.83) brightness(.85)}
+.lf-cover svg{height:100%;width:100%;display:block}
+.lf-cover>span{
+ position:absolute;left:6.5%;top:10%;font:730 clamp(22px,3cqi,42px)/1.2 ui-monospace,monospace;letter-spacing:-.055em;opacity:.76
+}
+.lf-tilecopy{flex:1;min-width:0;padding:15px 17px 17px}
+.lf-lesson-no,.lf-card footer,.lf-heading,.lf-tabbar,.lf-flow-head,.lf-tail,.lf-mobile-bar,.lf-row,.lf-min,.lf-moves,.lf-private,.lf-menu,.lf-proposal summary{display:flex;align-items:center;gap:8px}
+.lf-lesson-no,.lf-card footer,.lf-heading,.lf-tail,.lf-mobile-bar{justify-content:space-between}
+.lf-lesson-no{font-size:13px;font-weight:610;color:var(--sec)}
+.lf-flag{max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sec);font-size:11px;line-height:1.55;padding:2px 8px;border-radius:6px;background:var(--tn-bg);font-weight:500}
+.lf-flag.published{color:#087463;background:#ddf6ef}
+[data-skin=red] .lf-flag.published{background:#143a33;color:#91f1dc}
+.lf-card h3{font-size:18px;line-height:1.45;color:var(--ink);margin:5px 0 4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lf-card p{color:var(--muted);font-size:13px;margin:0;line-height:1.6}
+.lf-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:13px}
+.lf-tags span{font-size:11px;line-height:1.5;padding:2px 6px;border-radius:5px;background:var(--tn-bg);color:var(--sec);font-weight:560;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.lf-card footer{border-top:1px solid var(--tn-line);margin:0 17px;min-height:51px;gap:3px;flex-wrap:wrap}
+.lf-card footer>span,.teacher-view .lf-card footer button{display:flex;align-items:center;gap:5px;padding:6px 0;font-size:13px;color:var(--muted);border:none;background:transparent;margin:0}
+.lf-card footer .ic{width:15px;height:15px}
+.teacher-view .lf-card footer button.lf-open{color:var(--signal);font-weight:620;position:static}
+.teacher-view .lf-card footer button.lf-open::after{content:'';position:absolute;inset:0;cursor:pointer}
+.teacher-view .lf-card footer button.text{position:relative;z-index:1}
+.teacher-view .lf-card footer button.text:hover{color:var(--signal)}
+@container lessons (max-width:1050px){
+ .lf-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+}
+@container lessons (max-width:760px){
+ .lf-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .lf-cover>span{font-size:28px}
+}
+@container lessons (max-width:530px){
+ .lf-board .tn-filterbar{gap:9px}
+ .lf-cards{gap:10px}
+ .lf-card{border-radius:12px}
+ .lf-cover{aspect-ratio:1.86}
+ .lf-cover>span{font-size:20px}
+ .lf-tilecopy{padding:10px}
+ .lf-card h3{font-size:15px;margin:5px 0}
+ .lf-card p{font-size:11px}
+ .lf-tags{gap:3px;margin-top:8px}
+ .lf-tags span{font-size:10px;padding:1px 4px}
+ .lf-lesson-no{font-size:11px;flex-wrap:wrap;gap:4px}
+ .lf-flag{font-size:10px;padding:2px 5px}
+ .lf-card footer{margin:0 10px;min-height:42px}
+ .lf-card footer>span,.teacher-view .lf-card footer button{font-size:11px;gap:2px}
+ .lf-card footer>span .ic,.lf-card footer button.text .ic{display:none}
+ .tn-page .lf-board .tn-filterset{gap:0}
+ .teacher-view .lf-board .tn-filter{font-size:12px;padding:6px 8px}
+ .lf-board .tn-search{width:100%}
+ .teacher-view .lf-board .tn-search input{max-width:none}
+}
+@container lessons (max-width:310px){
+ .lf-cards{grid-template-columns:minmax(0,1fr)}
+ .lf-cover{aspect-ratio:2.4}
+}
+/* The overview and each stage share the same central editor. */
+.page-prep [hidden]{display:none!important}
+.page-prep .lf-draft,.page-prep .lf-assist form,.page-prep :is(#lf-overview,#lf-stage){display:grid;grid-template-columns:minmax(0,1fr);min-width:0;margin:0}
+.page-prep :is(#lf-overview,#lf-stage){gap:15px}
+.page-prep .lf-draft{padding:0;gap:0;max-width:none;background:none;border:none;box-shadow:none}
+.page-prep :is(.lf-draft,.lf-assist,.lf-tabbar,.lf-mobile-bar) :is(label,button){margin:0;min-width:0}
+.page-prep .lf-draft label{font-size:13px;gap:6px;color:var(--sec)}
+.page-prep .lf-draft :is(input,select,textarea){width:100%;min-width:0;color:var(--ink);font-weight:400;padding:8px 10px;font-size:14px;line-height:1.55}
+.page-prep .lf-draft select{text-overflow:ellipsis}
+.page-prep .lf-draft :is(input,select){height:39px}
+.page-prep .lf-draft textarea{resize:vertical;min-height:64px;display:block}
+.page-prep .lf-draft :is(button,summary){font-size:13px}
+.page-prep .lf-draft input[type=number]{appearance:textfield}
+.page-prep .lf-draft input::-webkit-inner-spin-button{appearance:none}
+.lf-tabbar{padding:0 21px;gap:5px;background:var(--paper);border-bottom:1px solid var(--rule);flex-shrink:0;min-width:0}
+#lf-tabs{display:flex;gap:4px;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;scroll-snap-type:x proximity}
+.page-prep button.lf-tab{flex:0 0 auto;gap:6px;scroll-snap-align:start;white-space:nowrap;padding:14px 17px;min-height:49px;background:none;color:var(--sec);font-size:14px;font-weight:570;border-radius:0;border:0;border-bottom:3px solid transparent}
+.page-prep button.lf-tab[aria-selected=true]{color:var(--signal);border-bottom-color:var(--accent)}
+.page-prep button.lf-tab:focus-visible{outline-offset:-3px}
+.page-prep button.lf-icon{display:inline-flex;align-items:center;justify-content:center;min-width:30px;width:30px;height:31px;min-height:0;background:transparent;color:var(--sec);margin:0;padding:0;border:0;border-radius:6px;flex-shrink:0}
+.page-prep button.lf-icon .ic{width:17px;height:17px}
+.page-prep button.lf-icon>span{display:none}
+.page-prep button:is(.lf-icon,.lf-tab):hover:not(:disabled){background:var(--on);color:var(--signal)}
+.page-prep button.lf-icon:disabled{opacity:.28}
+.lf-heading{margin-bottom:21px;gap:14px}
+.page-prep .lf-heading h1{font-size:23px;line-height:1.45;margin:0;letter-spacing:.01em;overflow-wrap:anywhere;min-width:0}
+.lf-main-fields,.lf-method,.lf-pair,.lf-stage-meta{display:grid;min-width:0;align-items:end;gap:14px}
+.lf-main-fields{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) 120px}
+.lf-method{grid-template-columns:minmax(0,1fr) auto}
+.lf-method:has(#lf-bop:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.76fr) auto}
+#lf-bop{display:contents}
+.lf-method button{height:39px;white-space:nowrap;gap:6px}
+.lf-choice{color:var(--signal);margin:7px 0 0;font-size:13px}
+.lf-flow-head{justify-content:flex-start;gap:11px;min-width:0;margin:7px 0 -4px;flex-wrap:wrap}
+.page-prep .lf-flow-head h2{font-size:17px;margin:0}
+.lf-flow-head :is(.tag,#lf-summary,h2:only-of-type:nth-last-child(2)){margin-right:auto}
+#lf-summary{color:var(--sec);font-size:13px;line-height:1.4}
+#lf-summary.lf-over{color:var(--signal)}
+.lf-flow-head button.text{padding-inline:0}
+.lf-flow-head .ic{width:17px;height:17px}
+.lf-table{min-width:0;border:1px solid var(--edge);border-radius:11px;overflow:hidden;--lf-cols:36px minmax(78px,.53fr) minmax(100px,1.5fr) 76px 90px 58px}
+.lf-cols,.lf-row{display:grid;grid-template-columns:var(--lf-cols);align-items:center;gap:8px;padding:7px 12px}
+.lf-cols{background:var(--section,var(--tn-bg));color:var(--muted);font-size:12px;font-weight:600;line-height:1.5;padding-block:10px}
+.lf-cols>span:not(:nth-child(3)){text-align:center}
+.lf-cols>span:nth-child(3){padding-left:11px}
+.lf-row{border-top:1px solid var(--rule);background:var(--paper)}
+.lf-row:hover,.lf-row:focus-within{background:var(--section,var(--tn-bg))}
+.lf-row.lf-drop{box-shadow:inset 0 3px 0 var(--accent)}
+.lf-handle{display:flex;align-items:center;gap:2px;cursor:grab;color:var(--muted);user-select:none}
+.lf-handle .ic,.lf-icon[data-a=lfMore] .ic{stroke-width:3.2;stroke-linecap:round}
+.lf-handle .ic{width:15px}
+.lf-handle small{font:12px ui-monospace,monospace}
+.page-prep .lf-row input{border:1px solid transparent;background:transparent;height:34px;padding:6px 8px}
+.page-prep .lf-row input:hover{border-color:var(--edge)}
+.page-prep .lf-row [data-lf-key=code]{background:var(--on);color:var(--signal);font-weight:630;text-align:center;font-size:13px}
+.lf-min,.lf-moves{gap:0;justify-content:center}
+.lf-min small{color:var(--sec);padding-right:6px}
+.page-prep .lf-min input{text-align:right;padding-inline:4px;max-width:52px}
+.page-prep .lf-enter{height:32px;min-height:0;color:var(--signal);background:none;border:0;gap:2px;white-space:nowrap;padding:0}
+.page-prep .lf-enter:hover{background:var(--on)}
+.lf-enter .ic{width:15px;height:15px}
+.page-prep button.lf-add{width:100%;border:none;border-top:1px solid var(--rule);background:transparent;color:var(--signal);border-radius:0;min-height:41px}
+.page-prep button.lf-add:hover{background:var(--on)}
+.page-prep .lf-draft details{border:1px solid var(--rule);padding:11px 14px;border-radius:9px;background:var(--paper);margin:0}
+.page-prep .lf-draft details[open] label{margin-top:12px}
+.page-prep .lf-draft summary{font-size:14px;font-weight:560}
+.lf-stage-meta{grid-template-columns:85px minmax(0,1fr) 96px 138px}
+.lf-pair{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+.lf-private{font-size:12px;color:var(--muted);margin:6px 0 -4px;border-top:1px solid var(--rule);padding-top:16px}
+.lf-private .ic{width:15px;height:15px}
+.lf-refs{border-block:1px solid var(--rule);padding:4px 0 9px}
+.lf-refs p.sub,.lf-refs .row{margin-top:12px}
+.lf-public{border-radius:10px;padding:13px;background:var(--section,var(--tn-bg))}
+.lf-tail{flex-wrap:wrap;margin:5px 0 20px}
+.lf-side-step b{min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
+.lf-side-step small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:4px}
+.lf-menu{flex-direction:column;align-items:stretch;margin-top:15px}
+.lf-menu button{margin:0;justify-content:flex-start}
+.lf-menu button.lf-remove{color:#bc3438}
+.lf-adopt{margin:10px 0}
+.lf-proposal h3{font-size:16px;margin:5px 0 9px}
+.lf-proposal details{padding:0;margin:0;background:var(--paper);border-bottom:1px solid var(--rule);border-radius:0}
+.lf-proposal summary{padding:11px 0;list-style:none;font-weight:550;overflow-wrap:anywhere}
+.lf-proposal summary:before{content:'›';font-size:19px;color:var(--sec)}
+.lf-proposal details[open] summary:before{transform:rotate(90deg)}
+.lf-proposal summary strong{color:var(--signal);flex:none;min-width:50px}
+.lf-proposal summary small{margin-left:auto;white-space:nowrap;color:var(--muted)}
+.lf-proposal .warn{font-size:13px;white-space:pre-line}
+.lf-cue .row{padding-block:5px}
+.scene .lf-stage-prompt{padding:10px 16px;border-radius:9px;background:#3969ef;color:white;font-size:1.12em;white-space:pre-line}
+
+/* Collapsing the sidebars changes the editor width even with a fixed viewport. */
+.lf-draft{container:flow / inline-size}
+@container editor (max-width:790px){
+ .lf-tabbar{padding-inline:12px}
+ .page-prep button.lf-tab{padding-inline:11px;font-size:13px}
+}
+@container flow (max-width:670px){
+ .lf-main-fields{grid-template-columns:minmax(0,1fr) 115px}
+ .lf-main-fields>label:first-child{grid-column:1/-1}
+ .lf-method:has(#lf-bop:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lf-method button{width:100%}
+ .lf-main-fields,.lf-method,.lf-pair,.lf-stage-meta{gap:10px}
+ .lf-table{--lf-cols:24px minmax(65px,.65fr) minmax(100px,1.5fr) 58px 87px 48px}
+ .lf-cols,.lf-row{padding:6px;gap:4px}
+ .lf-handle .ic{display:none}
+ .lf-handle{justify-content:center}
+ .page-prep .lf-row input{padding-inline:4px}
+ .page-prep .lf-moves button{width:28px;min-width:28px}
+ .lf-stage-meta{grid-template-columns:100px minmax(0,1fr)}
+}
+@container flow (max-width:475px){
+ .lf-heading h1{font-size:19px}
+ .lf-flow-head{gap:7px}
+ .page-prep .lf-flow-head h2{font-size:15px}
+ #lf-summary{font-size:12px}
+ .lf-flow-head [data-a=lfBalance] .ic,.lf-cols{display:none}
+ .lf-table{--lf-cols:68px minmax(0,1fr) 58px 32px 40px}
+ .lf-row{padding:8px 6px}
+ .lf-row:first-child{border:0}
+ .lf-handle{display:none}
+ .lf-moves{display:contents}
+ .page-prep .lf-moves button[data-a=lfChange]{display:none}
+ .lf-row [data-lf-key=title]{font-size:13px}
+ .page-prep .lf-row input{padding-inline:2px;font-size:13px}
+ .page-prep .lf-row [data-lf-key=code]{font-size:12px}
+ .page-prep .lf-min input{width:38px}
+ .lf-min small{padding-right:1px}
+ .page-prep .lf-enter .ic{display:none}
+ .lf-pair{grid-template-columns:minmax(0,1fr)}
+}
+@container flow (max-width:340px){
+ .lf-table{--lf-cols:55px minmax(0,1fr) 49px 26px 28px}
+ .lf-row{padding:7px 3px;gap:2px}
+ .page-prep .lf-min input{width:31px}
+ .lf-flow-head{gap:5px}
+ .lf-flow-head #lf-summary{order:5;flex-basis:100%}
+ .lf-flow-head h2{margin-right:auto!important}
+}
+@media(max-width:780px){
+ .page-prep .workspace main{background:var(--paper);padding:0 14px calc(68px + env(safe-area-inset-bottom));scroll-padding-bottom:170px}
+ .lf-mobile-bar,.lf-tabbar{position:sticky;z-index:4;margin:0 -14px;padding-inline:12px;background:var(--paper)}
+ .lf-mobile-bar{top:0;height:54px;gap:6px}
+ .lf-mobile-bar button{font-size:13px;gap:5px;padding:7px 8px;white-space:nowrap}
+ .lf-mobile-bar button.text{padding-inline:0;margin-right:auto}
+ .lf-mobile-bar button .ic{width:16px;height:16px}
+ .lf-tabbar{top:54px;margin-bottom:17px;scroll-margin-top:54px;padding-inline:9px;gap:2px}
+ #lf-tabs{gap:1px;scrollbar-width:none}
+ .page-prep button.lf-tab{padding:10px 8px;font-size:13px;min-height:40px}
+ .page-prep button.lf-tab .ic{display:none}
+ .page-prep .lf-heading{margin-bottom:17px;gap:8px}
+ .page-prep .lf-heading h1{font-size:19px}
+ .lf-heading .dc-state{font-size:12px}
+ .page-prep .lf-draft :is(input,textarea,select),#lf-mobile-sources{scroll-margin-block:114px 186px}
+ .page-prep .lf-draft :is(.soft,.tag,.text),.page-prep .lf-mobile-bar .soft{color:var(--signal)}
+ .page-prep #lf-overview,.page-prep #lf-stage{gap:11px}
+ .page-prep .lf-assist{
+  z-index:4;position:sticky;bottom:calc(63px + env(safe-area-inset-bottom));background:var(--paper);padding:9px 12px;
+  margin:12px -14px 0;border-top:1px solid var(--rule)
+ }
+ .lf-assist form{gap:4px;padding:8px 10px 5px;background:var(--tn-bg)}
+ .lf-assist label{gap:6px}
+ .lf-assist label .ic{width:16px}
+ .page-prep .lf-assist input{font-size:14px;min-width:0;padding:2px 0;background:transparent;border:0;outline:none}
+ .page-prep .lf-assist button{padding:4px 6px;font-size:12px;gap:4px;min-height:32px}
+ .lf-assist .dc-commands{gap:4px}
+ .lf-assist .dc-commands .ic{width:15px;height:15px}
+ .lf-assist .dc-commands .primary{width:34px}
+ .lf-assist .dc-commands small{white-space:nowrap;font-size:11px;color:var(--muted)}
+ .page-prep .lf-tail button{padding:8px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .page-prep #notice:not(:empty){bottom:169px}
+}
+@media(max-width:355px){
+ .lf-mobile-bar .ic,.lf-assist .dc-commands button:not(.primary) .ic{display:none}
+ .page-prep button.lf-tab{padding-inline:6px}
+}
+@media(max-height:540px) and (max-width:780px){
+ .page-prep .lf-assist{position:static}
+}
+@media(prefers-reduced-motion:reduce){.lf-card{transition:none}}
+
+.lf-choice button.text{margin:0 0 0 7px;font-size:12px;padding:2px 3px}
+.page-prep form[data-action=lfPick] [data-tn-match]{border-bottom:1px solid var(--rule);padding:9px 0}
+.page-prep form[data-action=lfPick] label.check{margin:0}
+.page-prep form[data-action=lfPick] [data-tn-scope]{overflow-y:auto;max-height:48vh}
+.page-prep form[data-action=lfPick] [data-tn-scope]>label{position:sticky;top:0;background:var(--paper);padding:4px 0}

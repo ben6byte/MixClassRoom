@@ -163,26 +163,7 @@ handlers.tnStatus=({kind},el)=>{
  for(const b of box.querySelectorAll('[data-tn-status]'))b.setAttribute('aria-pressed',b.dataset.tnStatus===kind?'true':'false')
  applyFilter(box.querySelector('input'))
 }
-function taskRow(d,kind,actions,detail){
- return '<article class="tn-task" data-kind="'+kind+'" data-tn-match="'+esc([d.lesson,d.task,detail].join(' '))+'">'+
- '<div class="tn-thumb">'+(d.scenario!=='custom'?film():ic('tTask'))+'</div><div class="tn-task-text"><h3>'+esc(d.lesson)+'</h3><small>'+esc(detail)+'</small>'+
- (d.task?'<p>'+esc(d.task)+'</p>':'')+'</div><div class="actions">'+actions+'</div></article>'
-}
-pages.tasks=v=>{
- const published=stats(v).released.slice().reverse()
- const draft=v.draft
- const list=taskRow(draft,'draft',go('继续备课','prep','primary')+btn('预览发布','preview'),['当前草稿',draft.minutes+' 分钟',draft.flow.length+' 个环节'].join('　·　'))+
-  v.plans.slice().reverse().map(p=>taskRow(p.body,'draft',btn('切换备课','switchLesson',{id:p.id,to:'prep'},'soft'),'已保存草稿　·　'+day(p.at))).join('')+
-  published.map(r=>taskRow(r.body,'published',btn('查看版本','snapshot',{id:r.id},'soft')+btn('追加班级','releaseExtra',{releaseId:r.id}),'已发布 V'+r.n+'　·　'+r.className+'　·　'+day(r.time))).join('')
- const filters=[['','全部',1+v.plans.length+published.length],['draft','草稿',1+v.plans.length],['published','本班已发布',published.length]]
- return section('教学任务',jumpButton('design','')+btn('管理课次','plans',{},'','list2')+btn('新建课次','tnLesson',{},'primary','plus'),
-  '<section class="tn-surface" data-tn-scope><div class="tn-filterbar"><div class="tn-filterset">'+filters.map(([kind,text,n])=>
-   btn(text+' '+n,'tnStatus',{kind},'tn-filter').replace('<button ','<button data-tn-status="'+kind+'" aria-pressed="'+!kind+'" ')
-  ).join('')+'</div>'+filterBox('搜索课次与任务','lesson')+'</div>'+list+emptySearch+'</section>'+
-  '<div class="tn-links">'+btn('全部发布记录','releaseHistory',{},'text','time')+jumpButton('grade','text')+'</div>')
-}
-handlers.tnLesson=()=>show('新建课次',K.form('newLesson',K.input('title','课次名称')+K.check('copy','复制当前任务与流程，不复制私密备注')+
- sub('当前课次会保留在草稿列表中。新课次在发布前仅教师可见。'),'创建并备课',{to:'prep'}))
+pages.tasks=v=>K.lesson.board(v,{section,filterBox,emptySearch})
 function actionsGrid(items){
  return '<div class="tn-grid">'+items.map(([id,title,hint,symbol,tone,action])=>shortcut(title,symbol,tone,id,action,hint)).join('')+'</div>'
 }
