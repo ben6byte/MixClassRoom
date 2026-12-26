@@ -9,7 +9,7 @@ const state=a=>a.withdrawn?'已撤回':M.active(a,now())?status[a.status]:'已�
 const scope=a=>a.uses.map(x=>uses[x]).join('、')+' · '+(a.expiry?'有效至 '+a.expiry:'未设到期日')
 const noteBy=id=>K.view.personal.notes.find(q=>q.id===id)
 const scopes={private:'仅教师私有',course:'本课各班',class:'仅当前教学班',people:'本班指定学生'}
-handlers.collect=({source})=>show('收集到资源收件箱',form('resource',input('title','资料标题')+input('source','来源或链接',source,'text',290)+area('content','文字内容或片段说明','',3500,true,5)+sub('仅录入有权使用的示例内容。不会访问链接。'),'先收集',{to:'resource'}))
+handlers.collect=({source})=>show('收集到资源收件箱',form('resource',input('title','资料标题')+input('source','来源或链接',source,'text',290)+area('content','文字内容或片段说明','',3500,true,5)+sub('仅录入有权使用的示例内容。不会访问链接。'),'先收集',{to:'materials'}))
 handlers.organize=({id})=>{
  const q=K.view.resources.find(f=>f.id===id)
  const v=K.view,k=v.klass,owner=v.classes.find(a=>a.id===q.classId)
@@ -41,9 +41,9 @@ handlers.findResources=(p)=>{
  for(const node of rows)node.hidden=!(node.textContent.toLowerCase().includes(filter)&&(!p.shelf||node.dataset.shelf===p.shelf))
  note('找到 '+rows.filter(node=>!node.hidden).length+' 份资源')
 }
-pages.resource=v=>{
+pages.materials=v=>{
  const inbox=v.resources.filter(q=>q.status==='inbox')
- return h('资源中心','先收集，再整理和确认。授权撤回后停止学生访问。',go('课程知识库','knowledge','soft','library')+btn('收集资源','collect',{},'primary','plus'))+
+ return h('资料库','先收集，再整理和确认。授权撤回后停止学生访问。',go('资源中心','resource','text','box')+go('课程知识库','knowledge','soft','library')+btn('收集资源','collect',{},'primary','plus'))+
  duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',btn('收集资料','collect')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
  card('来源关注',v.sources.map(s=>row(s.name,s.address,btn(s.tracking?'暂停关注':'恢复关注','toggleSource',{id:s.id},'text')+(s.tracking?btn('收集','collect',{source:s.address},'soft'):''))).join('')||sub('手动维护关注的来源。'),btn('添加来源','sourceDialog',{},'soft','plus'))+
  card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),

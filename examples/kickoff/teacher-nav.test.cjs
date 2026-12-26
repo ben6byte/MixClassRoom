@@ -1,0 +1,192 @@
+'use strict'
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs')
+const {join}=require('node:path')
+const vm=require('node:vm')
+const nav=require('./teacher-nav.js')
+const {layout}=require('./desktop.js')
+const {bundle}=require('./portable.cjs')
+const M=require('./model.js')
+require('./workflow.js')
+const source=path=>readFileSync(join(__dirname,path),'utf8')
+const scripts=Array.from(source('index.html').matchAll(/<script src="([^"]+)"/g),([,filename])=>
+ new vm.Script(source(filename),{filename}))
+const sections=['首页','教学任务','教学活动','资源中心','AI助教','学情统计','课程管理']
+
+// Run the actual route, page and HTML renderers. No browser session, real roster,
+// API key, external model or third-party library is needed for this test.
+async function open(page,{width=1440,user='teacher',state,red=false}={}){
+ const root={},modal={open:false,close(){this.open=false},showModal(){this.open=true}}
+ const storage={getItem(k){
+  if(k==='mixclass.preview22.local'&&state)return JSON.stringify(state)
+  if(k==='mix.classroom.desktop.1')return JSON.stringify({red})
+  return null
+ }}
+ const document={body:{dataset:{},classList:{toggle(){}}},documentElement:{classList:{remove(){}}},
+  querySelector:q=>q==='#root'?root:q==='#modal'?modal:null,querySelectorAll:()=>[],addEventListener(){}}
+ const context=vm.createContext({URL,URLSearchParams,TextEncoder,TextDecoder,structuredClone,
+  location:new URL('file:///test/MixClassRoom.html#'+page+'?as='+user),innerWidth:width,
+  matchMedia:q=>({matches:q.includes('min-width:781')&&width>=781}),history:{replaceState(){}},
+  document,localStorage:storage,sessionStorage:storage,window:{addEventListener(){},scrollTo(){}},
+  console:{error:e=>{throw e}}})
+ for(const script of scripts)script.runInContext(context)
+ const k=context.Kickoff
+ await k.refresh()
+ return {k,root,modal,document}
+}
+test('教师导航 | 七个且仅七个栏目，原有教学工作仍有唯一的上级入口',async()=>{
+ assert.deepEqual(nav.sections.map(x=>x[1]),sections)
+ assert.equal(new Set(nav.routes).size,nav.routes.length)
+ for(const p of ['graph','structure','knowledge','inquiry','course','newCourse','classes','design','prep','live','grade','materials','capture','share','profile','guide']){
+  assert.ok(nav.isSection(nav.parent(p)),p)
+  assert.ok(nav.label(p))
+ }
+ for(const [id,title] of nav.sections){
+  const {root,k,document}=await open(id)
+  assert.equal(k.page,id)
+  assert.ok(document.title.startsWith(title))
+  const items=[...root.innerHTML.matchAll(/<button title="([^"]+)"[^>]+class="tn-nav"[^>]*>/g)]
+  assert.deepEqual(items.map(x=>x[1]),sections)
+  assert.deepEqual(items.filter(x=>x[0].includes('aria-current="page"')).map(x=>x[1]),[title])
+  assert.doesNotMatch(root.innerHTML,/dc-tree|暂时无法打开|d="undefined"/)
+ }
+})
+test('教师导航 | 手机七栏目菜单与五个稳定快捷入口，窄屏不渲染桌面栏',async()=>{
+ for(const [id] of nav.sections){
+  const {k,root,modal}=await open(id,{width:390})
+  assert.doesNotMatch(root.innerHTML,/class="dc-body|class="tn-rail/)
+  const bar=root.innerHTML.split('<nav class="mobile"')[1]
+  assert.equal((bar.match(/<button /g)||[]).length,5)
+  assert.match(bar,/data-a="quick"/)
+  await k.handlers.drawer()
+  assert.equal((modal.innerHTML.match(/class="tn-nav"/g)||[]).length,7)
+  assert.match(modal.innerHTML,/模拟教师设备/)
+ }
+})
+test('教师导航 | 图标折叠、栏宽与主题不改变页面和草稿',async()=>{
+ const prefs={slim:true}
+ assert.equal(layout(1440,prefs).left,96)
+ assert.equal(layout(1440,{...prefs,fold:true}).left,62)
+ assert.equal(layout(1440,{...prefs,left:256}).left,256)
+ assert.equal(layout(1440,prefs,true,true).right,0)
+ for(const w of [781,860,1010,1280,1700]){
+  for(const left of [0,88,110,388,480]){
+   const q=layout(w,{...prefs,narrowFold:false,left,right:520})
+   assert.ok(w-q.left-q.right>=438)
+  }
+ }
+ const {document,k}=await open('resource',{red:true})
+ const original=JSON.stringify(k.view.draft)
+ assert.equal(document.body.dataset.skin,'red')
+ k.handlers.dcTheme()
+ assert.equal(document.body.dataset.skin,'blue')
+ assert.equal(JSON.stringify(k.view.draft),original)
+})
+test('教师导航 | 学生、教务和大屏不能用教师栏目链接取得教师视图',async()=>{
+ for(const user of ['li','lin','admin','screen']){
+  for(const id of ['tasks','activities','resource','assistant','insights','manage','materials']){
+   const {root,k}=await open(id,{user})
+   assert.doesNotMatch(root.innerHTML,/tn-menu|tn-page|教学资源全景库|资料管理|课程管理|新建课次/)
+   if(user!=='screen')assert.equal(k.page,'home')
+  }
+ }
+})
+test('资源中心 | 十二入口共用课次稿，未接入的 4 项无写入行为',async()=>{
+ const {root,modal,k}=await open('resource')
+ assert.equal(nav.libraries.length,12)
+ assert.equal(new Set(nav.libraries.map(a=>a.id)).size,12)
+ assert.equal((root.innerHTML.match(/class="tn-resource[ "]/g)||[]).length,12)
+ assert.equal((root.innerHTML.match(/<small>待接入<\/small>/g)||[]).length,4)
+ const before=JSON.stringify(k.view)
+ for(const item of nav.libraries){
+  if(item.page){assert.ok(nav.routes.includes(item.page));continue}
+  k.handlers.tnLibrary({id:item.id})
+  if(item.pending){
+   assert.match(modal.innerHTML,/待接入/)
+   assert.doesNotMatch(modal.innerHTML,/data-a="(?:publish|start|create|grade)"/)
+  }
+  if(['questions','work'].includes(item.id)){
+   assert.match(modal.innerHTML,/题库与作业库/)
+   assert.ok(modal.innerHTML.includes(item.id==='work'?k.view.draft.task:k.view.draft.prompt))
+  }
+ }
+ assert.equal(JSON.stringify(k.view),before)
+ k.handlers.collect({})
+ assert.match(modal.innerHTML,/&quot;to&quot;:&quot;materials&quot;/)
+ await k.jump('materials')
+ assert.match(root.innerHTML,/统一收件箱/)
+ assert.match(root.innerHTML,/草稿中的片段/)
+})
+test('教师导航 | 无班、未开课和跨班记录，统计只计算当前班级与当前课堂',async()=>{
+ const state=M.init({vocational:true,explore:true})
+ state.courses[0].classes=[]
+ for(const [id] of nav.sections){
+  const {root}=await open(id,{state})
+  assert.doesNotMatch(root.innerHTML,/暂时无法打开|NaN|undefined|Infinity/)
+ }
+ const view={releases:[{classId:'A'},{classId:'B'}],campaigns:[{targets:['A']},{targets:['B','C']}],
+  classId:'B',klass:{members:['li','lin'],requests:[]},posts:[],resources:[],
+  room:{work:{li:{versions:[{feedback:'上一版'},{}],observation:'已回应'},lin:{versions:[{feedback:'完成'}],verification:{}}},questions:[{done:false},{done:true}]}}
+ const s=nav.stats(view)
+ assert.equal(s.students,2);assert.equal(s.released.length,1);assert.equal(s.released[0].classId,'B')
+ assert.equal(s.surveys.length,1);assert.equal(s.submissions,2);assert.equal(s.marked,1)
+ assert.equal(s.verified,1);assert.equal(s.questions,1);assert.equal(s.observations,1)
+})
+test('教师导航 | 通过全局查找可直达各个资源入口，已显示的页面不重复列举',async()=>{
+ const {modal,k}=await open('home')
+ k.handlers.tnFind()
+ const buttons=[...modal.innerHTML.matchAll(/class="tn-result"[^>]*><span>([^<]+)<\/span>/g)].map(m=>m[1])
+ for(const {name} of nav.libraries)assert.equal(buttons.filter(t=>t===name).length,1,name)
+ assert.match(modal.innerHTML,/课件库 资源中心 PPT/)
+ assert.match(modal.innerHTML,/学情调研 学情统计 问卷/)
+ assert.match(modal.innerHTML,/考试库<\/span><small>待接入/)
+})
+test('教师导航 | 在学情统计查看往期课堂后，回到首页或教学活动可继续上课',async()=>{
+ let state=M.init({vocational:true,explore:true})
+ const ctx={course:'c1',classId:'k1'}
+ const apply=(action,data={})=>{
+  const result=M.update(state,'teacher',action,data,ctx)
+  state=result.state
+  if(result.result.roomId)ctx.roomId=result.result.roomId
+ }
+ apply('publish')
+ const id=state.courses[0].releases[0].id
+ apply('start',{id});const older=ctx.roomId
+ apply('end');apply('start',{id})
+ const {k,root}=await open('insights',{state})
+ for(const target of ['home','activities']){
+  await k.jump('insights')
+  await k.changeContext('roomId',older)
+  assert.equal(k.page,'insights')
+  assert.equal(k.view.room.active,false)
+  assert.equal(k.view.roomId,older)
+  await k.jump(target)
+  assert.equal(k.view.roomId,ctx.roomId)
+  assert.equal(k.view.room.active,true)
+  assert.match(root.innerHTML,/返回课堂/)
+ }
+})
+test('教师导航 | 自定义课程名和任务内容作为纯文本呈现',async()=>{
+ const state=M.init({vocational:true,explore:true})
+ const example='<img src=x onerror=alert(1)>'
+ Object.assign(state.courses[0].draft,{name:example,lesson:example,task:example,prompt:example})
+ for(const [id] of nav.sections){
+  const {root}=await open(id,{state})
+  assert.doesNotMatch(root.innerHTML,/<img src=x/)
+  assert.match(root.innerHTML,/&lt;img src=x/)
+ }
+})
+test('教师导航 | 线上与离线打包同一份脚本和完整主题、手机、栏宽样式',async()=>{
+ const single=bundle(),css=source('teacher-nav.css'),app=source('teacher-nav.js')
+ for(const marker of ['.tn-shell .dc-top','.tn-shell .tn-rail','.tn-menu button.tn-nav','--tn-banner:','.tn-page .tn-catalog','.tn-phonebar']){
+  assert.ok(css.includes(marker),marker)
+ }
+ assert.ok(single.includes(css)&&single.includes(app))
+ assert.equal(single,source('MixClassRoom.html'))
+ const files=await (await import('./members/build.mjs')).files()
+ for(const name of ['teacher-nav.js','teacher-nav.css']){
+  assert.equal(files['/examples/kickoff/'+name],source(name))
+  assert.ok(source('server.cjs').includes("'"+name+"'"))
+ }
+})

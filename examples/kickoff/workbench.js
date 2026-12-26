@@ -6,7 +6,7 @@ const prefKey='mixclass.home.layout.v1'
 const blocks={
  metrics:'教学数据',steps:'本次进度',tools:'教学工具',tasks:'待处理事项',recent:'最近的课次',inbox:'收件箱'
 }
-const defaults=['metrics','steps','tools','tasks']
+const defaults=['tools','metrics','steps','tasks']
 const preferences=()=>{
  try{const saved=JSON.parse(localStorage.getItem(prefKey));if(saved?.length&&saved.every(q=>Object.hasOwn(blocks,q)))return saved}catch{}
  return [...defaults]
@@ -21,9 +21,9 @@ K.toolsHome=(v,metrics,steps,tools)=>{
  const rows=[
   [pending,'入班申请','classes'],[issues,'学生求助','live'],[reviews,'待确认能力','grade'],[work,'待批个人作品','grade'],[posted,'共建投稿待审','share']
  ].filter(x=>x[0])
- const tasks=card('待处理事项',rows.map(([n,title,p])=>row(title,n+' 项',go('查看',p,'text','arrow'))).join('')||sub('当前没有待处理的申请或作业。'))
+ const tasks=card('待处理事项',rows.map(([n,title,p])=>row(title,n+' 项',go('查看',p,'text','arrow'))).join('')||'<div class="tn-empty-tasks">'+ic('check2')+sub('当前没有待处理的申请或作业。')+'</div>')
  const recent=card('最近的课次',v.releases.filter(q=>q.classId===v.classId).slice(-4).reverse().map(q=>row(q.body.lesson,day(q.time)+' · V'+q.n,btn('查看版本','snapshot',{id:q.id},'text'))).join('')||sub('本班尚未发布课次。'))
- const inbox=card('待整理资源',v.resources.filter(q=>q.status==='inbox').slice(-4).reverse().map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||sub('当前没有待整理的资源。'),go('资源中心','resource','text'))
+ const inbox=card('待整理资源',v.resources.filter(q=>q.status==='inbox').slice(-4).reverse().map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||sub('当前没有待整理的资源。'),go('资料库','materials','text'))
  const items={metrics,steps,tools,tasks,recent,inbox}
  return '<div class="homeBlocks">'+preferences().map(key=>'<div class="home-'+key+'">'+items[key]+'</div>').join('')+'</div>'
 }

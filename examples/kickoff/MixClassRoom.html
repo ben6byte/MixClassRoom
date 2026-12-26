@@ -1818,6 +1818,332 @@ body:not(.studio).page-design{
 .learning progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
 .learning .sub{overflow-wrap:anywhere}
 
+</style><style>
+/* The seven-section shell is scoped to the teacher. It does not set
+   any theme or layout values on the student or public screen. */
+body.teacher-view{
+ --tn-blue:#346af3;--tn-violet:#795de6;--tn-sea:#0d998e;--tn-gold:#d48216;--tn-orange:#e46951;
+ --tn-bg:#f3f6fb;--tn-line:#e5ebf4;--tn-nav:#556482;--tn-light:#e8f0ff;--tn-selected:#fff;
+ --tn-shadow:0 3px 14px #234a9b08;--art-low:#a2c5ff;--art-deep:#446ef1;--art-ink:#2045ab;
+ --tn-banner:linear-gradient(108deg,#eef5ff 0%,#e6f0ff 52%,#d2e3ff 100%)
+}
+body.teacher-view.studio[data-skin=blue],body.teacher-view:not(.studio){
+ --accent:#3269ed;--signal:#275ed9;--on:#eaf1ff;--hover:#2153cb;--ink:#182846;--muted:#61718d;
+ --sec:#4b5c79;--rule:#e2e8f2;--edge:#d4ddec;--tint:var(--on)
+}
+body.teacher-view[data-skin=red]{
+ --tn-bg:#111318;--tn-line:#31343e;--tn-nav:#b6bccb;--tn-light:#22252e;--tn-selected:#30343f;
+ --tn-shadow:0 4px 18px #0002;--tn-blue:#ff7686;--tn-violet:#b9a1ff;--tn-sea:#58d3bf;
+ --tn-gold:#f8b861;--tn-orange:#fd988a;--art-low:#bd606c;--art-deep:#e04056;--art-ink:#701b30;
+ --tn-banner:linear-gradient(108deg,#281d26,#371d27 55%,#591d30)
+}
+body.teacher-view.studio #root{display:flex;flex-direction:column;min-width:0}
+.studio .tn-shell{flex:1;grid-template-rows:62px minmax(0,1fr);background:var(--tn-bg)}
+.tn-shell .dc-center,.tn-shell .dc-panel{grid-row:2}
+.tn-shell .dc-top{
+ grid-row:1;grid-column:2/-1;min-width:0;margin:0;gap:14px;background:var(--paper);border-bottom:1px solid var(--tn-line);padding:0 24px 0 18px
+}
+.tn-shell .dc-top .dc-location{flex:1;overflow:hidden;gap:12px}
+.tn-shell .dc-location select{font-size:15px;font-weight:600;color:var(--ink);min-width:48px;max-width:min(27vw,290px);text-overflow:ellipsis}
+.tn-shell .dc-location select+select{color:var(--sec);font-weight:450;font-size:14px;padding-left:16px;border-left:1px solid var(--rule);border-radius:0}
+.tn-shell .dc-location .tn-up{flex:none;padding:5px 0;color:var(--sec);background:transparent;border:0}
+.tn-shell .dc-location .tn-up:before{content:"/";color:var(--edge);margin-right:4px}
+.tn-shell .dc-location .tn-up:hover{color:var(--signal)}
+.tn-shell .dc-location b:before{color:var(--edge)}
+.tn-shell .dc-location b:first-child:before{display:none}
+.tn-shell .dc-tools{gap:7px}
+.tn-shell .dc-tools button.dc-icon,.tn-shell .dc-top>button.dc-icon{color:var(--sec);border-radius:9px}
+.tn-shell .dc-top button.dc-icon .ic{width:19px;height:19px}
+.tn-shell .dc-tools button.tn-quick{margin-left:6px;background:var(--accent);color:white;border-radius:50%;width:34px;height:34px}
+.tn-shell .dc-tools button.tn-quick:hover{background:var(--hover)}
+.tn-mode{white-space:nowrap;font-size:12px;border-right:1px solid var(--rule);padding-right:16px;margin-right:5px}
+.tn-shell .dc-right{top:62px}
+.tn-shell .dc-grip i{height:36px;background:var(--paper);border-color:var(--tn-line);opacity:.62}
+.tn-shell .dc-grip i:after{height:14px;margin-top:9px}
+.tn-shell .dc-grip:is(:focus-visible,:hover) i{opacity:1;border-color:var(--signal)}
+.tn-shell .tn-rail{
+ grid-row:1/-1;grid-column:1;gap:0;padding:0 10px 12px;
+ background:linear-gradient(174deg,var(--tn-light),var(--tn-bg) 74%);border-right:1px solid var(--tn-line);overflow:auto;scrollbar-width:thin
+}
+.tn-brand,.tn-tail,.tn-menu{display:flex;align-items:center;flex-direction:column}
+.tn-brand{gap:5px;justify-content:center;min-height:92px;flex-shrink:0;color:var(--ink);letter-spacing:.4px;font-size:13px;font-weight:700}
+.tn-brand svg{width:36px;height:31px;flex-shrink:0}
+.tn-menu{gap:6px}
+.teacher-view .tn-menu button.tn-nav{
+ width:100%;flex-direction:column;gap:5px;padding:8px 0 9px;min-height:66px;background:transparent;margin:0;
+ border:0;border-radius:13px;color:var(--tn-nav);font-size:13px;font-weight:520;white-space:nowrap;line-height:1.3
+}
+.teacher-view .tn-menu button.tn-nav .ic{width:23px;height:23px;stroke-width:1.75}
+.teacher-view .tn-menu button.tn-nav:hover{color:var(--signal);background:color-mix(in srgb,var(--tn-selected) 60%,transparent)}
+.teacher-view .tn-menu button.tn-nav[aria-current=page]{background:var(--tn-selected);box-shadow:0 3px 14px #25469012;color:var(--signal);font-weight:700}
+.tn-nav[aria-current=page] .ic{fill:color-mix(in srgb,var(--signal) 12%,transparent)}
+.tn-tail{margin-top:auto;padding-top:18px;gap:12px}
+.tn-rail .tn-tail button{color:var(--sec);background:transparent;border:0}
+.tn-tail .tn-account{flex-direction:column;gap:4px;font-size:12px;padding:2px}
+.tn-rail .tn-tail .tn-account .ic{width:32px;height:32px;border-radius:50%;padding:6px;background:var(--on);color:var(--signal)}
+.tn-wide .tn-rail{padding-inline:14px}
+.tn-wide .tn-rail .tn-menu .tn-nav{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:10px 14px;font-size:15px}
+.tn-wide .tn-brand,.tn-wide .tn-tail,.tn-wide .tn-account{flex-direction:row;justify-content:center;gap:10px;font-size:15px}
+.tn-shell.dc-fold .tn-rail{padding:0 7px 12px}
+.dc-fold .tn-brand{min-height:72px}
+.dc-fold .tn-menu{gap:10px}
+.teacher-view .dc-fold .tn-menu button.tn-nav{min-height:46px}
+.tn-landing .dc-center{background:var(--tn-bg)}
+.studio .tn-landing main{padding:clamp(18px,2.1vw,32px);max-width:none;margin:0}
+.tn-page{width:100%;max-width:1480px;margin:auto;min-width:0}
+.tn-page [hidden],.tn-finder [hidden]{display:none!important}
+.tn-page :is(.actions,.tn-links,.tn-prompts,.tn-strip,.tn-filterset),.tn-switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.teacher-view .tn-page button,.teacher-view .tn-switch button{margin:0;border-radius:9px}
+.teacher-view .tn-page .primary{background:var(--accent);border-color:transparent;color:white}
+.teacher-view .tn-page :is(.primary:hover,.primary:focus-visible){background:var(--hover)}
+.tn-heading,.tn-subtitle,.tn-filterbar,.tn-send{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.tn-heading{margin:0 0 20px}
+.teacher-view .tn-heading h1{font-size:24px;font-weight:670}
+.tn-page :is(.tn-heading,.tn-subtitle) button{padding:9px 16px}
+.tn-page .tn-subtitle{margin-bottom:16px}
+.tn-page .tn-subtitle>h2{font-size:17px}
+.tn-page .tn-surface,.tn-page .tn-numbers,.tn-page .card,.tn-ask,.tn-strip{
+ background:var(--paper);border:1px solid var(--tn-line);border-radius:16px;padding:22px 26px;margin:0 0 18px;box-shadow:var(--tn-shadow)
+}
+.tn-page .tn-surface .row:last-child,.tn-page .card .row:last-child{border-bottom:0;padding-bottom:4px}
+.tn-page .tn-surface .row{min-height:64px}
+.tn-page .tn-surface .row .tile{border-radius:10px}
+.tn-page .tn-surface .row .sub{margin-top:4px}
+.tn-hero{
+ isolation:isolate;position:relative;overflow:hidden;border-radius:18px;display:flex;align-items:center;min-height:218px;
+ background:var(--tn-banner);border:1px solid color-mix(in srgb,var(--art-low) 26%,transparent);margin-bottom:18px
+}
+.tn-hero-copy{position:relative;padding:28px clamp(23px,3.1vw,54px);width:68%;z-index:1}
+.tn-overline{font-size:14px;font-weight:500;color:var(--sec)}
+.teacher-view .tn-hero h1{font-size:clamp(26px,2.24vw,35px);font-weight:700;letter-spacing:.3px;margin:5px 0 6px;line-height:1.3}
+.tn-lesson{font-size:15px;color:var(--sec)}
+.tn-lesson span{white-space:nowrap;font-size:14px}
+.tn-hero .actions{margin-top:20px}
+.tn-hero .actions button{padding:10px 19px;min-height:40px;background:var(--paper);border-color:transparent}
+.tn-hero .actions button:not(.primary):hover{color:var(--signal)}
+.tn-clapper{position:absolute;height:96%;width:43%;max-width:560px;right:3%;bottom:1%;z-index:0}
+.tn-page .homeBlocks{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.tn-page .homeBlocks>div:last-child:nth-child(even){grid-column:auto}
+.tn-page .homeBlocks>div:is(.home-tools,.home-metrics,.home-recent,.home-inbox),.tn-page .homeBlocks>div:only-child{grid-column:1/-1}
+.tn-page .homeBlocks>div:is(.home-tools,.home-metrics,.home-recent,.home-inbox):last-child{grid-column:1/-1}
+.tn-page .tn-empty-tasks{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 12px 22px}
+.teacher-view .tn-empty-tasks .ic{width:32px;height:32px;color:var(--positive,#18886b)}
+.tn-page .tn-empty-tasks p{margin:0}
+.tn-page .home-steps .row{padding-block:12px}
+.tn-page .home-steps .row .sub{margin:4px 0 0}
+.tn-page .homeBlocks>div{min-width:0}
+.tn-page .homeBlocks>div>.card,.tn-page .homeBlocks .tn-numbers{margin:0;height:100%}
+.tn-page .card>header{border:none;margin-bottom:10px;padding:0}
+.tn-page .home-tools>.card{padding-top:16px}
+.tn-page .home-tools header button{font-size:13px;color:var(--muted);padding-right:0}
+.tn-page .tn-shortcuts,.tn-grid,.tn-library{display:grid;gap:14px;align-items:stretch}
+.tn-shortcuts{grid-template-columns:repeat(8,minmax(0,1fr))}
+.tn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.teacher-view .tn-page button.tn-shortcut,.teacher-view .tn-page button.tn-resource{
+ display:flex;justify-content:flex-start;text-align:left;padding:17px;min-width:0;background:transparent;border:1px solid var(--tn-line);gap:14px;border-radius:12px
+}
+.teacher-view .tn-shortcuts button.tn-shortcut{flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;padding:8px 2px}
+.tn-shortcut span,.tn-resource span{min-width:0}
+.tn-shortcut b,.tn-resource b{display:block;font-size:15px;font-weight:600}
+.tn-shortcuts b{font-size:14px;font-weight:500}
+.tn-shortcut small,.tn-resource small{display:block;font-size:13px;margin-top:5px;line-height:1.5}
+.tn-icon{display:grid;place-items:center;flex:none;border-radius:13px;width:44px;height:44px;color:var(--hue);background:color-mix(in srgb,var(--hue) 11%,var(--paper))}
+.tn-icon.tn-blue{--hue:var(--tn-blue)}.tn-icon.tn-teal{--hue:var(--tn-sea)}.tn-icon.tn-amber{--hue:var(--tn-gold)}
+.tn-icon.tn-purple{--hue:var(--tn-violet)}.tn-icon.tn-coral{--hue:var(--tn-orange)}
+.teacher-view .tn-icon .ic{width:23px;height:23px;stroke-width:1.8}
+.teacher-view .tn-page button:is(.tn-shortcut,.tn-resource):hover,.teacher-view .tn-page button.tn-number:hover{background:var(--on);color:var(--signal);border-color:transparent}
+.tn-page .tn-numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:17px 18px}
+.teacher-view .tn-numbers button.tn-number{display:flex;flex:1;justify-content:flex-start;text-align:left;padding:8px 20px;border:0;background:transparent;gap:12px;position:relative}
+.tn-numbers .tn-number+.tn-number:before{position:absolute;left:-4px;top:14%;height:72%;width:1px;background:var(--tn-line);content:""}
+.tn-number .ic:first-child{color:var(--muted);align-self:flex-start;margin-top:3px}
+.tn-number span{font-size:13px;font-weight:470;color:var(--muted)}
+.tn-number strong{display:block;font-size:26px;color:var(--ink);margin-top:4px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tn-number .ic:last-child,.tn-resource>.ic{margin-left:auto;color:var(--muted);opacity:.75}
+@media(max-height:740px){
+ .tn-brand{min-height:72px}.teacher-view .tn-menu button.tn-nav{min-height:57px;padding:5px 0}
+ .tn-tail{gap:5px;padding-top:8px}
+}
+
+.tn-filterbar{padding-bottom:17px;border-bottom:1px solid var(--tn-line)}
+.teacher-view button.tn-filter,.teacher-view button.tn-result{border-color:transparent;background:transparent;color:var(--sec)}
+.teacher-view button.tn-filter[aria-pressed=true],.teacher-view button.tn-result:hover{background:var(--on);color:var(--signal)}
+.teacher-view .tn-search{
+ display:flex;align-items:center;gap:9px;margin:0;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--muted);height:38px;max-width:100%
+}
+.teacher-view .tn-search:focus-within{outline:2px solid var(--signal);outline-offset:1px}
+.teacher-view .tn-search input{background:none;border:none;padding:0;margin:0;outline:none;font-size:14px;max-width:190px;color:var(--ink)}
+.tn-task{display:flex;align-items:center;gap:20px;padding:22px 0;border-bottom:1px solid var(--tn-line)}
+.tn-task:last-of-type{border:0;padding-bottom:0}
+.tn-task-text{flex:1;min-width:0}
+.tn-task-text h3{font-size:17px;margin:0 0 8px}
+.tn-task-text p{font-size:14px;margin:7px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--sec)}
+.tn-thumb{width:150px;aspect-ratio:16/9;overflow:hidden;border-radius:10px;display:grid;place-items:center;background:var(--on);color:var(--signal)}
+.tn-thumb .film{width:100%;height:auto;display:block}
+.tn-task .actions{max-width:40%}
+.tn-none{padding:38px 0;text-align:center;color:var(--muted)}
+.tn-links{justify-content:flex-end}
+.tn-page .tn-catalog{padding:24px 28px 30px}
+.tn-catalog .tn-subtitle{margin:0;padding-bottom:18px;border-bottom:1px solid var(--tn-line)}
+.tn-library-group h3{margin:22px 0 13px;font-size:14px;color:var(--sec);font-weight:530}
+.tn-library{grid-template-columns:repeat(5,minmax(0,1fr))}
+.teacher-view .tn-page .tn-resource{min-height:96px;padding:20px 16px;gap:12px}
+.teacher-view .tn-page button.tn-resource.tn-pending{border-style:dashed;background:color-mix(in srgb,var(--tn-bg) 36%,transparent)}
+.tn-pending .tn-icon{filter:saturate(.6)}
+.tn-pending>.ic{display:none}
+.tn-strip{justify-content:flex-start;gap:18px;padding-block:14px}
+.tn-switch{display:flex;gap:6px;margin:12px 0}
+.tn-ask{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:min(540px,69vh);padding:40px 24px}
+.tn-spark{display:grid;place-items:center;width:70px;height:70px;border-radius:22px;color:var(--signal);background:var(--on);margin:0 auto 20px}
+.teacher-view .tn-spark .ic{width:36px;height:36px}
+.teacher-view .tn-ask h2{font-size:24px}
+.tn-ask p{color:var(--muted)}
+.tn-compose{max-width:720px;width:100%;border:1px solid var(--edge);border-radius:18px;background:var(--paper);padding:18px;margin:18px 0 15px;box-shadow:var(--tn-shadow)}
+.tn-compose:focus-within{border-color:var(--signal)}
+.teacher-view .tn-compose textarea{display:block;border:0;outline:0;font-size:16px;padding:0;width:100%;margin:0 0 12px;background:transparent;resize:vertical}
+.tn-ask .tn-prompts{justify-content:center;margin:4px 0 20px}
+.teacher-view .tn-prompts button{border-radius:50px;background:var(--paper);font-size:13px;color:var(--sec);padding-inline:15px}
+.teacher-view .tn-prompts button:hover{background:var(--on);color:var(--signal)}
+.tn-measure{display:flex;align-items:center;gap:18px;margin-top:22px;font-size:14px}
+.tn-measure>span{flex:0 0 100px;color:var(--sec)}
+.tn-measure>b{flex:0 0 78px;text-align:right;font-variant-numeric:tabular-nums}
+.tn-measure progress{appearance:none;flex:1;min-width:0;height:9px;overflow:hidden;border-radius:6px;background:var(--tn-line);border:0;accent-color:var(--accent)}
+.tn-measure progress::-webkit-progress-bar{background:var(--tn-line)}
+.tn-measure progress::-webkit-progress-value{background:var(--accent);border-radius:6px}
+.tn-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding-top:14px}
+.teacher-view button.tn-result{margin:0;padding:10px;justify-content:space-between}
+.tn-result small{font-size:12px}
+.teacher-view .tn-finder .tn-search input{max-width:none;width:100%}
+@container editor (max-width:1260px){
+ .tn-resource>.ic{display:none}
+ .tn-library{gap:12px}
+ .teacher-view .tn-page .tn-resource{padding:14px 12px;gap:10px}
+}
+@container editor (max-width:1110px){
+ .tn-library{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tn-clapper{width:47%;right:1%}
+ .teacher-view .tn-page button.tn-number{padding:7px 12px}
+}
+@container editor (max-width:906px){
+ .tn-library{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tn-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tn-numbers .tn-number .ic:first-child{display:none}
+ .tn-task .actions{flex-direction:column}
+ .tn-page .homeBlocks{grid-template-columns:1fr}
+ .tn-thumb{width:110px}
+}
+@container editor (max-width:720px){
+ .tn-library{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tn-page .tn-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tn-number:nth-child(3):before{display:none}
+ .tn-task{flex-wrap:wrap}
+ .tn-task .actions{max-width:none;flex-direction:row}
+ .tn-thumb{display:none}
+ .tn-clapper{opacity:.45;right:-8%;top:5%;height:75%}
+ .tn-page .tn-hero-copy{width:85%}
+}
+@media(max-width:1110px){
+ .tn-shell .dc-top{padding-inline:12px;gap:6px}
+ .tn-shell .dc-tools{gap:4px}
+ .tn-shell .dc-location{gap:7px}
+ .tn-shell:not(.tn-landing) .dc-top .tn-up{display:none}
+ .tn-shell .dc-location b{max-width:170px;text-overflow:ellipsis;overflow:hidden}
+ .tn-shell .dc-location select{max-width:184px}
+}
+@media(min-width:781px) and (max-width:935px){
+ .tn-shell:not(.tn-landing) .dc-top .dc-location b{display:none}
+ .tn-shell .dc-tools :is([data-a=tnFind],.tn-mode){display:none}
+ .tn-shell .dc-top .dc-location select{max-width:142px}
+ .tn-shell .dc-tools button.dc-icon{width:29px;min-width:29px}
+}
+@media(max-width:780px){
+ .teacher-view:not(.studio){--bg:var(--tn-bg);--paper:#fff;background:var(--tn-bg);--field:#fff}
+ .teacher-view #modal .tn-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+ .teacher-view #modal .tn-menu .tn-nav{background:var(--tn-bg);min-height:76px}
+ .teacher-view #modal .tn-menu .tn-nav[aria-current=page]{background:var(--on)}
+ .teacher-view .workspace main:has(>.tn-page){padding:16px 14px 98px}
+ .teacher-view .tn-page :is(button,.btn){font-size:13px;min-height:40px}
+ .teacher-view .tn-page .tn-heading h1{font-size:22px;flex-shrink:0}
+ .tn-heading{margin-bottom:15px;gap:10px}
+ .tn-page :is(.actions,.tn-links,.tn-strip,.tn-prompts,.tn-filterset){gap:8px}
+ .tn-page .tn-surface,.tn-page .tn-numbers,.tn-page .card,.tn-page .homeBlocks>div>.card,.tn-ask,.tn-strip,.tn-page .tn-catalog{padding:16px;margin:0 0 12px;border-radius:14px}
+ .tn-page .homeBlocks{display:block}
+ .tn-page .homeBlocks .tn-numbers,.tn-page .tn-numbers{margin-bottom:12px;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tn-numbers .tn-number:nth-child(3):before{display:none}
+ .teacher-view .tn-numbers button.tn-number{padding:9px 8px;gap:8px}
+ .tn-number strong{font-size:21px}
+ .tn-number .ic:last-child{display:none}
+ .teacher-view .tn-page :is(.tn-heading,.tn-subtitle) button{padding:8px 10px}
+ .tn-hero{border-radius:15px;min-height:180px;margin-bottom:12px}
+ .tn-hero-copy{padding:20px;width:100%}
+ .tn-overline{font-size:12px}
+ .tn-clapper{width:56%;height:140px;top:-5px;right:-10%;opacity:.82}
+ .teacher-view .tn-hero h1{font-size:23px;max-width:68%}
+ .tn-lesson,.tn-lesson span{font-size:13px}
+ .tn-lesson{max-width:72%}
+ .tn-hero .actions{margin-top:16px}
+ .tn-hero .actions button{padding:9px 14px}
+ .tn-page .tn-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .tn-page .tn-shortcut b{font-size:13px}
+ .tn-page .tn-shortcuts button.tn-shortcut{gap:7px;padding-inline:0}
+ .tn-icon{width:38px;height:38px;border-radius:11px}
+ .teacher-view .tn-icon .ic{width:21px;height:21px}
+ .tn-page .tn-grid,.tn-library{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .teacher-view .tn-page :is(.tn-resource,.tn-grid button.tn-shortcut){padding:14px 10px;gap:10px;min-height:90px;flex-direction:column;align-items:flex-start}
+ .tn-resource b{font-size:14px}.tn-resource small,.tn-grid small{font-size:12px}
+ .tn-resource>.ic{display:none}
+ .tn-page .tn-surface .row{flex-wrap:wrap;gap:8px}
+ .tn-page .tn-empty-tasks{padding-block:14px}
+ .tn-page .tn-surface .row .grow{min-width:min(145px,67%);width:auto}
+ .tn-page .tn-surface .row .actions{margin-left:auto}
+ .tn-task{display:block;padding:18px 0}
+ .tn-task .tn-thumb{display:none}
+ .tn-task .actions{margin-top:16px;max-width:none}
+ .teacher-view .tn-search{width:100%}
+ .teacher-view .tn-search input{max-width:none;width:100%}
+ .tn-page .tn-filterset{gap:4px}
+ .teacher-view .tn-filterset button{padding:7px}
+ .tn-measure{gap:8px;font-size:13px}
+ .tn-measure span{flex-basis:82px}.tn-measure b{flex-basis:58px}
+ .teacher-view .tn-result{flex-wrap:wrap}
+ .tn-compose{padding:12px}
+ .teacher-view .tn-ask h2{font-size:20px}
+ .teacher-view nav.mobile button.active{color:var(--signal)}
+}
+@media(max-width:360px){
+ .tn-page .tn-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tn-lesson{max-width:68%}
+ .tn-hero .actions button{padding:8px 10px}
+ .tn-filterset button{font-size:12px}
+}
+
+.tn-drawer-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:12px;margin-top:16px}
+.tn-drawer-tools select{max-width:84px}
+@media(max-width:780px){
+ .teacher-view .bar.tn-phonebar{padding:10px 14px;min-height:60px;align-items:center;flex-wrap:nowrap;gap:9px}
+ .teacher-view .tn-phonebar .location{display:flex;flex:1;align-items:center;min-width:0;flex-wrap:nowrap;gap:6px;padding:0}
+ .teacher-view .tn-phonebar button{margin:0;flex:none;min-width:36px;min-height:38px}
+ .teacher-view .tn-phonebar .location select,.teacher-view .tn-phonebar .location select[data-switch=classId]:last-child{
+  position:static;max-width:100%;width:auto;flex:0 1 auto;min-width:50px;font-size:14px;font-weight:550;text-overflow:ellipsis;
+  border:0;background:transparent;color:var(--ink);padding:7px 1px
+ }
+ .teacher-view .tn-phonebar .location select[data-switch=classId]:last-child{font-size:13px;font-weight:450;color:var(--sec)}
+ .teacher-view .tn-phonebar .tn-phone-user{padding:8px;border-radius:50%;background:var(--on);border:0;color:var(--signal)}
+ .tn-phone-user span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .tn-phone-room{padding:10px 16px 0}
+ .tn-phone-room select{width:100%}
+ .teacher-view .tn-clapper{width:52%;top:0;right:-4%;height:120px}
+ .teacher-view .tn-hero .tn-lesson{max-width:67%}
+ .teacher-view .tn-hero .tn-lesson span{white-space:normal}
+ .teacher-view .tn-page .homeBlocks .tn-numbers{margin-bottom:12px}
+}
+@media(max-width:355px){
+ .teacher-view .tn-clapper{width:45%;opacity:.75}
+ .teacher-view .tn-hero-copy{padding:16px}
+ .teacher-view .tn-hero .tn-lesson{max-width:100%;font-size:12px}
+ .teacher-view .tn-hero .tn-lesson span{font-size:12px}
+}
+
 </style><link rel="icon" href="data:,">
 </head><body>
 <a class="skip" href="#main" onclick="event.preventDefault();document.querySelector('main')?.focus()">跳到内容</a>
@@ -4258,12 +4584,14 @@ async function remote(path,payload){
  }finally{clearTimeout(timer)}
 }
 function navigation(){
- return teacher()?['home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
+ return teacher()?(K.teacherNav?.routes||['home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','capture','profile','guide']):student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
 }
 function nav(items,bottom=false){
  return items.filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(page)).map(id=>{
   if(id==='quick')return btn(teacher()?'新建':'助学','quick',{},'mainBtn',teacher()?'plus':'ai')
   const [label,icon]=icons[id]
+  if(bottom&&teacher()&&id==='course')return go('课程','manage',K.teacherNav?.parent(page)==='manage'?'active':'','library')
+  if(bottom&&teacher()&&id==='resource')return go('知识','resource',K.teacherNav?.parent(page)==='resource'?'active':'','box')
   return go(bottom&&id==='resource'?'知识':bottom&&id==='group'?'协作':label,id,page===id?'active':'',icon)
  }).join('')
 }
@@ -4276,25 +4604,28 @@ function shell(content){
  const history=view.history||[]
  const rooms=history.length>1?'<select data-switch="roomId" aria-label="选择课堂">'+opts(history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),view.roomId)+'</select>':''
  if(K.desktop?.enabled(user))return K.desktop.shell({page,content,view,courses,classes,rooms,shared,icons})
+ if(teacher()&&K.teacherNav)return K.teacherNav.phone(page,courses,classes,rooms,content,nav(mobile,true))
  return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
  '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(authoring?['knowledge','inquiry','design'].includes(page)?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
  btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><div id="editAlert"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
 }
 function redraw(top=false){
+ const restoreInput=teacher()&&K.teacherNav?.keepInput()
  dirty=changed=false
  K.dispose?.();K.dispose=null
- document.body.className=(user==='screen'?'projector ':'')+'page-'+page
+ if(user!=='screen'&&(!navigation().includes(page)||!Object.hasOwn(pages,page)))page='home'
+ document.body.className=(user==='screen'?'projector ':teacher()?'teacher-view ':'')+'page-'+page
  if(portable&&teacher()&&K.desktop&&!view.room?.active&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)){
   ctx.device=K.desktop.authorDevice(innerWidth,matchMedia('(pointer:coarse)').matches,manualDevice)
  }
  K.desktop?.prepare(user,page)
  if(user==='screen')root.innerHTML='<main>'+pages.screen(view)+'</main>'
  else{
-  if(!navigation().includes(page)||!Object.hasOwn(pages,page))page='home'
   root.innerHTML=shell(pages[page](view))
+  if(restoreInput)restoreInput()
  }
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
- document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
+ document.title=(user==='screen'?'公共大屏':(teacher()&&K.teacherNav?.label(page))||icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
  if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
  K.authorChat?.mount(user,page)
@@ -4360,6 +4691,8 @@ function discard(){if(K.busy){note('请先结束当前采集或导出');return f
 async function jump(next,force=false){
  if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
+ // Leaving historical reports for a dashboard resumes the current classroom.
+ if(teacher()&&['home','activities'].includes(next))ctx.roomId=''
  modal.close();dirty=false;page=next;await refresh(true)
 }
 async function send(action,p={},next='',msg='已保存'){
@@ -4453,7 +4786,7 @@ Object.assign(handlers,{
   if(next.course!==view.course||next.classId!==view.classId||next.roomId!==view.roomId)return fail('选择的课堂已变化，请先复制当前内容并重新打开。')
   view=next;K.view=view;redraw();modal.querySelector('.modalSync')?.remove();modal.querySelector('[role=alert]')?.remove();note('已载入新版，弹窗输入已保留')
  },go:p=>p.page==='graph'&&page==='graph'&&K.atlas?K.atlas.home():jump(p.page),close:()=>{if(K.busy)fail('请先结束录制');else modal.close()},reload:()=>jump(page),
- drawer:()=>show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
+ drawer:()=>teacher()&&K.teacherNav?show('教师导航',K.teacherNav.drawer(page)):show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
  switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
  as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},
  quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
@@ -4477,18 +4810,24 @@ document.addEventListener('submit',e=>{
  act(f.dataset.action,p,f)
 })
 document.addEventListener('input',e=>{if(e.target.closest('main form'))K.edits.update(e.target)})
-document.addEventListener('change',async e=>{
- const field=e.target.dataset.switch;if(!field)return
- if((shared&&serviceState!=='ready')||!discard()){e.target.value=ctx[field];return}
- ctx[field]=e.target.value
+async function changeContext(field,value,destination=''){
+ if((shared&&serviceState!=='ready')||!discard())return false
+ ctx[field]=value
  if(portable&&field==='device'){
   manualDevice=ctx.device
   try{sessionStorage.setItem(deviceKey,manualDevice)}catch{}
  }
  if(field==='course')ctx.classId=''
  if(['course','classId'].includes(field))ctx.roomId=''
- const keepCourse=teacher()&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)&&['course','classId'].includes(field)
- await jump(field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse?page:'home'),true)
+ const keepCourse=teacher()&&(['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design','materials'].includes(page)||K.teacherNav?.isSection(page))&&['course','classId'].includes(field)
+ const keepRoom=teacher()&&field==='roomId'&&['insights','live','grade'].includes(page)
+ await jump(destination||(field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse||keepRoom?page:'home')),true)
+ return true
+}
+K.changeContext=changeContext
+document.addEventListener('change',async e=>{
+ const field=e.target.dataset.switch
+ if(field&&!await changeContext(field,e.target.value))e.target.value=ctx[field]
 })
 if(portable)window.addEventListener('hashchange',e=>{
  if(location.href!==e.newURL)return
@@ -4680,7 +5019,7 @@ const prefKey='mixclass.home.layout.v1'
 const blocks={
  metrics:'教学数据',steps:'本次进度',tools:'教学工具',tasks:'待处理事项',recent:'最近的课次',inbox:'收件箱'
 }
-const defaults=['metrics','steps','tools','tasks']
+const defaults=['tools','metrics','steps','tasks']
 const preferences=()=>{
  try{const saved=JSON.parse(localStorage.getItem(prefKey));if(saved?.length&&saved.every(q=>Object.hasOwn(blocks,q)))return saved}catch{}
  return [...defaults]
@@ -4695,9 +5034,9 @@ K.toolsHome=(v,metrics,steps,tools)=>{
  const rows=[
   [pending,'入班申请','classes'],[issues,'学生求助','live'],[reviews,'待确认能力','grade'],[work,'待批个人作品','grade'],[posted,'共建投稿待审','share']
  ].filter(x=>x[0])
- const tasks=card('待处理事项',rows.map(([n,title,p])=>row(title,n+' 项',go('查看',p,'text','arrow'))).join('')||sub('当前没有待处理的申请或作业。'))
+ const tasks=card('待处理事项',rows.map(([n,title,p])=>row(title,n+' 项',go('查看',p,'text','arrow'))).join('')||'<div class="tn-empty-tasks">'+ic('check2')+sub('当前没有待处理的申请或作业。')+'</div>')
  const recent=card('最近的课次',v.releases.filter(q=>q.classId===v.classId).slice(-4).reverse().map(q=>row(q.body.lesson,day(q.time)+' · V'+q.n,btn('查看版本','snapshot',{id:q.id},'text'))).join('')||sub('本班尚未发布课次。'))
- const inbox=card('待整理资源',v.resources.filter(q=>q.status==='inbox').slice(-4).reverse().map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||sub('当前没有待整理的资源。'),go('资源中心','resource','text'))
+ const inbox=card('待整理资源',v.resources.filter(q=>q.status==='inbox').slice(-4).reverse().map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||sub('当前没有待整理的资源。'),go('资料库','materials','text'))
  const items={metrics,steps,tools,tasks,recent,inbox}
  return '<div class="homeBlocks">'+preferences().map(key=>'<div class="home-'+key+'">'+items[key]+'</div>').join('')+'</div>'
 }
@@ -4848,35 +5187,7 @@ enhance.course=()=>{
 const {M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance,note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail}=K
 
 const modes=['项目任务式','能力导向','工作过程式','章节式','主题式','案例式','情境式','混合式']
-const mod=(label,value,action)=>'<div class="metric"><span>'+esc(label)+'</span><b>'+esc(value)+'</b>'+action+'</div>'
-function greeting(v){
- const d=v.draft,live=v.room?.active,release=latest(v)
- return h('教学工作台',d.major+' · '+d.type,btn('自定义','customHome',{},'','grid')+btn('新建课程','newCourse',{},'primary','plus'))+
- '<section class="hero"><div><div class="overline">'+tag(live?'正在授课':release?'已发布 V'+release.n:'备课中')+esc(v.klass?.name||'暂无教学班')+'</div><h2>'+esc(d.name)+'</h2><p>'+esc(live?v.version.body.lesson:d.lesson)+'</p><div class="actions">'+go(live?'返回课堂':'继续备课',live?'live':'prep','bright',live?'play':'edit')+(live?link('打开大屏',routeURL('screen','screen',true),'screen'):go('课程标准','structure','ghost','book'))+'</div></div><div class="poster">'+film()+'</div></section>'
-}
-function latest(v){return v.releases.filter(r=>r.classId===v.classId).at(-1)}
-function launch(v){
- const r=v.room,d=v.draft,release=latest(v),w=Object.values(r?.work||{})
- const waiting=v.posts.filter(q=>q.status==='pending').length
- return greeting(v)+K.toolsHome(v,'<div class="metrics">'+mod('本班学生',v.klass?.members.length||0,go('班级管理','classes','text'))+
- mod('待批作品',w.filter(a=>a.versions.length&&!a.versions.at(-1).feedback).length,go('去批改','grade','text'))+
- mod('课堂求助',r?.questions.filter(q=>!q.done).length||0,go('查看课堂','live','text'))+mod('待审投稿',waiting,go('共建审核','share','text'))+'</div>',
- card('这节课的进度',
- row('课程与教学班',v.klass?d.name+' · '+v.klass.name:'创建教学班后才能发布',go('管理','classes'),'library')+
- row('本次备课',d.prompt||'先填写一个观察问题',go('编辑','prep'),'edit')+
- row('课次发布',release?'最近一次发布于 '+day(release.time):'学生只会看到发布的内容',btn('预览发布','preview',{},'soft'),'send')+
- row('开始授课',r?.active?'当前主控 · '+r.control:release?'可从任一已发布版本开启':'发布后进入课堂',go(r?.active?'继续':'进入','live','primary'),'play')),
- card('教学工具',
- row('课程图谱','编制十张图谱，核对课标依据',go('打开','graph'),'atlasNet')+
- row('课程知识库','按图谱查找资料和资源网站',go('打开','knowledge'),'library')+
- row('学情调研',(v.campaigns?.some(q=>q.status==='open'&&q.targets.includes(v.classId))||v.surveys?.some(q=>!q.closed))?'本班问卷正在回收':'设计问卷、安排发放与查看班级学情',go('打开','inquiry'),'kbSurvey')+
- row('课程设计','依据课标和学情编写整体设计、授课计划与单元设计',go('打开','design'),'layers')+
- row('收件箱',v.resources.filter(q=>q.status==='inbox').length+' 份资料等你整理',go('打开','resource'),'box')+
- row('录音与拍页','按时间对齐幻灯片与录音',go('采集','capture'),'camera')+
- row('多端演练','切换身份或打开独立窗口',btn('选择','switch',{},'soft'),'screen')+
- row('初次使用','按步骤完成一次课',go('查看','guide'),'note')))
-}
-pages.home=v=>teacher()?launch(v):student()?K.learnerHome(v):K.admin(v)
+pages.home=v=>teacher()?K.teacherNav.home(v):student()?K.learnerHome(v):K.admin(v)
 const details=(d,showCredits=true)=>{
  const q=d.info||{}
  const field=(key,label,type='text')=>input(key,label,q[key]??'',type,100,false).replace('type="number"','type="number" step="any" min="0"')
@@ -5928,7 +6239,7 @@ const state=a=>a.withdrawn?'已撤回':M.active(a,now())?status[a.status]:'已�
 const scope=a=>a.uses.map(x=>uses[x]).join('、')+' · '+(a.expiry?'有效至 '+a.expiry:'未设到期日')
 const noteBy=id=>K.view.personal.notes.find(q=>q.id===id)
 const scopes={private:'仅教师私有',course:'本课各班',class:'仅当前教学班',people:'本班指定学生'}
-handlers.collect=({source})=>show('收集到资源收件箱',form('resource',input('title','资料标题')+input('source','来源或链接',source,'text',290)+area('content','文字内容或片段说明','',3500,true,5)+sub('仅录入有权使用的示例内容。不会访问链接。'),'先收集',{to:'resource'}))
+handlers.collect=({source})=>show('收集到资源收件箱',form('resource',input('title','资料标题')+input('source','来源或链接',source,'text',290)+area('content','文字内容或片段说明','',3500,true,5)+sub('仅录入有权使用的示例内容。不会访问链接。'),'先收集',{to:'materials'}))
 handlers.organize=({id})=>{
  const q=K.view.resources.find(f=>f.id===id)
  const v=K.view,k=v.klass,owner=v.classes.find(a=>a.id===q.classId)
@@ -5960,9 +6271,9 @@ handlers.findResources=(p)=>{
  for(const node of rows)node.hidden=!(node.textContent.toLowerCase().includes(filter)&&(!p.shelf||node.dataset.shelf===p.shelf))
  note('找到 '+rows.filter(node=>!node.hidden).length+' 份资源')
 }
-pages.resource=v=>{
+pages.materials=v=>{
  const inbox=v.resources.filter(q=>q.status==='inbox')
- return h('资源中心','先收集，再整理和确认。授权撤回后停止学生访问。',go('课程知识库','knowledge','soft','library')+btn('收集资源','collect',{},'primary','plus'))+
+ return h('资料库','先收集，再整理和确认。授权撤回后停止学生访问。',go('资源中心','resource','text','box')+go('课程知识库','knowledge','soft','library')+btn('收集资源','collect',{},'primary','plus'))+
  duo(card('统一收件箱',inbox.map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||blank('收件箱为空','可以先保存一条素材和它的来源。',btn('收集资料','collect')),(inbox.length?btn('批量整理','batchDialog',{},'soft'):'')+tag(inbox.length+' 项'))+
  card('来源关注',v.sources.map(s=>row(s.name,s.address,btn(s.tracking?'暂停关注':'恢复关注','toggleSource',{id:s.id},'text')+(s.tracking?btn('收集','collect',{source:s.address},'soft'):''))).join('')||sub('手动维护关注的来源。'),btn('添加来源','sourceDialog',{},'soft','plus'))+
  card('现场采集',sub('保留幻灯片画面，按录制时间定位。')+go('录音拍页','capture','soft','camera')),
@@ -6781,11 +7092,11 @@ enhance.capture=()=>{
 function layout(width,prefs={},hasPanel=true,focus=false){
  const narrow=width<1010
  const folded=focus||(narrow?prefs.narrowFold!==false:!!prefs.fold)
- const leftMin=folded?62:186,center=438,rightMin=232
+ const leftMin=folded?62:prefs.slim?88:186,center=438,rightMin=232
  const open=hasPanel&&!focus&&!prefs.closed&&width-leftMin-center>=rightMin
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,Math.round(n)))
  const leftMax=Math.min(388,width-center-(open?rightMin:0))
- const left=folded?62:clamp(Number(prefs.left)||248,leftMin,leftMax)
+ const left=folded?62:clamp(Number(prefs.left)||(prefs.slim?96:248),leftMin,leftMax)
  const rightMax=Math.min(520,width-center-left)
  const right=open?clamp(Number(prefs.right)||(narrow?252:316),rightMin,rightMax):0
  return {left,right,folded,open,leftMax:Math.min(388,width-center-right),rightMax}
@@ -6842,7 +7153,6 @@ function prepare(user,page){
  if(last!==page){selected=central=0;last=page;focus=false}
  skin()
 }
-const names={home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',design:'课程设计',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
 const panels=(labels)=>'<div class="dc-tabs">'+labels.map((l,i)=>named(l,'dcPanel',{i})).join('')+tool('关闭右栏','dcSide','cross')+'</div>'
 const tab=(title,i)=>named(title,'dcSection',{i},'dc-tab')
 const tabbar=labels=>'<div class="dc-tabs dc-sections">'+labels.map(tab).join('')+'<span class="dc-state"></span></div>'
@@ -6859,35 +7169,33 @@ function command(prep){
   '<span>课程目标建议</span>')+
   '<small>本机规则</small><button class="primary dc-icon" type="submit" title="生成建议" aria-label="生成建议">'+ic('sendUp')+'</button></div>')+'</div>'
 }
-function rail(v,page,icons){
- const d=v.draft
- const section=['course','newCourse','classes','structure'].includes(page)
- const menu=Object.keys(names).map(id=>named(names[id],'go',{page:id==='course'?'structure':id},'dc-nav'+((id==='course'?section:page===id)?' dc-hot':''),id==='live'?'screen':id==='course'?'book':icons[id][1])).join('')
- const branches=K.courseUI.links(page)
- return '<nav class="dc-rail" aria-label="教师工作区">'+
- '<button class="dc-pick" title="我的课程" aria-label="我的课程" data-a="dcCourse" data-p="{}">'+ic('library')+'<span>'+esc(d.major)+'<small>'+esc(d.type)+'</small></span>'+ic('down')+'</button>'+
- '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':tool('新建课程','newCourse','plus')))+
- named(d.name,'dcCourse',{},'dc-open','file')+'<div class="dc-branch">'+branches+'</div></div></div>'+
- '<div class="dc-bottom">'+named('外观 · '+appearance(),'dcTheme',{},'dc-nav','color')+
- named(who(K.user),'switch',{},'dc-nav dc-user','person')+'</div></nav>'
+function rail(page){
+ return '<div class="dc-rail tn-rail">'+
+ '<div class="tn-brand" aria-label="弥帧上课">'+logo+'<span>弥帧上课</span></div>'+K.teacherNav.menu(page)+
+ '<div class="tn-tail">'+tool('使用说明','go','info',{page:'guide'})+
+ named(who(K.user),'switch',{},'tn-account','person')+'</div></div>'
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
- const prep=page==='prep',course=['newCourse','course','classes','structure','prep','graph','knowledge','inquiry','design'].includes(page)
- const called=page==='course'?'课程基本信息':names[page]||icons[page][0]
- const title='<div class="dc-brand">'+logo+'<b>弥帧上课<small>MIX CLASSROOM</small></b></div>'
+ const prep=page==='prep',hub=K.teacherNav.isSection(page)
+ const course=['newCourse','course','classes','structure','prep','graph'].includes(page)
+ const called=K.teacherNav.label(page)||icons[page][0]
+ const parent=K.teacherNav.parent(page)
+ const context=page==='newCourse'?'<b>新建课程</b>':courses+(hub?classes:
+  (parent?go(K.teacherNav.label(parent),parent,'tn-up'):'')+'<b>'+esc(called)+'</b>')
  const actions=content.tools??(prep?
   named('保存草稿','dcSave',{},'dc-save','save2')+named('发布课次','preview',{},'primary','send'):
-  named('快捷操作','quick',{},'primary','plus'))
- const top='<div class="dc-top">'+tool('收起左栏','dcFold','lpanel')+title+
- '<div class="dc-location">'+(page==='newCourse'?'<strong>新建课程</strong>':courses)+'<b>'+esc(called)+'</b></div><div class="dc-tools">'+
- named('外观 · '+appearance(),'dcTheme',{},'dc-plain dc-sm','color')+
- named('布局','dcLayout',{},'dc-plain dc-sm','panel')+named('专注模式','dcFocus',{},'dc-plain dc-sm','zoom')+
- actions+(panel?tool('收起右栏','dcSide','rpanel'):'')+'</div></div>'
- const controls=(['inquiry','knowledge','design'].includes(page)?classes:course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
+  (hub?tool('快捷操作','quick','plus',{},'tn-quick'):named('快捷操作','quick',{},'primary','plus')))
  const status=K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
- const bar='<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(content.status|| (panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料'))+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
- return top+'<div class="dc-body">'+rail(v,page,icons)+grip('dc-left','左栏')+
+ const top='<header class="dc-top">'+tool('收起左栏','dcFold','lpanel')+
+ '<div class="dc-location">'+context+'</div><div class="dc-tools">'+
+ (hub?'<small class="tn-mode">'+status+'</small>':'')+
+ tool('查找功能','tnFind','magnify')+tool('外观 · '+appearance(),'dcTheme','color')+
+ tool('布局','dcLayout','panel')+(!hub?tool('专注模式','dcFocus','zoom'):'')+
+ actions+(panel?tool('收起右栏','dcSide','rpanel'):'')+'</div></header>'
+ const controls=(course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
+ const bar=hub?'':'<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(content.status||(panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料'))+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
+ return '<div class="dc-body tn-shell'+(hub?' tn-landing':'')+'">'+rail(page)+grip('dc-left','左栏')+top+
  '<div class="dc-center'+(panel?' dc-editor':'')+'">'+(tabs||'')+'<div id="fresh"></div><div id="editAlert"></div><main id="main" tabindex="-1">'+center+'</main>'+(assist||'')+bar+'</div>'+
  (panel?'<section class="dc-panel" aria-label="'+(content.panelTitle||(prep?'教学流程与素材':'课程标准与版本'))+'">'+panel+'</section>'+grip('dc-right','右栏'):'')+'</div>'
 }
@@ -6914,10 +7222,10 @@ function setTitle(el,text){
 function sync(){
  const box=$('.dc-body')
  if(!box)return
- const current=layout(box.clientWidth,prefs,!!$('.dc-panel'),focus)
+ const current=layout(box.clientWidth,{...prefs,slim:true},!!$('.dc-panel'),focus)
  const {left,right,folded,open,leftMax,rightMax}=current
  box.style.setProperty('--dc-left',left+'px');box.style.setProperty('--dc-right',right+'px')
- box.classList.toggle('dc-fold',folded);box.classList.toggle('dc-hide',!open)
+ box.classList.toggle('tn-wide',left>=166);box.classList.toggle('dc-fold',folded);box.classList.toggle('dc-hide',!open)
  box.classList.toggle('dc-compact',!!prefs.compact)
  const update=(sel,lo,hi,value)=>{
   const g=$(sel);if(!g)return
@@ -6938,10 +7246,10 @@ function gripEvents(g){
   const size=sync()
   focus=false
   if(right)prefs.right=Math.max(232,Math.min(size.rightMax,Math.round(value)))
-  else if(value<130)fold(true)
+  else if(value<78)fold(true)
   else{
    fold(false)
-   prefs.left=Math.max(186,Math.min(Math.max(186,size.leftMax),Math.round(value)))
+   prefs.left=Math.max(88,Math.min(Math.max(88,size.leftMax),Math.round(value)))
   }
   sync()
  }
@@ -6963,8 +7271,8 @@ function gripEvents(g){
   const n=Number(g.getAttribute('aria-valuenow')),dir=(right?-1:1)*(e.key==='ArrowRight'?1:-1)
   if(e.key==='Home')resize(0)
   else if(e.key==='End')resize(999)
-  else if(!right&&n===62&&dir>0)resize(186)
-  else if(!right&&n===186&&dir<0)resize(62)
+  else if(!right&&n===62&&dir>0)resize(96)
+  else if(!right&&n<=88&&dir<0)resize(62)
   else resize(n+dir*(e.shiftKey?32:12))
   remember()
  }
@@ -6989,7 +7297,7 @@ function watch(redraw){
 }
 function reveal(i){
  selected=i;focus=false;prefs.closed=false
- if(innerWidth<186+438+232)fold(true)
+ if(innerWidth<88+438+232)fold(true)
  sync();remember()
 }
 function scrollToEl(el){
@@ -7005,7 +7313,7 @@ Object.assign(handlers,{
  dcFocus(){focus=!focus;sync()},
  dcCompact(){prefs.compact=!prefs.compact;remember();sync()},
  dcLayout(){
-  show('布局与外观',row('配色','当前 · '+appearance(),btn('切换为'+(prefs.red?'蓝白':'红黑'),'dcAppearance',{},'soft','color'))+
+  show('布局与外观',(K.page==='home'?row('首页内容','调整常用功能、数据与待办的显示顺序。',btn('自定义','customHome')):'')+row('配色','当前 · '+appearance(),btn('切换为'+(prefs.red?'蓝白':'红黑'),'dcAppearance',{},'soft','color'))+
    row('左栏与右栏','拖动分隔线调整宽度，双击分隔线恢复默认。聚焦分隔线后也可用方向键调整。',btn('重置布局','dcReset'))+
    row('专注模式','左侧只保留图标，右栏收起。再次点击即可还原。',btn(focus?'退出专注':'进入专注','dcFull'))+
    row('账户与帮助','当前为虚构身份。',btn('我的','go',{page:'profile'})+btn('使用说明','go',{page:'guide'})))
@@ -11966,6 +12274,365 @@ H.bpAsk=({kind})=>{
   actions(B('学情建议','bpFindings',{},'soft')+B('检查设计','bpAsk',{kind:'check'},'soft')+B('添加内容','bpInsert',{},'soft','plus')))
 }
 })(globalThis.Kickoff,globalThis.CourseDesign,globalThis.CourseDesignFiles)
+
+</script>
+<script>
+'use strict'
+// Teacher routes are separate from student and projector routes. Every original
+// editor keeps its own URL, state, unsaved-change guard and publishing controls.
+;(function(K){
+const sections=[
+ ['home','首页','tHome',['profile','guide']],
+ ['tasks','教学任务','tTask',['design','prep']],
+ ['activities','教学活动','tActivity',['live']],
+ ['resource','资源中心','tStore',['knowledge','materials','capture','share']],
+ ['assistant','AI助教','tAI',[]],
+ ['insights','学情统计','tStats',['inquiry','grade']],
+ ['manage','课程管理','tCourse',['course','classes','structure','graph','newCourse']]
+]
+const icons=Object.fromEntries(sections.map(([id,text,symbol])=>[id,[text,symbol]]))
+icons.materials=['资料库','box']
+const names={course:'课程基本信息',newCourse:'新建课程',structure:'课程标准',graph:'课程图谱',knowledge:'课程知识库',classes:'教学班',
+ design:'课程设计',prep:'备课工作台',live:'课堂控制',inquiry:'学情调研',grade:'评价与复盘',capture:'录音拍页',share:'共建审核',profile:'我的',guide:'使用说明'}
+const isSection=page=>sections.some(([id])=>id===page)
+const routes=sections.flatMap(([id,,,children])=>[id,...children])
+const parent=page=>sections.find(([id,,,children])=>page===id||children.includes(page))?.[0]
+const label=page=>Object.hasOwn(icons,page)?icons[page][0]:(Object.hasOwn(names,page)?names[page]:'')
+const libraries=[
+ {id:'chapters',name:'课程章节',symbol:'book',tone:'blue',group:0},
+ {id:'graph',name:'课程图谱',symbol:'atlasNet',tone:'teal',group:0,page:'graph'},
+ {id:'materials',name:'资料库',symbol:'tFolder',tone:'amber',group:0,page:'materials'},
+ {id:'slides',name:'课件库',symbol:'tSlide',tone:'coral',group:0},
+ {id:'knowledge',name:'课程知识库',symbol:'library',tone:'purple',group:0,page:'knowledge'},
+ {id:'questions',name:'智能题库',symbol:'tQuiz',tone:'purple',group:1},
+ {id:'work',name:'作业库',symbol:'tTask',tone:'blue',group:1},
+ {id:'exam',name:'考试库',symbol:'docs',tone:'teal',group:1,pending:true},
+ {id:'activity',name:'活动库',symbol:'tActivity',tone:'coral',group:2,page:'activities'},
+ {id:'practice',name:'AI 实践库',symbol:'cube',tone:'blue',group:2,pending:true},
+ {id:'classroom',name:'AI 课堂库',symbol:'tSlide',tone:'purple',group:2,pending:true},
+ {id:'agents',name:'AI 智能体库',symbol:'tAI',tone:'teal',group:2,pending:true}
+]
+function stats(v){
+ const room=v.room,work=Object.values(room?.work||{})
+ const released=v.releases.filter(r=>r.classId===v.classId)
+ return {students:v.klass?.members.length||0,released,pending:v.klass?.requests.length||0,
+  submissions:work.filter(w=>w.versions.length).length,marked:work.filter(w=>w.versions.at(-1)?.feedback).length,
+  questions:room?.questions.filter(q=>!q.done).length||0,observations:work.filter(w=>w.observation).length,
+  verified:work.filter(w=>w.verification).length,posts:v.posts.filter(q=>q.status==='pending').length,
+  inbox:v.resources.filter(q=>q.status==='inbox').length,
+  surveys:(v.campaigns||[]).filter(c=>c.targets.includes(v.classId))}
+}
+const spec={sections,routes,parent,label,icons,isSection,libraries,stats}
+if(typeof module!=='undefined'&&module.exports){module.exports=spec;return}
+
+const {M,esc,day,btn,go,row,sub,show,handlers,pages,card,tag,para,link,routeURL,opts}=K
+Object.assign(paths,{
+ tHome:'M3 10.3 12 3l9 7.3V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
+ tTask:'M8 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8 3h8v4H8zM8 11h8M8 15h3m2 2 1.5 1.5L18 14',
+ tActivity:'M2.5 4.5h19v13h-19zM12 17.5V21M8 21h8M10 8l5 3-5 3Z',
+ tStore:'M3 11h5l1.5 3h5L16 11h5v9H3zM3 11l2-6h14l2 6M8 2h8M8 8h8',
+ tAI:'M12 3v3m-1-3h2M6 6h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3ZM1 11v4m22-4v4M8 11v2m8-2v2m-6 3h4',
+ tStats:'M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z',
+ tCourse:'m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5V13',
+ tFolder:'M3 5a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 9h18',
+ tSlide:'M3 4h18v13H3zM8 21l4-4 4 4M7 13v-2m5 2V8m5 5v-3',
+ tQuiz:'M3 4h18v14h-9l-5 3v-3H3zM9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.7.3-.9.6-.9 1.2M12 15h.1'
+})
+const menu=page=>'<nav class="tn-menu" aria-label="教师主导航">'+sections.map(([id,title,symbol])=>
+ go(title,id,'tn-nav',symbol).replace('<button ','<button title="'+title+'" aria-label="'+title+'" '+(id===parent(page)?'aria-current="page" ':''))
+).join('')+'</nav>'
+// A redraw may follow a student submission. Preserve unsent text only in the
+// same teacher view, class and lesson. Never send it to storage or the server.
+const searchKey=value=>value.replace(/\s+/g,'').toLowerCase()
+function keepInput(){
+ const selector='main [data-tn-filter],main [data-tn-prompt]'
+ const field=K.$(selector),scope=field?.closest('[data-tn-context]')?.dataset.tnContext
+ if(!scope)return
+ const {value,selectionStart,selectionEnd}=field,focused=field===document.activeElement
+ const kind=K.$('main [data-tn-status][aria-pressed="true"]')?.dataset.tnStatus
+ return ()=>{
+  const el=K.$(selector)
+  if(el?.closest('[data-tn-context]')?.dataset.tnContext!==scope)return
+  el.value=value
+  if(el.hasAttribute('data-tn-filter')){
+   if(kind)handlers.tnStatus({kind},el)
+   else applyFilter(el)
+  }
+  if(focused){el.focus({preventScroll:true});el.setSelectionRange(selectionStart,selectionEnd)}
+ }
+}
+const contextKey=()=>esc(JSON.stringify([K.page,K.view.course,K.view.classId,K.view.planId]))
+const section=(title,tools,body)=>'<div class="tn-page" data-tn-context="'+contextKey()+'"><div class="tn-heading"><h1>'+title+'</h1><div class="actions">'+tools+'</div></div>'+body+'</div>'
+const tile=(symbol,tone='blue')=>'<i class="tn-icon tn-'+tone+'">'+ic(symbol)+'</i>'
+const jumpButton=(id,style='soft')=>go(label(id),id,style)
+function shortcut(name,symbol,tone,page,action='go',hint=''){
+ const content=tile(symbol,tone)+'<span><b>'+esc(name)+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</span>'
+ return btn(name,action,page?{page}:{},'tn-shortcut').replace('<span>'+esc(name)+'</span>',content)
+}
+// Aggregate only the selected class and classroom. No student-level data
+// is sent to the board or to an assistant.
+function measures(items){
+ return '<div class="tn-numbers">'+items.map(([title,n,id,symbol])=>
+  go(title,id,'tn-number',symbol).replace('<span>'+title+'</span>','<span>'+title+'<strong>'+esc(n)+'</strong></span>'+ic('next'))
+ ).join('')+'</div>'
+}
+const units=v=>M.modulesOf(v.draft)
+const ready=v=>v.resources.filter(a=>a.status==='ready'&&M.active(a,new Date().toISOString()))
+function slate(){
+ const sprockets=Array.from({length:15},(_,i)=>'<rect x="'+(12+i*17)+'" y="5" width="9" height="5" rx="1.2"/>').join('')
+ return '<svg class="tn-clapper" viewBox="0 -10 430 224" aria-hidden="true" fill="none">'+
+ '<defs><linearGradient id="tn-back" x1="0" x2="1" y1="0" y2="1"><stop stop-color="var(--art-low)"/><stop offset="1" stop-color="var(--art-deep)"/></linearGradient>'+
+ '<linearGradient id="tn-flap" x2="0.8" y2="1"><stop stop-color="var(--art-deep)"/><stop offset="1" stop-color="var(--art-ink)"/></linearGradient>'+
+ '<linearGradient id="tn-glass" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="white" stop-opacity=".94"/><stop offset="1" stop-color="white" stop-opacity=".61"/></linearGradient></defs>'+
+ '<g stroke="var(--art-low)" stroke-width="1.2" opacity=".38"><ellipse cx="268" cy="106" rx="143" ry="94" transform="rotate(-22 268 106)"/><ellipse cx="258" cy="100" rx="182" ry="76" transform="rotate(12 258 100)"/></g>'+
+ '<g transform="translate(109 114) rotate(-13)" opacity=".46"><rect width="268" height="83" rx="8" fill="var(--art-low)"/><g fill="white">'+sprockets+'<g transform="translate(0 68)">'+sprockets+'</g>'+
+ [11,75,139,203].map(x=>'<rect x="'+x+'" y="15" width="56" height="52" rx="3" opacity=".72"/>').join('')+'</g></g>'+
+ '<g transform="translate(165 68) rotate(7 80 60)"><rect x="3" y="7" width="165" height="118" rx="15" fill="var(--art-deep)" opacity=".22"/>'+
+ '<rect width="164" height="114" rx="12" fill="url(#tn-back)" stroke="white" stroke-opacity=".8" stroke-width="1.5"/>'+
+ '<path d="M1 13Q1 1 13 1H152Q163 1 163 12V24H1Z" fill="url(#tn-flap)"/>'+
+ '<path d="M24 1H44L28 24H8ZM65 1H85L69 24H49ZM106 1H126L110 24H90ZM145 1H154Q162 1 163 10L153 24H129Z" fill="url(#tn-glass)"/>'+
+ '<g transform="rotate(-24 4 8)"><rect x="-1" y="-18" width="165" height="23" rx="5" fill="url(#tn-flap)"/>'+
+ '<path d="M7-18H27L43 5H23ZM48-18H68L84 5H64ZM89-18H109L125 5H105ZM130-18H150L164 2V5H146Z" fill="url(#tn-glass)"/></g>'+
+ '<circle cx="9" cy="13" r="4" fill="white"/><path d="M16 43V35H28M136 35H148V43M16 92V100H28M136 100H148V92" stroke="white" stroke-opacity=".76" stroke-width="2.4" stroke-linecap="round"/>'+
+ '<path d="M70 49Q70 44 75 47L105 64Q110 67 105 70L75 88Q70 91 70 85Z" fill="url(#tn-glass)"/></g>'+
+ '<g fill="var(--art-deep)" opacity=".68"><path d="M112 40Q114 53 126 55Q114 57 112 70Q110 57 98 55Q110 53 112 40M369 144Q371 154 380 155Q371 157 369 167Q367 157 358 155Q367 154 369 144"/><circle cx="73" cy="125" r="4"/><circle cx="363" cy="34" r="3"/></g></svg>'
+}
+function home(v){
+ const d=v.draft,s=stats(v),live=v.room?.active,lesson=live?v.version.body:d
+ const banner='<section class="tn-hero">'+slate()+'<div class="tn-hero-copy">'+
+  '<div class="tn-overline">'+esc(d.major)+' · '+esc(d.type)+'</div><h1>'+esc(d.name)+'</h1>'+
+  '<div class="tn-lesson">'+esc(lesson.lesson)+(lesson.minutes?' <span>·　'+esc(lesson.minutes)+' 分钟</span>':'')+'</div>'+
+  '<div class="actions">'+go(live?'返回课堂':'继续备课',live?'live':'prep','primary',live?'play':'edit')+
+  (live?link('打开大屏',routeURL('screen','screen',true),'screen'):btn('预览发布','preview',{},'','send'))+'</div></div></section>'
+ const tools=card('常用功能','<div class="tn-shortcuts">'+[
+  ['课程图谱','atlasNet','purple','graph'],['课程标准','book','blue','structure'],['学情调研','kbSurvey','teal','inquiry'],['课程设计','layers','amber','design'],
+  ['课堂控制','tActivity','blue','live'],['评价与复盘','tTask','coral','grade'],['录音拍页','camera','purple','capture'],['多端演练','screen','teal','','switch']
+ ].map(args=>shortcut(...args)).join('')+'</div>',btn('自定义','customHome',{},'text','grid'))
+ const metrics=measures([['本班学生',s.students,'classes','group'],['待批作品',s.submissions-s.marked,'grade','tTask'],['课堂求助',s.questions,'live','chat'],['待审投稿',s.posts,'share','tFolder']])
+ const steps=card('本次教学',row('课次草稿',d.lesson,go('备课','prep','text','next'))+
+  row('课次发布',s.released.length?'本班已发布 '+s.released.length+' 个版本':'本班暂无已发布课次',btn('查看','releaseHistory',{},'text','next'))+
+  row('课堂活动',live?'进行中':'准备课堂与活动',go('进入','activities','text','next')))
+ return '<div class="tn-page tn-home">'+banner+K.toolsHome(v,metrics,steps,tools)+'</div>'
+}
+
+function filterBox(title,kind){
+ return '<label class="tn-search">'+ic('magnify')+'<input type="search" aria-label="'+title+'" placeholder="'+title+'" data-tn-filter="'+kind+'"></label>'
+}
+const emptySearch='<p class="tn-none" role="status" data-tn-empty hidden>没有找到匹配项，请换个关键词。</p>'
+function applyFilter(field){
+ const box=field.closest('[data-tn-scope]')
+ if(!box)return
+ const q=searchKey(field.value)
+ const state=box.querySelector('[data-tn-status][aria-pressed=true]')?.dataset.tnStatus
+ let count=0
+ for(const entry of box.querySelectorAll('[data-tn-match]')){
+  const ok=(!state||entry.dataset.kind===state)&&searchKey(entry.dataset.tnMatch).includes(q)
+  entry.hidden=!ok
+  if(ok)count++
+ }
+ for(const group of box.querySelectorAll('[data-tn-group]'))group.hidden=!group.querySelector('[data-tn-match]:not([hidden])')
+ box.querySelector('[data-tn-empty]').hidden=!!count
+}
+document.addEventListener('input',e=>{if(e.target.matches('[data-tn-filter]'))applyFilter(e.target)})
+handlers.tnStatus=({kind},el)=>{
+ const box=el.closest('[data-tn-scope]')
+ for(const b of box.querySelectorAll('[data-tn-status]'))b.setAttribute('aria-pressed',b.dataset.tnStatus===kind?'true':'false')
+ applyFilter(box.querySelector('input'))
+}
+function taskRow(d,kind,actions,detail){
+ return '<article class="tn-task" data-kind="'+kind+'" data-tn-match="'+esc([d.lesson,d.task,detail].join(' '))+'">'+
+ '<div class="tn-thumb">'+(d.scenario!=='custom'?film():ic('tTask'))+'</div><div class="tn-task-text"><h3>'+esc(d.lesson)+'</h3><small>'+esc(detail)+'</small>'+
+ (d.task?'<p>'+esc(d.task)+'</p>':'')+'</div><div class="actions">'+actions+'</div></article>'
+}
+pages.tasks=v=>{
+ const published=stats(v).released.slice().reverse()
+ const draft=v.draft
+ const list=taskRow(draft,'draft',go('继续备课','prep','primary')+btn('预览发布','preview'),['当前草稿',draft.minutes+' 分钟',draft.flow.length+' 个环节'].join('　·　'))+
+  v.plans.slice().reverse().map(p=>taskRow(p.body,'draft',btn('切换备课','switchLesson',{id:p.id,to:'prep'},'soft'),'已保存草稿　·　'+day(p.at))).join('')+
+  published.map(r=>taskRow(r.body,'published',btn('查看版本','snapshot',{id:r.id},'soft')+btn('追加班级','releaseExtra',{releaseId:r.id}),'已发布 V'+r.n+'　·　'+r.className+'　·　'+day(r.time))).join('')
+ const filters=[['','全部',1+v.plans.length+published.length],['draft','草稿',1+v.plans.length],['published','本班已发布',published.length]]
+ return section('教学任务',jumpButton('design','')+btn('管理课次','plans',{},'','list2')+btn('新建课次','tnLesson',{},'primary','plus'),
+  '<section class="tn-surface" data-tn-scope><div class="tn-filterbar"><div class="tn-filterset">'+filters.map(([kind,text,n])=>
+   btn(text+' '+n,'tnStatus',{kind},'tn-filter').replace('<button ','<button data-tn-status="'+kind+'" aria-pressed="'+!kind+'" ')
+  ).join('')+'</div>'+filterBox('搜索课次与任务','lesson')+'</div>'+list+emptySearch+'</section>'+
+  '<div class="tn-links">'+btn('全部发布记录','releaseHistory',{},'text','time')+jumpButton('grade','text')+'</div>')
+}
+handlers.tnLesson=()=>show('新建课次',K.form('newLesson',K.input('title','课次名称')+K.check('copy','复制当前任务与流程，不复制私密备注')+
+ sub('当前课次会保留在草稿列表中。新课次在发布前仅教师可见。'),'创建并备课',{to:'prep'}))
+function actionsGrid(items){
+ return '<div class="tn-grid">'+items.map(([id,title,hint,symbol,tone,action])=>shortcut(title,symbol,tone,id,action,hint)).join('')+'</div>'
+}
+function panel(title,body,extra=''){
+ return '<section class="tn-surface"><div class="tn-subtitle"><h2>'+title+'</h2>'+extra+'</div>'+body+'</section>'
+}
+pages.activities=v=>{
+ const s=stats(v),live=v.room?.active
+ const current=live?v.version?.body:s.released.at(-1)?.body
+ const now=current?row(current.lesson,live?'正在授课 · '+s.questions+' 条未解决求助':'最近发布到本班的课次',go(live?'返回课堂':'进入课堂','live','primary','play'),'screen'):
+  row('本班暂未发布课次','可先检查教学设备，发布后再开始课堂。',btn('预览发布','preview',{},'soft'),'screen')
+ return section('教学活动',btn('课前设备检查','deviceChecks',{},'','scan')+go('课堂控制','live','primary','play'),
+  panel('当前课堂',now)+panel('活动与互动',actionsGrid([
+   ['inquiry','学情调研','编排问卷与发放时段','kbSurvey','teal'],
+   ['live','课堂提问','开启提问、查看回应','chat','blue'],
+   ['live','小组协作','进入课堂分组与指导','group','purple'],
+   ['grade','作品讲评','批注、反馈与返修','edit','amber'],
+   ['share','师生共建','审核学生的课堂投稿','shield','teal'],
+   ['capture','录音拍页','留存讲授与课件画面','camera','coral']
+  ]))+panel('本班活动记录',s.surveys.map(c=>row(c.title||'学情问卷','问卷调研',go('查看调研','inquiry','text'))).join('')+
+   (v.history||[]).slice().reverse().map(r=>row('课堂 · '+day(r.started),r.active?'进行中':'已结束',btn('课堂记录','tnRoom',{id:r.id},'text'))).join('')||
+   sub('发布问卷或开始授课后，这里显示本班的活动记录。')))
+}
+function resourceHint(item,v,assets){
+ const total=assets.length,ppt=assets.filter(a=>a.format==='PPT').length
+ return {chapters:units(v).length+' 个教学模块',graph:'节点与关联',materials:total+' 份可用资料',
+ slides:ppt+' 份 PPT',knowledge:'按图谱与类型查找',questions:'本课观察问题',work:'课次实践任务',
+ exam:'待接入',activity:'课堂与调研',practice:'待接入',classroom:'待接入',agents:'待接入'}[item.id]
+}
+const pendingText={exam:'独立组卷、考试场次和试卷保密尚未接入。',practice:'AI 实践训练和过程反馈尚未接入。',classroom:'多环节 AI 课堂编排尚未接入。',agents:'教学智能体配置与授权尚未接入。'}
+pages.resource=v=>{
+ const s=stats(v),assets=ready(v)
+ const tileFor=item=>{
+  const hint=resourceHint(item,v,assets)
+  return btn(item.name,item.page?'go':'tnLibrary',item.page?{page:item.page}:{id:item.id},'tn-resource'+(item.pending?' tn-pending':''))
+   .replace('<button ','<button data-tn-match="'+esc(item.name+' '+hint)+'" ')
+   .replace('<span>'+item.name+'</span>',tile(item.symbol,item.tone)+'<span><b>'+item.name+'</b><small>'+esc(hint)+'</small></span>'+ic('next'))
+ }
+ const blocks=['课程与内容','练习与考核','互动与实践'].map((name,i)=>'<section class="tn-library-group" data-tn-group><h3>'+name+'</h3>'+
+  '<div class="tn-library">'+libraries.filter(item=>item.group===i).map(tileFor).join('')+'</div></section>').join('')
+ return section('资源中心',go('资料管理','materials','','tFolder')+btn('收集资源','collect',{},'primary','plus'),
+  '<div class="tn-surface tn-catalog" data-tn-scope><div class="tn-subtitle"><h2>教学资源全景库</h2>'+filterBox('查找资源入口','library')+'</div>'+blocks+emptySearch+'</div>'+
+  '<div class="tn-strip">'+go('统一收件箱 · '+s.inbox,'materials','text','box')+
+  (s.inbox?btn('批量整理','batchDialog',{},'text','layers'):'')+go('录音拍页','capture','text','camera')+
+  go('共建审核 · '+s.posts,'share','text','shield')+'</div>')
+}
+handlers.tnLibrary=({id})=>{
+ const item=libraries.find(a=>a.id===id),v=K.view
+ if(!item||!K.teacher())return
+ if(item.pending)return show(item.name,tag('待接入')+para(pendingText[id])+sub('此入口仅供界面评审，未创建、发放或修改任何内容。')+
+  (id==='exam'?go('查看课次任务','tasks'):go('查看现有助教工具','assistant')))
+ if(id==='chapters')return show('课程章节',sub('按课程标准中的教学模块展示。学习章节的独立编排仍待接入。')+
+  (units(v).map((u,i)=>row((i+1)+'　'+u.title,u.mode)).join('')||sub('请先编写教学模块。'))+
+  '<div class="actions">'+jumpButton('structure')+jumpButton('design','primary')+'</div>')
+ if(id==='slides'){
+  const ppt=ready(v).filter(a=>a.format==='PPT')
+  return show(item.name,sub('来自资料库的可用 PPT，可引用到当前备课草稿。')+
+   (ppt.map(a=>row(a.title,a.source,v.draft.resourceIds.includes(a.id)?tag('已引用','green'):btn('引用到草稿','link',{id:a.id},'soft'))).join('')||sub('还没有可用 PPT。'))+
+   '<div class="actions">'+jumpButton('materials')+jumpButton('prep','primary')+'</div>')
+ }
+ if(id==='questions'||id==='work'){
+  const key=id==='questions'?'prompt':'task'
+  const bodies=[v.draft,...v.plans.map(p=>p.body)]
+  return show('题库与作业库','<div class="tn-switch">'+['questions','work'].map(key=>btn(libraries.find(q=>q.id===key).name,'tnLibrary',{id:key},id===key?'soft':'text')).join('')+'</div>'+
+   sub('这里汇总课次草稿中的'+(key==='task'?'实践任务':'观察问题')+'，独立建题和组卷待接入。')+
+   bodies.map((d,i)=>row(d.lesson,d[key]||'尚未填写',i===0?go('编辑','prep','text'):btn('切换备课','switchLesson',{id:v.plans[i-1].id,to:'prep'},'text'))).join('')+
+   '<div class="actions">'+jumpButton('tasks')+go('查看批阅','grade','primary')+'</div>')
+ }
+}
+
+const suggestionKinds=[
+ {match:/图谱|岗位/,title:'课程图谱',page:'graph',text:'从岗位任务出发，核对课程能力与知识、技能的支撑关系。'},
+ {match:/标准|目标|思政/,title:'起草课程标准',page:'structure',text:'先补充岗位要求，再分别检查技能、知识、素质和思政目标。'},
+ {match:/问卷|调研|习惯|学情/,title:'设计学情问卷',page:'inquiry',text:'先了解学生的已有经验和学习习惯，再调查 AI 的使用方式与独立完成任务的能力。'},
+ {match:/资料|资源|知识库|案例|课件/,title:'查找教学资料',page:'knowledge',text:'可以从课程模块或知识点出发，用格式和用途缩小查找范围。'},
+ {match:/设计|单元|计划/,title:'设计教学单元',page:'design',text:'结合课标和学情安排单元，先确定授课流程，再为每一步选资源和活动。'},
+ {match:/评价|批阅|复盘|成绩/,title:'查看评价与复盘',page:'grade',text:'先查看课堂提交和反馈，再决定哪些改进记录需要带入备课。'},
+ {match:/发布|上课|课堂/,title:'检查课堂准备',page:'activities',text:'先核对课次的发布版本、教学班与课堂设备。开始授课前请再次确认。'}
+]
+pages.assistant=v=>section('AI助教',tag('本机规则 · 不外发资料'),
+ '<section class="tn-ask"><div class="tn-spark">'+ic('ai')+'</div><h2>这节课想先准备什么？</h2>'+
+ '<p>'+esc(v.draft.name)+'　/　'+esc(v.draft.lesson)+'</p>'+
+ '<div class="tn-compose"><textarea data-tn-prompt aria-label="教学需求" maxlength="240" rows="3" placeholder="输入教学需求，例如帮我安排小组实践…"></textarea>'+
+ '<div class="tn-send">'+btn('融合备课','fusion',{},'text','layers')+btn('获取建议','tnAsk',{},'primary','sendUp')+'</div></div>'+
+ '<div class="tn-prompts">'+['完善课程标准','设计学情问卷','查找教学案例','设计教学单元'].map(q=>btn(q,'tnAsk',{q})).join('')+'</div>'+
+ sub('根据关键词推荐工具和起步建议，未连接外部模型。草稿、任务和学生状态仅在你确认后改变。')+'</section>')
+handlers.tnAsk=({q})=>{
+ const input=K.$('[data-tn-prompt]')
+ if(!K.teacher()||!input)return
+ const question=(q||input.value).trim()
+ if(!question){input.focus();return K.note('请先填写教学需求')}
+ if(q)input.value=q
+ const item=suggestionKinds.find(x=>x.match.test(question))
+ const d=K.view.draft
+ show('教学建议',tag('本机规则')+para(question)+
+  (item?row(item.title,item.text,go('打开',item.page,'primary','arrow')):
+   row('围绕「'+d.lesson+'」组织实践','让学生先提交一个观察证据，再围绕「'+(d.task||d.goal||'本课任务')+'」开展小组讨论，最后安排独立验证。'))+
+  '<div class="actions">'+btn('带入融合备课','tnFusion',{},'soft','layers')+btn('暂不处理','close',{},'text')+'</div>')
+}
+handlers.tnFusion=()=>{
+ const input=K.$('[data-tn-prompt]')
+ if(!input||!K.teacher())return
+ handlers.fusion()
+ const field=K.$('#modal [name=need]')
+ if(field)field.value=input.value.trim().slice(0,field.maxLength)
+}
+pages.insights=v=>{
+ const s=stats(v),r=v.room,n=r?.roster?.length??s.students
+ const lines=[['课堂回应',s.observations,n],['个人提交',s.submissions,n],['完成批阅',s.marked,s.submissions],['独立验证提交',s.verified,n]]
+ const bars=lines.map(([title,value,total])=>'<div class="tn-measure"><span>'+title+'</span>'+
+  '<progress aria-label="'+title+'" max="'+(total||1)+'" value="'+value+'"></progress><b>'+value+' / '+total+'</b></div>').join('')
+ const roomPick=(v.history||[]).length>1?'<select data-switch="roomId" aria-label="选择课堂">'+K.opts(v.history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),v.roomId)+'</select>':''
+ return section('学情统计',jumpButton('inquiry','')+go('评价与复盘','grade','primary','stats'),
+  measures([['本班学生',s.students,'classes','group'],['本班问卷',s.surveys.length,'inquiry','kbSurvey'],['授课记录',v.history.length,'live','tActivity'],['待批作品',s.submissions-s.marked,'grade','edit']])+
+  panel('课堂学情',r?sub((v.version?.body?.lesson||'课堂')+' · '+day(r.started)+' · 仅教师可见')+bars:
+   K.blank('本班暂无课堂数据','开始授课后，可按课堂查看回应、提交与批阅进度。',go('查看教学活动','activities')),roomPick)+
+  panel('学情调研',row('问卷与回收分析',s.surveys.length?'本班共 '+s.surveys.length+' 份问卷，查看分题统计与学习需求。':'了解学习基础、学习习惯和 AI 应用能力。',go('打开调研','inquiry','soft'),'kbSurvey')))
+}
+pages.manage=v=>{
+ const d=v.draft
+ return section('课程管理',btn('切换课程','dcCourse',{},'','library')+btn('新建课程','newCourse',{},'primary','plus'),
+  panel('课程建设',actionsGrid([
+   ['course','课程基本信息',d.name,'docs','blue'],
+   ['graph','课程图谱','岗位、能力与教学要点','atlasNet','purple'],
+   ['structure','课程标准',d.standard.length+' 节 · '+units(v).length+' 个教学模块','book','teal'],
+   ['knowledge','课程知识库','管理课程内容来源','library','amber'],
+   ['inquiry','学情调研','问卷、发放与回收','kbSurvey','blue'],
+   ['design','课程设计','整体设计、授课计划与单元','layers','coral']
+  ]))+
+  panel('教学班',v.classes.map(c=>row(c.name,[c.term,c.members.length+' 名学生',c.requests.length?c.requests.length+' 条入班申请':''].filter(Boolean).join(' · '),
+   btn('管理','tnClass',{id:c.id},'soft'),'group')).join('')||sub('可以先完成课程设计，发布时再选择教学班。'),btn('新增教学班','newClass',{},'text','plus'))+
+  panel('课程使用',row('课次与发布','核对草稿和已发布版本，或补充接收班级。',btn('发布记录','releaseHistory',{},'text')+jumpButton('tasks'),'send')))
+}
+handlers.tnClass=({id})=>{
+ if(!K.teacher()||!K.view.classes.some(c=>c.id===id))return
+ return K.changeContext('classId',id,'classes')
+}
+handlers.tnRoom=({id})=>{
+ if(!K.teacher()||!K.view.history.some(r=>r.id===id))return
+ return K.changeContext('roomId',id,'live')
+}
+handlers.tnFind=()=>{
+ if(!K.teacher())return
+ const result=(title,group,action,p,aliases='')=>btn(title,action,p,'tn-result')
+  .replace('<button ','<button data-tn-match="'+esc([title,group,aliases].join(' '))+'" ')
+  .replace('</button>','<small>'+esc(group)+'</small></button>')
+ const extra={tasks:'课次 发布',materials:'收件箱 资料管理 素材',grade:'评分 批改 成绩',inquiry:'问卷',live:'上课 授课',classes:'班级'}
+ const list=routes.filter(p=>p!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(K.page))
+ show('查找功能','<div class="tn-finder" data-tn-scope>'+filterBox('输入功能名，如备课、图谱','page')+
+  '<div class="tn-results">'+list.map(p=>{
+   const title=label(p),group=isSection(p)?'':label(parent(p))
+   return result(title,group,p==='newCourse'?'newCourse':'go',p==='newCourse'?{}:{page:p},extra[p])
+  }).join('')+libraries.filter(q=>q.name!==label(q.page)).map(q=>
+   result(q.name,q.pending?'待接入':'资源中心',q.page?'go':'tnLibrary',q.page?{page:q.page}:{id:q.id},q.id==='slides'?'PPT':'')
+  ).join('')+'</div>'+emptySearch+'</div>')
+ K.$('.tn-finder input')?.focus()
+}
+function drawer(page){
+ return menu(page)+'<div class="tn-drawer-tools">'+btn('查找功能','tnFind',{},'text','magnify')+
+  (page==='home'?btn('自定义首页','customHome',{},'text','grid'):'')+
+  '<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],K.ctx.device)+'</select></div>'
+}
+function phone(page,courses,classes,rooms,content,bottom){
+ const courseOnly=['newCourse','course','structure','prep','graph'].includes(page)
+ const history=['live','grade'].includes(page)?rooms:''
+ const top='<div class="bar tn-phonebar"><div class="location">'+
+  btn('菜单','drawer',{},'drawer square','grid').replace('<button ','<button title="教师导航" aria-label="教师导航" ')+
+  courses+(courseOnly?'':classes)+'</div>'+btn(K.who(K.user),'switch',{},'tn-phone-user','person')+'</div>'
+ return '<div class="workspace">'+top+(history?'<div class="tn-phone-room">'+history+'</div>':'')+
+  '<div id="fresh"></div><div id="editAlert"></div><main id="main" tabindex="-1">'+content+'</main></div>'+
+  '<nav class="mobile" aria-label="手机快捷入口">'+bottom+'</nav>'
+}
+K.teacherNav={...spec,menu,drawer,phone,home,keepInput}
+})(globalThis.Kickoff)
 
 </script>
 </body></html>

@@ -5,11 +5,11 @@
 function layout(width,prefs={},hasPanel=true,focus=false){
  const narrow=width<1010
  const folded=focus||(narrow?prefs.narrowFold!==false:!!prefs.fold)
- const leftMin=folded?62:186,center=438,rightMin=232
+ const leftMin=folded?62:prefs.slim?88:186,center=438,rightMin=232
  const open=hasPanel&&!focus&&!prefs.closed&&width-leftMin-center>=rightMin
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,Math.round(n)))
  const leftMax=Math.min(388,width-center-(open?rightMin:0))
- const left=folded?62:clamp(Number(prefs.left)||248,leftMin,leftMax)
+ const left=folded?62:clamp(Number(prefs.left)||(prefs.slim?96:248),leftMin,leftMax)
  const rightMax=Math.min(520,width-center-left)
  const right=open?clamp(Number(prefs.right)||(narrow?252:316),rightMin,rightMax):0
  return {left,right,folded,open,leftMax:Math.min(388,width-center-right),rightMax}
@@ -66,7 +66,6 @@ function prepare(user,page){
  if(last!==page){selected=central=0;last=page;focus=false}
  skin()
 }
-const names={home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',design:'课程设计',prep:'备课工作台',live:'课堂控制',grade:'评价与复盘',resource:'资源中心',capture:'录音拍页',share:'共建审核'}
 const panels=(labels)=>'<div class="dc-tabs">'+labels.map((l,i)=>named(l,'dcPanel',{i})).join('')+tool('关闭右栏','dcSide','cross')+'</div>'
 const tab=(title,i)=>named(title,'dcSection',{i},'dc-tab')
 const tabbar=labels=>'<div class="dc-tabs dc-sections">'+labels.map(tab).join('')+'<span class="dc-state"></span></div>'
@@ -83,35 +82,33 @@ function command(prep){
   '<span>课程目标建议</span>')+
   '<small>本机规则</small><button class="primary dc-icon" type="submit" title="生成建议" aria-label="生成建议">'+ic('sendUp')+'</button></div>')+'</div>'
 }
-function rail(v,page,icons){
- const d=v.draft
- const section=['course','newCourse','classes','structure'].includes(page)
- const menu=Object.keys(names).map(id=>named(names[id],'go',{page:id==='course'?'structure':id},'dc-nav'+((id==='course'?section:page===id)?' dc-hot':''),id==='live'?'screen':id==='course'?'book':icons[id][1])).join('')
- const branches=K.courseUI.links(page)
- return '<nav class="dc-rail" aria-label="教师工作区">'+
- '<button class="dc-pick" title="我的课程" aria-label="我的课程" data-a="dcCourse" data-p="{}">'+ic('library')+'<span>'+esc(d.major)+'<small>'+esc(d.type)+'</small></span>'+ic('down')+'</button>'+
- '<div class="dc-menu">'+menu+'<div class="dc-tree">'+subhead('我的课程','',tool('切换课程','dcCourse','magnify')+(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':tool('新建课程','newCourse','plus')))+
- named(d.name,'dcCourse',{},'dc-open','file')+'<div class="dc-branch">'+branches+'</div></div></div>'+
- '<div class="dc-bottom">'+named('外观 · '+appearance(),'dcTheme',{},'dc-nav','color')+
- named(who(K.user),'switch',{},'dc-nav dc-user','person')+'</div></nav>'
+function rail(page){
+ return '<div class="dc-rail tn-rail">'+
+ '<div class="tn-brand" aria-label="弥帧上课">'+logo+'<span>弥帧上课</span></div>'+K.teacherNav.menu(page)+
+ '<div class="tn-tail">'+tool('使用说明','go','info',{page:'guide'})+
+ named(who(K.user),'switch',{},'tn-account','person')+'</div></div>'
 }
 function shell({page,content,view:v,courses,classes,rooms,shared,icons}){
  const {center,panel,tabs,assist}=typeof content==='string'?{center:content}:content
- const prep=page==='prep',course=['newCourse','course','classes','structure','prep','graph','knowledge','inquiry','design'].includes(page)
- const called=page==='course'?'课程基本信息':names[page]||icons[page][0]
- const title='<div class="dc-brand">'+logo+'<b>弥帧上课<small>MIX CLASSROOM</small></b></div>'
+ const prep=page==='prep',hub=K.teacherNav.isSection(page)
+ const course=['newCourse','course','classes','structure','prep','graph'].includes(page)
+ const called=K.teacherNav.label(page)||icons[page][0]
+ const parent=K.teacherNav.parent(page)
+ const context=page==='newCourse'?'<b>新建课程</b>':courses+(hub?classes:
+  (parent?go(K.teacherNav.label(parent),parent,'tn-up'):'')+'<b>'+esc(called)+'</b>')
  const actions=content.tools??(prep?
   named('保存草稿','dcSave',{},'dc-save','save2')+named('发布课次','preview',{},'primary','send'):
-  named('快捷操作','quick',{},'primary','plus'))
- const top='<div class="dc-top">'+tool('收起左栏','dcFold','lpanel')+title+
- '<div class="dc-location">'+(page==='newCourse'?'<strong>新建课程</strong>':courses)+'<b>'+esc(called)+'</b></div><div class="dc-tools">'+
- named('外观 · '+appearance(),'dcTheme',{},'dc-plain dc-sm','color')+
- named('布局','dcLayout',{},'dc-plain dc-sm','panel')+named('专注模式','dcFocus',{},'dc-plain dc-sm','zoom')+
- actions+(panel?tool('收起右栏','dcSide','rpanel'):'')+'</div></div>'
- const controls=(['inquiry','knowledge','design'].includes(page)?classes:course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
+  (hub?tool('快捷操作','quick','plus',{},'tn-quick'):named('快捷操作','quick',{},'primary','plus')))
  const status=K.portable?'单文件试用':document.querySelector('meta[name="trial-local"]')?'本机演练':shared?'成员联测':'本机试用'
- const bar='<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(content.status|| (panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料'))+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
- return top+'<div class="dc-body">'+rail(v,page,icons)+grip('dc-left','左栏')+
+ const top='<header class="dc-top">'+tool('收起左栏','dcFold','lpanel')+
+ '<div class="dc-location">'+context+'</div><div class="dc-tools">'+
+ (hub?'<small class="tn-mode">'+status+'</small>':'')+
+ tool('查找功能','tnFind','magnify')+tool('外观 · '+appearance(),'dcTheme','color')+
+ tool('布局','dcLayout','panel')+(!hub?tool('专注模式','dcFocus','zoom'):'')+
+ actions+(panel?tool('收起右栏','dcSide','rpanel'):'')+'</div></header>'
+ const controls=(course?'':classes+rooms)+'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>'
+ const bar=hub?'':'<div class="dc-foot"><small>'+status+'<span class="dc-remark">'+(content.status||(panel?'　·　草稿不影响已发布课次':'　·　仅使用示例资料'))+'</span></small>'+controls+tool('我的','go','person',{page:'profile'})+tool('使用说明','go','info',{page:'guide'})+'</div>'
+ return '<div class="dc-body tn-shell'+(hub?' tn-landing':'')+'">'+rail(page)+grip('dc-left','左栏')+top+
  '<div class="dc-center'+(panel?' dc-editor':'')+'">'+(tabs||'')+'<div id="fresh"></div><div id="editAlert"></div><main id="main" tabindex="-1">'+center+'</main>'+(assist||'')+bar+'</div>'+
  (panel?'<section class="dc-panel" aria-label="'+(content.panelTitle||(prep?'教学流程与素材':'课程标准与版本'))+'">'+panel+'</section>'+grip('dc-right','右栏'):'')+'</div>'
 }
@@ -138,10 +135,10 @@ function setTitle(el,text){
 function sync(){
  const box=$('.dc-body')
  if(!box)return
- const current=layout(box.clientWidth,prefs,!!$('.dc-panel'),focus)
+ const current=layout(box.clientWidth,{...prefs,slim:true},!!$('.dc-panel'),focus)
  const {left,right,folded,open,leftMax,rightMax}=current
  box.style.setProperty('--dc-left',left+'px');box.style.setProperty('--dc-right',right+'px')
- box.classList.toggle('dc-fold',folded);box.classList.toggle('dc-hide',!open)
+ box.classList.toggle('tn-wide',left>=166);box.classList.toggle('dc-fold',folded);box.classList.toggle('dc-hide',!open)
  box.classList.toggle('dc-compact',!!prefs.compact)
  const update=(sel,lo,hi,value)=>{
   const g=$(sel);if(!g)return
@@ -162,10 +159,10 @@ function gripEvents(g){
   const size=sync()
   focus=false
   if(right)prefs.right=Math.max(232,Math.min(size.rightMax,Math.round(value)))
-  else if(value<130)fold(true)
+  else if(value<78)fold(true)
   else{
    fold(false)
-   prefs.left=Math.max(186,Math.min(Math.max(186,size.leftMax),Math.round(value)))
+   prefs.left=Math.max(88,Math.min(Math.max(88,size.leftMax),Math.round(value)))
   }
   sync()
  }
@@ -187,8 +184,8 @@ function gripEvents(g){
   const n=Number(g.getAttribute('aria-valuenow')),dir=(right?-1:1)*(e.key==='ArrowRight'?1:-1)
   if(e.key==='Home')resize(0)
   else if(e.key==='End')resize(999)
-  else if(!right&&n===62&&dir>0)resize(186)
-  else if(!right&&n===186&&dir<0)resize(62)
+  else if(!right&&n===62&&dir>0)resize(96)
+  else if(!right&&n<=88&&dir<0)resize(62)
   else resize(n+dir*(e.shiftKey?32:12))
   remember()
  }
@@ -213,7 +210,7 @@ function watch(redraw){
 }
 function reveal(i){
  selected=i;focus=false;prefs.closed=false
- if(innerWidth<186+438+232)fold(true)
+ if(innerWidth<88+438+232)fold(true)
  sync();remember()
 }
 function scrollToEl(el){
@@ -229,7 +226,7 @@ Object.assign(handlers,{
  dcFocus(){focus=!focus;sync()},
  dcCompact(){prefs.compact=!prefs.compact;remember();sync()},
  dcLayout(){
-  show('布局与外观',row('配色','当前 · '+appearance(),btn('切换为'+(prefs.red?'蓝白':'红黑'),'dcAppearance',{},'soft','color'))+
+  show('布局与外观',(K.page==='home'?row('首页内容','调整常用功能、数据与待办的显示顺序。',btn('自定义','customHome')):'')+row('配色','当前 · '+appearance(),btn('切换为'+(prefs.red?'蓝白':'红黑'),'dcAppearance',{},'soft','color'))+
    row('左栏与右栏','拖动分隔线调整宽度，双击分隔线恢复默认。聚焦分隔线后也可用方向键调整。',btn('重置布局','dcReset'))+
    row('专注模式','左侧只保留图标，右栏收起。再次点击即可还原。',btn(focus?'退出专注':'进入专注','dcFull'))+
    row('账户与帮助','当前为虚构身份。',btn('我的','go',{page:'profile'})+btn('使用说明','go',{page:'guide'})))

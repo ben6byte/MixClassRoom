@@ -115,12 +115,14 @@ async function remote(path,payload){
  }finally{clearTimeout(timer)}
 }
 function navigation(){
- return teacher()?['home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','capture','profile','guide']:student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
+ return teacher()?(K.teacherNav?.routes||['home','graph','course','newCourse','structure','classes','knowledge','inquiry','design','prep','live','grade','resource','share','capture','profile','guide']):student()?['home','course','webmap','inquiry','live','learn','help','group','work','verify','library','profile','guide']:['home','profile','guide']
 }
 function nav(items,bottom=false){
  return items.filter(id=>id!=='newCourse'||!['structure','prep','graph','knowledge','inquiry','design'].includes(page)).map(id=>{
   if(id==='quick')return btn(teacher()?'新建':'助学','quick',{},'mainBtn',teacher()?'plus':'ai')
   const [label,icon]=icons[id]
+  if(bottom&&teacher()&&id==='course')return go('课程','manage',K.teacherNav?.parent(page)==='manage'?'active':'','library')
+  if(bottom&&teacher()&&id==='resource')return go('知识','resource',K.teacherNav?.parent(page)==='resource'?'active':'','box')
   return go(bottom&&id==='resource'?'知识':bottom&&id==='group'?'协作':label,id,page===id?'active':'',icon)
  }).join('')
 }
@@ -133,25 +135,28 @@ function shell(content){
  const history=view.history||[]
  const rooms=history.length>1?'<select data-switch="roomId" aria-label="选择课堂">'+opts(history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),view.roomId)+'</select>':''
  if(K.desktop?.enabled(user))return K.desktop.shell({page,content,view,courses,classes,rooms,shared,icons})
+ if(teacher()&&K.teacherNav)return K.teacherNav.phone(page,courses,classes,rooms,content,nav(mobile,true))
  return '<aside>'+brand+'<div class="major">AI微短剧创作 · 微专业</div><nav>'+nav(navigation())+'</nav><div class="sidefoot">'+tag(shared?'本机联动':'本地示例','green')+sub('仅使用虚构数据')+'</div></aside>'+
  '<div class="workspace"><div class="bar"><div class="location">'+btn('菜单','drawer',{},'drawer square','grid')+courses+(authoring?['knowledge','inquiry','design'].includes(page)?classes:'':classes+rooms)+'</div><div class="right">'+(user==='teacher'?'<select data-switch="device" aria-label="模拟教师设备">'+opts(['电脑','手机','Pad'],ctx.device)+'</select>':'')+
  btn(who(user),'switch',{},'identity','person')+'</div></div><div id="fresh"></div><div id="editAlert"></div><main tabindex="-1">'+content+'</main></div><nav class="mobile">'+nav(mobile,true)+'</nav>'
 }
 function redraw(top=false){
+ const restoreInput=teacher()&&K.teacherNav?.keepInput()
  dirty=changed=false
  K.dispose?.();K.dispose=null
- document.body.className=(user==='screen'?'projector ':'')+'page-'+page
+ if(user!=='screen'&&(!navigation().includes(page)||!Object.hasOwn(pages,page)))page='home'
+ document.body.className=(user==='screen'?'projector ':teacher()?'teacher-view ':'')+'page-'+page
  if(portable&&teacher()&&K.desktop&&!view.room?.active&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)){
   ctx.device=K.desktop.authorDevice(innerWidth,matchMedia('(pointer:coarse)').matches,manualDevice)
  }
  K.desktop?.prepare(user,page)
  if(user==='screen')root.innerHTML='<main>'+pages.screen(view)+'</main>'
  else{
-  if(!navigation().includes(page)||!Object.hasOwn(pages,page))page='home'
   root.innerHTML=shell(pages[page](view))
+  if(restoreInput)restoreInput()
  }
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
- document.title=(user==='screen'?'公共大屏':icons[page]?.[0]||'工作台')+' · 弥帧上课'
+ document.title=(user==='screen'?'公共大屏':(teacher()&&K.teacherNav?.label(page))||icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
  if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()}
  K.authorChat?.mount(user,page)
@@ -217,6 +222,8 @@ function discard(){if(K.busy){note('请先结束当前采集或导出');return f
 async function jump(next,force=false){
  if(shared&&serviceState!=='ready')return note('请先核对连接，当前输入已保留。')
  if(!force&&!discard())return
+ // Leaving historical reports for a dashboard resumes the current classroom.
+ if(teacher()&&['home','activities'].includes(next))ctx.roomId=''
  modal.close();dirty=false;page=next;await refresh(true)
 }
 async function send(action,p={},next='',msg='已保存'){
@@ -310,7 +317,7 @@ Object.assign(handlers,{
   if(next.course!==view.course||next.classId!==view.classId||next.roomId!==view.roomId)return fail('选择的课堂已变化，请先复制当前内容并重新打开。')
   view=next;K.view=view;redraw();modal.querySelector('.modalSync')?.remove();modal.querySelector('[role=alert]')?.remove();note('已载入新版，弹窗输入已保留')
  },go:p=>p.page==='graph'&&page==='graph'&&K.atlas?K.atlas.home():jump(p.page),close:()=>{if(K.busy)fail('请先结束录制');else modal.close()},reload:()=>jump(page),
- drawer:()=>show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
+ drawer:()=>teacher()&&K.teacherNav?show('教师导航',K.teacherNav.drawer(page)):show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
  switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
  as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},
  quick:()=>show(teacher()?'快捷操作':'助学与协作','<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+btn('收集资源','collect',{},'','box')+nav(['prep','capture','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
@@ -334,18 +341,24 @@ document.addEventListener('submit',e=>{
  act(f.dataset.action,p,f)
 })
 document.addEventListener('input',e=>{if(e.target.closest('main form'))K.edits.update(e.target)})
-document.addEventListener('change',async e=>{
- const field=e.target.dataset.switch;if(!field)return
- if((shared&&serviceState!=='ready')||!discard()){e.target.value=ctx[field];return}
- ctx[field]=e.target.value
+async function changeContext(field,value,destination=''){
+ if((shared&&serviceState!=='ready')||!discard())return false
+ ctx[field]=value
  if(portable&&field==='device'){
   manualDevice=ctx.device
   try{sessionStorage.setItem(deviceKey,manualDevice)}catch{}
  }
  if(field==='course')ctx.classId=''
  if(['course','classId'].includes(field))ctx.roomId=''
- const keepCourse=teacher()&&['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design'].includes(page)&&['course','classId'].includes(field)
- await jump(field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse?page:'home'),true)
+ const keepCourse=teacher()&&(['newCourse','course','structure','prep','classes','graph','knowledge','inquiry','design','materials'].includes(page)||K.teacherNav?.isSection(page))&&['course','classId'].includes(field)
+ const keepRoom=teacher()&&field==='roomId'&&['insights','live','grade'].includes(page)
+ await jump(destination||(field==='course'&&page==='newCourse'?'structure':(field==='device'||keepCourse||keepRoom?page:'home')),true)
+ return true
+}
+K.changeContext=changeContext
+document.addEventListener('change',async e=>{
+ const field=e.target.dataset.switch
+ if(field&&!await changeContext(field,e.target.value))e.target.value=ctx[field]
 })
 if(portable)window.addEventListener('hashchange',e=>{
  if(location.href!==e.newURL)return

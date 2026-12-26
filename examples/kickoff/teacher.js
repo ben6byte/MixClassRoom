@@ -3,35 +3,7 @@
 const {M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,tag,para,sub,row,h,blank,grid,duo,link,pages,handlers,after,enhance,note,show,send,jump,teacher,student,who,routeURL,ctx,refresh,discard,fail}=K
 
 const modes=['项目任务式','能力导向','工作过程式','章节式','主题式','案例式','情境式','混合式']
-const mod=(label,value,action)=>'<div class="metric"><span>'+esc(label)+'</span><b>'+esc(value)+'</b>'+action+'</div>'
-function greeting(v){
- const d=v.draft,live=v.room?.active,release=latest(v)
- return h('教学工作台',d.major+' · '+d.type,btn('自定义','customHome',{},'','grid')+btn('新建课程','newCourse',{},'primary','plus'))+
- '<section class="hero"><div><div class="overline">'+tag(live?'正在授课':release?'已发布 V'+release.n:'备课中')+esc(v.klass?.name||'暂无教学班')+'</div><h2>'+esc(d.name)+'</h2><p>'+esc(live?v.version.body.lesson:d.lesson)+'</p><div class="actions">'+go(live?'返回课堂':'继续备课',live?'live':'prep','bright',live?'play':'edit')+(live?link('打开大屏',routeURL('screen','screen',true),'screen'):go('课程标准','structure','ghost','book'))+'</div></div><div class="poster">'+film()+'</div></section>'
-}
-function latest(v){return v.releases.filter(r=>r.classId===v.classId).at(-1)}
-function launch(v){
- const r=v.room,d=v.draft,release=latest(v),w=Object.values(r?.work||{})
- const waiting=v.posts.filter(q=>q.status==='pending').length
- return greeting(v)+K.toolsHome(v,'<div class="metrics">'+mod('本班学生',v.klass?.members.length||0,go('班级管理','classes','text'))+
- mod('待批作品',w.filter(a=>a.versions.length&&!a.versions.at(-1).feedback).length,go('去批改','grade','text'))+
- mod('课堂求助',r?.questions.filter(q=>!q.done).length||0,go('查看课堂','live','text'))+mod('待审投稿',waiting,go('共建审核','share','text'))+'</div>',
- card('这节课的进度',
- row('课程与教学班',v.klass?d.name+' · '+v.klass.name:'创建教学班后才能发布',go('管理','classes'),'library')+
- row('本次备课',d.prompt||'先填写一个观察问题',go('编辑','prep'),'edit')+
- row('课次发布',release?'最近一次发布于 '+day(release.time):'学生只会看到发布的内容',btn('预览发布','preview',{},'soft'),'send')+
- row('开始授课',r?.active?'当前主控 · '+r.control:release?'可从任一已发布版本开启':'发布后进入课堂',go(r?.active?'继续':'进入','live','primary'),'play')),
- card('教学工具',
- row('课程图谱','编制十张图谱，核对课标依据',go('打开','graph'),'atlasNet')+
- row('课程知识库','按图谱查找资料和资源网站',go('打开','knowledge'),'library')+
- row('学情调研',(v.campaigns?.some(q=>q.status==='open'&&q.targets.includes(v.classId))||v.surveys?.some(q=>!q.closed))?'本班问卷正在回收':'设计问卷、安排发放与查看班级学情',go('打开','inquiry'),'kbSurvey')+
- row('课程设计','依据课标和学情编写整体设计、授课计划与单元设计',go('打开','design'),'layers')+
- row('收件箱',v.resources.filter(q=>q.status==='inbox').length+' 份资料等你整理',go('打开','resource'),'box')+
- row('录音与拍页','按时间对齐幻灯片与录音',go('采集','capture'),'camera')+
- row('多端演练','切换身份或打开独立窗口',btn('选择','switch',{},'soft'),'screen')+
- row('初次使用','按步骤完成一次课',go('查看','guide'),'note')))
-}
-pages.home=v=>teacher()?launch(v):student()?K.learnerHome(v):K.admin(v)
+pages.home=v=>teacher()?K.teacherNav.home(v):student()?K.learnerHome(v):K.admin(v)
 const details=(d,showCredits=true)=>{
  const q=d.info||{}
  const field=(key,label,type='text')=>input(key,label,q[key]??'',type,100,false).replace('type="number"','type="number" step="any" min="0"')
