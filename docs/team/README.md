@@ -1,5 +1,7 @@
 # 同步与交接手册
 
+**本期集成**　[每日融合与冲突检查](parallel/README.md) · [A 学情与设计](parallel/A.md) · [B 智能备课](parallel/B.md) · [C 教务与学生](parallel/C.md)。这三路只接续 develop，默认主线流程仅用于其他任务。旧 #16 与草稿 #17 保留审查记录，停止写入。
+
 ## 协作入口
 
 [开放任务](https://github.com/ben6byte/MixClassRoom/issues?q=is%3Aissue%20is%3Aopen) · [待合并 PR](https://github.com/ben6byte/MixClassRoom/pulls) · [运行记录](https://github.com/ben6byte/MixClassRoom/actions) · [开发步骤](../../CONTRIBUTING.md) · [AI 主规则](../../AGENTS.md)

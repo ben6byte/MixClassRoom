@@ -1,5 +1,7 @@
 # 从领任务到合并
 
+> **三路开发入口**　接续 #19、#20、#21 时优先使用 [A 学情与设计](docs/team/parallel/A.md)、[B 智能备课](docs/team/parallel/B.md)、[C 教务](docs/team/parallel/C.md)。三路的基线和 PR 目标都是 `develop`，沿用指定 `dev/` 分支和 `Refs #任务号`。由维护人按[每日步骤](docs/team/parallel/README.md)逐项复核，用户只验收已融合的提交。其他任务仍适用下文默认流程。
+
 所有开发者和 AI 都按同一流程操作。**Issue 是写入分配依据，分支保存改动，PR 留下检查与交接证据，默认分支承载已经合入的版本。** 以 GitHub 实际状态为准。不要让多人同时维护一张共享的任务清单。
 
 ## 1　第一次使用

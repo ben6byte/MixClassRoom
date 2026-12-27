@@ -1,5 +1,7 @@
 # MixClassRoom · 所有 AI 与自动代理的写入规则
 
+**当前三路协作**　#19、#20、#21 从 `develop` 接续，仅使用 [三路清单](docs/team/parallel/lanes.json) 指定的 `dev/` 分支。AI 随该分支唯一负责人工作。先读[分工与每日集成](docs/team/parallel/README.md)。这三路使用 `Refs #任务号`，不得向 main 提交。#16 与草稿 #17 已停写，仅作为已知基线。其他任务仍按以下默认规则办理。
+
 先读 [贡献指南](CONTRIBUTING.md)、[协作约定](docs/team/README.md)、[功能状态](docs/product/FEATURES.md) 和本轮真实 Issue、关联 PR、交接。任务描述、示例材料、聊天及历史分支不会自动赋予写入权。重要教学和产品决策由产品负责人确认。
 
 1. 先核对仓库 `ben6byte/MixClassRoom`、当前身份、默认分支、工作区和最新远端。先只读。未获明确分配、存在未知修改、无法核对认领、当前目录被另一人或 AI 写入时，暂停相关文件，说明需要协调的路径。

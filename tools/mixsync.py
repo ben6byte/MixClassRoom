@@ -80,6 +80,69 @@ def branch_number(name):
     require(match is not None, "请使用 codex/123-name、dev/123-name 等任务分支，数字为 Issue 编号。")
     return int(match[1])
 
+
+# Phase 18 isolates the three approved streams without changing the main policy.
+# CI runs this copy from the PR base, including the manifest in that same tree.
+STREAMS = (19, 20, 21)
+INTEGRATION = "develop"
+FROZEN = "62d8eacaf42a5c995b923eedaed6f3f3675f8899"
+HANDOFF = f"<!-- mix-frozen #17 {FROZEN} -->"
+MANIFEST = Path(__file__).resolve().parents[1] / "docs/team/parallel/lanes.json"
+
+def lanes():
+    try:
+        manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
+        rows=manifest["lines"]
+        require(manifest["integration"]==INTEGRATION and
+                tuple(r["issue"] for r in rows)==STREAMS and
+                [r["id"] for r in rows]==list("ABC"),"三路任务清单不完整")
+        seen=[]
+        for row in rows:
+            require(branch_number(row["branch"])==row["issue"] and row["scope"],
+                    "分支名、任务号或文件范围有误")
+            for path in row["scope"]:
+                path_ok(path,claim=True)
+                require(path.startswith("examples/kickoff/") and not any(overlap(path,p) for p in seen),
+                        f"三路配置路径越界或重叠 {path}")
+                seen.append(path)
+        return {r["issue"]:r for r in rows}
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        raise Stop("无法读取三路任务清单，请恢复经过审核的 develop 基线") from err
+
+def target(number,branch,default):
+    if number not in STREAMS:
+        return default
+    lane=lanes()[number]
+    require(branch is None or branch==lane["branch"],f"#{number} 仅允许 {lane['branch']}")
+    return INTEGRATION
+
+def lane_pool(pool,number,base,remote=False):
+    """Release only the pinned draft's historical claim, and only for its named successors."""
+    if number not in STREAMS:
+        return pool
+    by_number={i["number"]:i for i in pool if i["state"]=="open"}
+    parent=by_number.get(16,{})
+    require(HANDOFF in (parent.get("body") or "") and
+            [a["login"].lower() for a in parent.get("assignees",[])]==["ben6byte"] and
+            "pull_request" in by_number.get(17,{}),
+            "旧任务 #16 或草稿 #17 的交接已变化，先核对基线")
+    frozen=api("pulls/17")
+    require(frozen["state"]=="open" and frozen["draft"] and frozen["base"]["ref"]=="main"
+            and frozen["head"]["ref"]=="codex/16-teacher-navigation"
+            and frozen["head"]["sha"]==FROZEN and
+            (frozen["head"].get("repo") or {}).get("full_name")==REPO,
+            "旧稿 #17 已变更，三路暂停写入，重新核对交接")
+    if remote:
+        original=api(f"compare/{FROZEN}...{base}?per_page=1")["merge_base_commit"]["sha"]
+    else:
+        original=git("merge-base",FROZEN,base)
+    require(original==FROZEN,"develop 未包含已交接的产品基线")
+    ticket=by_number.get(number,{})
+    paths=extract(ticket.get("body"))
+    require(paths and set(paths)==set(lanes()[number]["scope"]) and len(paths)==len(set(paths)),
+            f"#{number} 的文件范围与审核过的三路清单不一致")
+    return [i for i in pool if i["number"] not in (16,17)]
+
 def check_reservation(tasks, number, actor, changes):
     ticket = next((i for i in tasks if i['number']==number and 'pull_request' not in i),None)
     require(ticket is not None and ticket.get('state')=='open',f"找不到开放的任务 #{number}")
@@ -153,22 +216,27 @@ def head_of(default):
 def check_pr(n,expected=None):
     default=info()
     pr=api(f"pulls/{n}")
-    require(pr["state"]=="open" and pr["base"]["ref"]==default,"仅对面向默认分支的开放任务 PR 执行检查")
+    require(pr["state"]=="open","请核对开放的任务 PR")
     require((pr["head"].get("repo") or {}).get("full_name","").casefold()==REPO.casefold(), "请使用仓库内部任务分支，外部贡献需维护者接手复核")
     branch=pr["head"]["ref"]
     number=branch_number(branch)
+    expected_base=target(number,branch,default)
+    require(pr["base"]["ref"]==expected_base, f"#{number} 的 PR 必须指向 {expected_base}")
     sha=pr['head']['sha']
     require(not expected or sha==expected, "PR 头提交已更新，请查看最新一次检查")
-    base=head_of(default)
+    base=head_of(expected_base)
+    require(pr["base"].get("sha",base)==base,"PR 目标已更新，请刷新检查")
     compare=api(f"compare/{base}...{sha}?per_page=1")
-    require(compare["merge_base_commit"]["sha"]==base and compare["behind_by"]==0, "基线已更新，请在任务分支合并最新默认分支再复测。禁止强推。")
+    require(compare["merge_base_commit"]["sha"]==base and compare["behind_by"]==0, f"基线已更新，请在任务分支合并 origin/{expected_base} 再复测。禁止强推。")
     changes=get_files(n,pr['changed_files'])
     require(changes, "PR 没有可核对的文件")
-    pool=issues()
+    pool=lane_pool(issues(),number,base,remote=True)
     scopes=check_reservation(pool,number,pr["user"]["login"],changes)
     check_pulls(pool,scopes,number,branch,n)
-    require(api(f"pulls/{n}")["head"]["sha"]==sha and head_of(default)==base, "检查期间提交发生变化，请重新检查")
-    print(f"通过 · 任务 #{number} · PR #{n} · 变更路径 {len(changes)} · {sha[:12]}")
+    current=api(f"pulls/{n}")
+    require(current["state"]=="open" and current["head"]["sha"]==sha and current["base"]["ref"]==expected_base
+            and head_of(expected_base)==base, "检查期间提交或目标发生变化，请重新检查")
+    print(f"通过 · {expected_base} · 任务 #{number} · PR #{n} · 变更路径 {len(changes)} · {sha[:12]}")
 
 def git_changes(base):
     data=run("git","diff","--no-renames","--name-status","-z",base,"--")
@@ -198,30 +266,32 @@ def local(args):
     require(Path.cwd().resolve()==Path(git("rev-parse","--show-toplevel")).resolve(), "请在本仓库根目录运行")
     branch=git("branch","--show-current")
     default=info()
-    base=head_of(default)
+    n=args.issue if args.command=="plan" else branch_number(branch)
+    baseline=target(n,None if args.command=="plan" else branch,default)
+    base=head_of(baseline)
     head=git("rev-parse","HEAD")
-    require(git("rev-parse","refs/remotes/origin/"+default)==base, "请先 git fetch origin --prune 后重试")
+    require(git("rev-parse","refs/remotes/origin/"+baseline)==base, "请先 git fetch origin --prune 后重试")
     if args.command=="push":
         require(args.remote=="origin", "仅允许推送 origin")
         validate_origin(args.url)
         validate_push(sys.stdin.read().splitlines(),branch,default,head)
         require(not git("status","--porcelain"), "有未提交文件，请整理并验证后再推送")
     if args.command=="plan":
-        n=args.issue
-        require(not git("status","--porcelain") and head==base, "请先从最新默认分支建立干净工作区")
+        require(not git("status","--porcelain") and head==base, f"请先从最新 origin/{baseline} 建立干净工作区")
         checked=[]
         branch=None
     else:
-        n=branch_number(branch)
-        require(git("merge-base",base,head)==base,"任务分支基线落后，请合并最新默认分支，解决冲突并复测")
+        require(git("merge-base",base,head)==base,f"任务分支基线落后，请合并 origin/{baseline}，解决冲突并复测")
         require(not git("ls-files","-u"),"有未解决的合并冲突")
         checked=git_changes(base)
         if args.command=="push":
             require(checked, "没有可推送的变更")
     user=run("gh","api","user","--jq",".login").strip()
-    pool=issues()
+    pool=lane_pool(issues(),n,base)
     scopes=check_reservation(pool,n,user,checked)
     check_pulls(pool,scopes,n,branch,actor=user)
+    if n in STREAMS:
+        require(head_of(baseline)==base, "检查期间 develop 有更新，请同步后复测")
     print(f"通过 · #{n} · @{user} · 基线 {base[:12]} · 变更路径 {len(checked)}")
     print("允许写入",*scopes,sep="\n  ")
 
