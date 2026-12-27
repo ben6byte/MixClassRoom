@@ -1,6 +1,6 @@
 # 弥帧大脑 · 教师本机试用
 
-[后续开发路线图](ROADMAP.md) · [60 项分工与验收清单](roadmap/TASKS.md) · [交互清单](roadmap/index.html) · [产品决定索引](roadmap/DECISIONS.md)
+[班级、学情与备课联测](PHASE-TEST.md) · [后续开发路线图](ROADMAP.md) · [60 项分工与验收清单](roadmap/TASKS.md) · [交互清单](roadmap/index.html) · [产品决定索引](roadmap/DECISIONS.md)
 
 先收藏，授权后将原件存入个人知识库。系统提取知识并自动关联本课程图谱，教师审核通过后即可引用到一次课的具体环节。此功能在教师本机试用服务中运行。
 

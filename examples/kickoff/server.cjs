@@ -6,13 +6,15 @@ const path=require('node:path')
 const M=require('./model.js')
 require('./workflow.js')
 const dir='/examples/kickoff/',art='/docs/ui/lesson-043/src/art.js'
-const assets=new Set(['index.html','ui.css','atlas.css','library.css','forms.css','design.css','teacher-nav.css','teacher-nav.js','brain.css','brain-store.js','brain.js','lesson.css','lesson-flow.js','lesson-ui.js','blueprint.js','design-files.js','design-ui.js','questionnaire.js','survey-chat.js','forms-ui.js','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','app.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','teacher.js','standards.js','standard-files.js','classroom.js','devices.js','student.js','capture.js','resources.js','editing.js','critique.js','workbench.js','prelesson.js','blocking.js','review.js','operations.js','model.js','workflow.js'])
+const assets=new Set(['insights.js','insights-ui.js','registrar.js','roster-ui.js','roster.css','studio-core.js','studio-jobs.js','studio-ui.js','studio-room.js','studio-editor.js','teach-assist.js','studio.css','index.html','ui.css','atlas.css','library.css','forms.css','design.css','teacher-nav.css','teacher-nav.js','brain.css','brain-store.js','brain.js','lesson.css','lesson-flow.js','lesson-ui.js','blueprint.js','design-files.js','design-ui.js','questionnaire.js','survey-chat.js','forms-ui.js','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','app.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','teacher.js','standards.js','standard-files.js','classroom.js','devices.js','student.js','capture.js','resources.js','editing.js','critique.js','workbench.js','prelesson.js','blocking.js','review.js','operations.js','model.js','workflow.js'])
 const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.pdf':'application/pdf'}
 const existing=new Set(['/prototype/index.html','/examples/student/index.html','/docs/ui/lesson-043/index.html','/docs/ui/lesson-043/review-043.pdf'])
 const root=path.resolve(__dirname,'../..')
-function server(agent=null){
+function server(agent=null,practice=null){
+ if(agent&&practice)throw Error('示例班与本机个人数据必须分别启动。')
  const runId=agent?.runId||require('node:crypto').randomUUID()
- let state=agent?.restore()||M.init({vocational:true,explore:true,lessonSamples:true})
+ let state=agent?.restore()||practice?.create()||M.init({vocational:true,explore:true,lessonSamples:true})
+ state.prepSchema=1
  const receipts=new Map()
  agent?.attach(()=>state)
  const service=http.createServer(async function(req,res){
@@ -39,6 +41,20 @@ function server(agent=null){
     const u=new URL(req.url,'http://'+host)
     u.searchParams.set('shared','1')
     res.writeHead(302,{Location:dir+'index.html'+u.search});return res.end()
+   }
+   if(practice&&route==='/phase/progress')return reply(200,practice.progress(state))
+   if(practice&&route==='/phase/status.js'){
+    const js=await fs.promises.readFile(path.join(__dirname,'agent','phase-status.js')).catch(()=>null)
+    if(!js)return reply(404,{error:'联测状态不可用'})
+    res.writeHead(200,{'Content-Type':mime['.js'],'Content-Length':js.length})
+    return res.end(req.method==='HEAD'?undefined:js)
+   }
+   if(practice&&route==='/phase'){
+    const file=await fs.promises.readFile(path.join(__dirname,'agent','phase-review.html')).catch(()=>null)
+    if(!file)return reply(404,{error:'联测说明不可用'})
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':file.length,
+     'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"})
+    return res.end(req.method==='HEAD'?undefined:file)
    }
    const pathname=route==='/'?dir+'index.html':route.endsWith('/')?route+'index.html':route
    const extension=path.extname(pathname)

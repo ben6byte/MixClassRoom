@@ -350,6 +350,8 @@ test('申请退回原因只给本人，重新申请、教务统一安排和自�
  assert.doesNotMatch(JSON.stringify(M.stateFor(s,'li','c1','k1')),/核对课程年级/)
  update('guest','apply');update('guest','withdraw')
  update('teacher','joinPolicy',{join:'auto'});update('guest','apply')
+ assert.throws(()=>update('admin','enrollAdmin',{id:'guest'}),/授权/)
+ update('teacher','registry.access',{scope:'k1',mode:'edit',hours:1,confirm:true})
  update('admin','enrollAdmin',{id:'guest'})
  assert.equal(s.courses[0].classes[0].members.length,3)
  assert.throws(()=>update('lin','enrollAdmin',{id:'guest'}))

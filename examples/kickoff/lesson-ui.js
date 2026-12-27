@@ -102,7 +102,7 @@ H.lfVersions=({id})=>{
 H.tnLesson=()=>show('新建教学任务',form('newLesson',input('title','课次名称')+
  K.grid(select('method','初始教学方法',methods,'boppps'),input('minutes','课次时长（分钟）',90,'number').replace('type="number"','type="number" min="1" max="2000"'))+
  check('copy','沿用当前课次的流程、时长与任务，不复制私密备注')+
- sub('一次课对应一个教学任务。创建后先编排流程，再逐个环节备课。'),'创建并备课',{to:'prep'}))
+ sub('一次课对应一个教学任务。创建后先编排流程，再逐个环节备课。'),'创建并备课',K.prepTrial?{to:'prep',grouped:false,rounds:1}:{to:'prep'}))
 
 // Only a single hidden field belongs to the recovery / conflict protocol.
 // The visible editors in both views manipulate the same ordered document.

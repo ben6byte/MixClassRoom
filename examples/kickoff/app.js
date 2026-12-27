@@ -29,20 +29,26 @@ const [pageHash,hashQuery='']=location.hash.slice(1).split('?')
 const params=new URLSearchParams(portable&&hashQuery?hashQuery:location.search)
 const key='mixclass.preview22.local',shared=params.get('shared')==='1'&&!portable
 K.portable=portable
+K.invited=false
+K.prepTrial=true
 if(portable&&'scrollRestoration' in history)history.scrollRestoration='manual'
 K.initialMap={kind:params.get('map'),id:params.get('node'),matrix:params.get('matrix')==='1'}
 K.libraryStart={tab:params.get('tab'),kind:params.get('facet'),node:params.get('focus'),unit:params.get('unit'),site:params.get('site')}
 K.inquiryPart=pageHash==='inquiry'?params.get('part'):''
 K.initialWhole=params.get('view')==='full'
-let user=Object.hasOwn(M.actors,params.get('as'))?params.get('as'):'teacher'
+let user=Object.hasOwn(M.actors,params.get('as'))||M.registrar.dynamic(params.get('as'))?params.get('as'):'teacher'
 const ctx={runId:shared?params.get('run')||'':'',course:params.get('course')||'',classId:params.get('classId')||'',roomId:params.get('roomId')||'',device:innerWidth<700?'手机':innerWidth<1050&&matchMedia('(pointer:coarse)').matches?'Pad':'电脑'}
 const deviceKey='mix.classroom.preview-device'
 let manualDevice=''
 if(portable)try{manualDevice=sessionStorage.getItem(deviceKey)||''}catch{}
 // An explicit lesson, survey or graph link wins. Otherwise each role owns its home.
 let page=pageHash||'home',view,dirty=false,changed=false,saving=false,painted=0,errors=0,noticeId
-const teacher=()=>user==='teacher',student=()=>M.students.includes(user)
-const who=id=>M.actors[id]||'未知身份'
+const teacher=()=>user==='teacher',student=()=>M.students.includes(user)||M.registrar.dynamic(user)
+const who=id=>{
+ const people=view?.registry?.people,profile=people?.find(x=>x.id===id)
+ if(profile&&people.some(x=>x.id!==id&&x.name===profile.name))return profile.name+' · '+profile.number
+ return M.actors[id]||profile?.name||(view?.user===id&&view?.studentName)||view?.classmates?.[id]||'同学'
+}
 const routeURL=(as,p='home',fixed=false)=>{
  const q=new URLSearchParams({as,course:ctx.course,classId:ctx.classId,...(fixed?{roomId:ctx.roomId}:{}),...(shared?{shared:1,run:ctx.runId}:{})})
  if(p==='knowledge'&&as==='teacher')K.kb?.route(q)
@@ -161,7 +167,8 @@ function redraw(top=false){
  try{history.replaceState(null,'',routeURL(user,page,!!ctx.roomId))}catch(e){if(!portable)throw e}
  document.title=(user==='screen'?'公共大屏':(teacher()&&K.teacherNav?.label(page))||icons[page]?.[0]||'工作台')+' · 弥帧上课'
  if(top)window.scrollTo(0,0)
- if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=!!K.brain?.dirty()||K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore();K.lesson?.restore()}
+ if(user!=='screen'){K.page=page;enhance[page]?.(view);dirty=!!K.brain?.dirty()||K.edits.reconcile()||!!K.formsDirty?.()||!!K.designDirty?.();K.desktop?.mount(view,page);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore();K.lesson?.restore();K.studio?.mount()}
+ K.studio?.hydrate?.()
  K.authorChat?.mount(user,page)
  if(serviceState==='ready')document.documentElement.classList.remove('scopeLost')
 }
@@ -180,7 +187,7 @@ const readView=()=>shared?remote('view'):M.stateFor(load(),user,ctx.course,ctx.c
 function audienceChanged(next){
  const old=view
  return old&&student()&&(
-  old.member!==next.member||K.surveyStatusChanged?.(old,next)||JSON.stringify(old.webSites)!==JSON.stringify(next.webSites)||old.pre?.canEdit!==next.pre?.canEdit||old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
+  old.member!==next.member||JSON.stringify(old.studio)!==JSON.stringify(next.studio)||K.surveyStatusChanged?.(old,next)||JSON.stringify(old.webSites)!==JSON.stringify(next.webSites)||old.pre?.canEdit!==next.pre?.canEdit||old.pre?.issued!==next.pre?.issued||old.room?.active!==next.room?.active||
   old.room?.questionId!==next.room?.questionId||
   old.room?.answers!==next.room?.answers||
   JSON.stringify([old.board,old.materials,old.version?.files,old.latest?.files,old.assigned])!==
@@ -197,13 +204,30 @@ async function refresh(top=false,poll=false){
   if(shared)connection('ready')
   if(poll&&student()&&view?.course===next.course&&view.classId===next.classId)K.surveyNotice?.(view,next)
   if(poll&&!recovered&&next.revision===view?.revision&&JSON.stringify(next)===JSON.stringify(view))return
+  // Permission changes take precedence over the ordinary stale-edit banner.
+  // Hide already-rendered rosters and materials. Do not submit pending text.
+  const sameClass=view&&view.course===next.course&&view.classId===next.classId
+  const lostRoster=user==='admin'&&view?.registry?.people&&
+   (!next.registry?.people||view.registry.mode==='edit'&&next.registry.mode!=='edit'||
+    view.registry.people.some(p=>!next.registry.people.some(q=>q.id===p.id)))
+  const lostSeat=student()&&view?.member&&!next.member
+  if(poll&&sameClass&&(lostRoster||lostSeat)){
+   if(modal.open)modal.close()
+   modal.replaceChildren()
+   view=next;Object.assign(K,{view,user,page,shared})
+   Object.assign(ctx,{course:view.course,classId:view.classId,roomId:view.roomId})
+   redraw(true)
+   note(lostRoster?'本班授权或名单已变化，已重新核对可见范围。':'本班修读已变更，原班教学内容已关闭。')
+   return
+  }
   if(poll&&user!=='screen'&&(dirty||modal.open||saving||K.busy)){
    // Background intake is independent of the editable classroom revision.
    if(!recovered&&K.agent?.enabled()&&view?.revision===next.revision&&!audienceChanged(next))return
    if(!saving&&!K.busy&&audienceChanged(next)&&view.roomId===next.roomId){
+    const prior=view
     if(view.room?.questionId!==next.room?.questionId)K.edits.keepPreviousQuestion()
     view=next;K.view=view;redraw()
-    if(modal.open)stale()
+    if(modal.open&&!K.studio?.syncStudentDialog?.(prior,next))stale()
     return
    }
    if(recovered&&!audienceChanged(next))document.documentElement.classList.remove('scopeLost')
@@ -313,6 +337,7 @@ Object.assign(handlers,{
   const guarded=modal.querySelector('[data-a=publish],[data-action=publishMany],[data-release-check],[data-action=adoptFusion],[data-action=planFusion],[data-a=fillSuggestion],[data-action=lfPick],[data-action=lfAdopt],[data-action=archive],[data-a=restoreDraft]')
   if(guarded&&JSON.stringify([view.draft,view.resources,view.changes])!==JSON.stringify([next.draft,next.resources,next.changes]))return fail('草稿或资料已经变更。请关闭此窗口，载入新版后重新核对。')
   if(modal.querySelector('[data-standard-check]')&&JSON.stringify([next.bases,next.standards,next.classes,next.draft,next.standardTemplates])!==JSON.stringify([view.bases,view.standards,view.classes,view.draft,view.standardTemplates]))return fail('课程标准、依据或班级已改变。请先复制未保存的文字，再重新载入核对。')
+  if(modal.querySelector('[data-studio-dialog]')&&view.revision!==next.revision)return fail('其他窗口已更新，请保留输入，关闭此窗口后核对。')
   if(modal.querySelector('[data-a=publish],[data-action=publishMany],[data-release-check]')&&JSON.stringify([next.classes,next.releases])!==JSON.stringify([view.classes,view.releases]))return fail('教学班或执行版已变化。请关闭旧预览，重新载入核对。')
   if(modal.querySelector('#chapters')&&JSON.stringify(view.draft.standard)!==JSON.stringify(next.draft.standard)){
    const box=modal.querySelector('.modalSync')
@@ -323,8 +348,8 @@ Object.assign(handlers,{
   view=next;K.view=view;redraw();modal.querySelector('.modalSync')?.remove();modal.querySelector('[role=alert]')?.remove();note('已载入新版，弹窗输入已保留')
  },go:p=>p.page==='graph'&&page==='graph'&&K.atlas?K.atlas.home():jump(p.page),close:()=>{if(K.busy)fail('请先结束录制');else modal.close()},reload:()=>jump(page),
  drawer:()=>teacher()&&K.teacherNav?show('教师导航',K.teacherNav.drawer(page)):show('全部功能','<div class="menu">'+nav(navigation())+'</div>'),
- switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries(M.actors).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务汇总':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
- as:async p=>{if(discard()){K.edits.clear();user=p.id;ctx.roomId='';await jump('home',true)}},
+ switch:()=>show('切换示例身份',sub('不同身份共用一套虚构数据。切换仅用于演示，不能替代登录。')+Object.entries({...M.actors,...Object.fromEntries((view?.registry?.people||[]).filter(x=>x.member&&M.registrar.dynamic(x.id)).map(x=>[x.id,x.name+' · '+x.number]))}).map(([id,name])=>row(name,id==='teacher'?'教师':id==='screen'?'仅公共画面':id==='admin'?'教务管理':'学生',(id==='screen'?'':btn(id===user?'当前身份':'切换','as',{id}))+link('新窗口',routeURL(id,id==='screen'?'screen':'home',id==='screen')))).join('')),
+ as:async p=>{if(discard()){K.edits.clear();K.studio?.forget();modal.replaceChildren();user=p.id;ctx.roomId='';await jump('home',true)}},
  quick:()=>show(teacher()?'快捷操作':'助学与协作',(K.brain?.entry(page)||'')+'<div class="menu">'+(teacher()?(['structure','prep','graph','knowledge','inquiry','design'].includes(page)?'':btn('新建课程','newCourse',{},'','plus'))+btn('新增教学班','newClass',{},'','group')+nav(['prep','live','grade','share']):nav(['live','help','learn','group','verify','work','library']))+'</div>')
 })
 async function act(action,p,el){

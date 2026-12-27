@@ -77,6 +77,7 @@ pages.group=v=>{
  if(absent(v))return absent(v)
  const r=v.room,g=r.groups.find(a=>a.members?.includes(v.user)),live=r.active&&r.activity
  const title=h('小组协作',v.version.team==='all'?'全员确认相同版本后，由指定成员提交。':'由指定成员代表小组提交。')
+ if(!g&&v.reservedTeams)return title+card('本场分组',v.teamInvite?row(v.teamInvite.name,v.teamInvite.group,btn('接受分组','groupAccept',{},'primary')):sub('本场由教师安排分组，暂未收到邀请。'))
  if(!g)return title+(live?grid(card('加入小组',r.groups.map(q=>row(q.name,q.count+' / 2 人 · '+(q.count<2?'摄影 / 机位待认领':'岗位已满'),q.count<2?btn('加入','groupJoin',{id:q.id},'soft'):tag('已满'))).join('')||sub('还没有小组。')),card('发起协作',form('groupCreate',input('name','小组名称','','text',32),'创建小组'))):blank('当前没有开放的活动','等待教师开放实践任务。',go('回到课堂','live')))
  const write=live&&!g.submitted
  return title+(v.board?.broadcast?K.scoped(para(v.board.broadcast,'broadcast')):'')+card('共同任务',para(v.version.task||g.submitted?.text||'活动暂时关闭')+sub('我的分工 · '+g.roles[v.user]+' · '+(v.version.due?'截止 '+v.version.due:'未设截止日')))+duo(card(g.name,g.members.map(id=>row(who(id),g.roles[id],(id===g.lead?tag('提交人'):'')+(g.approvals.includes(id)?tag('已确认','green'):''))).join(''))+

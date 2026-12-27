@@ -324,14 +324,19 @@ function totals(q,v){
 }
 function batch(q,v){
  const stateLabel=Q.statuses[q.status],n=totals(q,v)
+ const perClass=q.targets.map(cid=>{
+  const g=q.groups[cid],team=v.classes.find(c=>c.id===cid)?.members||[],label=Q.statuses[g.status||q.status]
+  const tools=q.status==='open'?B(g.held?'恢复本班':'暂停本班','qbHold',{id:q.id,cid,pause:!g.held},'soft'):''
+  return row(groupName(v,cid),label+' · '+team.filter(x=>g.answers[x]).length+' / '+team.length+' 份'+(g.held&&q.status!=='open'?' · 本班另有暂停设置':''),tools)
+ }).join('')
  const command=(t,op)=>B(t,'qbManage',{op,id:q.id},'soft')
  const menu={pending:[['修改时间','times'],['取消排期','cancel']],open:[['修改截止','times'],['暂停回收','pause'],['结束回收','close']],paused:[['恢复回收','resume'],['修改截止','times'],['结束回收','close']],closed:[['重新开放','reopen']],cancelled:[]}
  return '<article class="qb-batch"><div class="qb-line"><b>'+e(q.title)+'</b>'+tag(stateLabel,tint(q))+'</div>'+
  sub('发放 V'+q.version+' · '+count(q)+' 道题 · '+q.targets.map(id=>groupName(v,id)).join('、'))+
  '<div class="qb-line">'+para('发布 '+dated(q.opens)+'　/　'+(q.closes?'截止 '+dated(q.closes):'手动收卷'))+
- '<b>'+n.done+' / '+n.members+' 份</b></div>'+
+ '<b>'+n.done+' / '+n.members+' 份</b></div>'+perClass+
  '<div class="qb-actions">'+B('查看原卷','qbPreview',{id:q.id},'text')+B('另存草稿','qbFromBatch',{id:q.id},'text')+
- menu[q.status].map(([name,op])=>command(name,op)).join('')+
+ menu[q.status].map(([name,op])=>command((q.targets.length>1?'全部班 · ':'')+name,op)).join('')+
  (!['pending','cancelled'].includes(q.status)?B('回收分析','qbReport',{id:q.id},'primary','stats'):'')+'</div></article>'
 }
 function manageView(v,s){
@@ -367,6 +372,11 @@ Object.assign(H,{
   const r=await K.send('form.launch',{id:p.id,rev:p.rev,targets,opens,closes:utc(p.closes),confirm:p.confirm},'',opens?'已安排定时发布':'问卷已发放')
   if(r){Object.assign(state(),{tab:'manage',campaign:r.campaignId,filter:'all',classFilter:''});paint('',true)}
  },
+ qbHold({id,cid,pause}){
+  const q=findCampaign(id),title=pause?'暂停本班':'恢复本班'
+  show(title+' · '+groupName(K.view,cid),para(q.title+' · V'+q.version)+sub('只调整该班，其他班保持原状态。已交卷与暂存内容保留，全部班的截止时间仍然有效。')+
+   B('确认'+title,'form.hold',{id,classId:cid,pause,rev:q.rev,confirm:true,notice:'已更新本班回收状态'},'primary'))
+ },
  qbManage({op,id}){
   const q=findCampaign(id),labels={pause:'暂停回收',resume:'恢复回收',cancel:'取消排期',close:'结束回收',reopen:'重新开放',times:'修改发放时间'}
   const detail={pause:'暂停后学生暂时不能提交。',resume:'恢复后允许学生继续作答。',cancel:'取消后学生不会收到此版本，草稿仍保留。',close:'立即停止提交，保留已收答卷。',reopen:'保留全部答卷，并按原设置重新接受提交。',times:'时间变更将应用到本次发放的全部教学班。'}
@@ -380,7 +390,7 @@ Object.assign(H,{
   const q=findCampaign(id)
   usePlan({id:'',rev:0,title:(q.title.slice(0,72)+' · 副本'),intro:q.intro,items:copy(q.items),allowEdit:q.allowEdit},true)
  },
- qbReport({id}){Object.assign(state(),{tab:'report',campaign:id,target:''});paint('',true)}
+ qbReport({id,cid=''}){Object.assign(state(),{tab:'report',campaign:id,target:cid});paint('',true)}
 })
 function choice(label,field,v,multi=false,small=false){
  return '<label class="qb-answer-choice'+(small?' qb-tick':'')+'"><input type="'+(multi?'checkbox':'radio')+'" name="ans-'+e(field)+'" value="'+e(label)+'" '+(multi?v?.includes(label)?'checked':'':v===label?'checked':'')+'><span>'+e(label)+'</span></label>'
@@ -554,7 +564,7 @@ function reportView(v,s){
  const summary=ai?sub('AI 自评与核实分开记录。教师确认达到自主开发档的学生有 '+top+' 人。'):''
  const counters=[['应答人数',people.length],['已提交',names.length],['未提交',people.length-names.length],['已核对',checks.length]]
  const fmt=(q,i)=>'<article class="qb-batch"><h3>'+(i+1)+'　'+e(q.title)+'</h3>'+sub(Q.types[q.type]+' · '+answers.filter(v=>v[q.id]!==undefined).length+' 份有效作答')+tally(q,answers)+'</article>'
- return '<div class="qb-heading"><h1>回收分析</h1><div class="qb-actions">'+disabled(B('导出答卷 CSV','qbExport',{},'soft'),!names.length)+(cid&&['open','closed','paused'].includes(q.status)?B('用于课程设计','bpFromSurvey',{cid,id:q.id},'primary','layers'):'')+'</div></div>'+
+ return '<div class="qb-heading"><h1>回收分析</h1><div class="qb-actions">'+disabled(B('导出答卷 CSV','qbExport',{},'soft'),!names.length)+(cid&&['open','closed','paused'].includes(q.status)?B('学情分析','qbAnalyse',{cid,id:q.id},'soft','stats')+B('用于课程设计','bpFromSurvey',{cid,id:q.id},'primary','layers'):'')+'</div></div>'+
   '<div class="qb-grid">'+fields('发放版本',list('发放版本',[...v.campaigns].reverse().map(x=>[x.id,x.title+' · V'+x.version+' · '+Q.statuses[x.status]]),q.id,'id="qb-batch"'))+
   fields('查看教学班',list('查看教学班',q.targets.map(id=>[id,groupName(v,id)]),cid,'id="qb-target"'))+'</div>'+
   '<div class="iq-sums">'+counters.map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>'+summary+
@@ -590,8 +600,9 @@ H.qbTab=({tab})=>{
  if(tab==='legacy'){s.touched=false;s.pending=null;s.plan=null}
  s.tab=tab;$('#modal').close();paint('',true)
 }
+H.qbAnalyse=({cid,id})=>{Object.assign(state(),{tab:'analysis',campaign:id,target:cid});paint('',true)}
 function navigation(v,s){
- const defs=[['design','问卷设计','kbSurvey'],['manage','发放管理','send'],['report','回收分析','stats']]
+ const defs=[['design','问卷设计','kbSurvey'],['manage','发放管理','send'],['report','回收分析','stats'],['analysis','学情分析','layers']]
  if(v.surveys?.length)defs.push(['legacy','历史问卷','time'])
  return '<nav class="kb-tabs qb-tabs" aria-label="学情调研">'+defs.map(([tab,t,i])=>pressed(B(t,'qbTab',{tab},'',i),tab===s.tab)).join('')+'</nav>'
 }
@@ -603,6 +614,10 @@ function inquiry(v){
   return {...old,tabs:back+old.tabs}
  }
  if(v.user!=='teacher')return mySurvey(v,s)
+ if(K.openInsights){
+  Object.assign(s,{tab:'analysis',campaign:K.openInsights.id,target:K.openInsights.cid})
+  K.openInsights=null
+ }
  if(K.inquiryPart){
   const ix={base:0,ai:s.plan.items.findIndex(q=>q.type==='ability'),habits:s.plan.items.findIndex(q=>q.type==='matrix'),modes:s.plan.items.findIndex(q=>q.type==='multiple')}
   const f=s.plan.items[ix[K.inquiryPart]]
@@ -611,7 +626,7 @@ function inquiry(v){
  }
  const designer=s.tab==='design',tabs=navigation(v,s)
  const actions=designer?B('学生预览','qbPreview',{},'soft','person')+B('保存草稿','qbSave',{},'soft','save2')+B('发放问卷','qbLaunch',{},'primary','send'):B('设计问卷','qbTab',{tab:'design'},'primary','edit')
- const center='<div class="qb-page '+(designer?'qb-designer':'')+'">'+(designer?design(v,s):s.tab==='report'?reportView(v,s):manageView(v,s))+'</div>'
+ const center='<div class="qb-page '+(designer?'qb-designer':'')+'">'+(designer?design(v,s):s.tab==='report'?reportView(v,s):s.tab==='analysis'?K.insightPanel(v,s,list):manageView(v,s))+'</div>'
  const assist=designer?K.surveyChat.composer(s):''
  if(!K.desktop.enabled(v.user))return tabs+'<div class="qb-actions qb-mobile">'+actions+'</div>'+center+assist
  const panel=designer?panels(['题型库','问卷目录'])+side(palette(v))+side(tree(s))+footer(B('选用模板','qbNew',{},'soft')+B('发放设置','qbLaunch',{},'primary')):''

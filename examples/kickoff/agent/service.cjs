@@ -8,6 +8,7 @@ const {keyRequired}=require('./providers.js')
 const {request}=require('./net.cjs')
 const memory=require('./memory.cjs')
 const survey=require('./survey.cjs')
+const preparation=require('./prepare.cjs')
 const {surveyTasks}=require('./survey-tasks.cjs')
 const {probe}=require('./connection.cjs')
 const {createReaders}=require('./media.cjs')
@@ -99,7 +100,7 @@ function localAgent(root,options={}){
     signal.throwIfAborted()
     return {...result,used:store.calls()}
    }
-   if(op==='survey-edit'||op==='survey-voice'){
+   if(op==='prep-suggest'||op==='survey-edit'||op==='survey-voice'){
     const m=cfg.model,voice=op==='survey-voice',native=voice&&(cfg.dictation||'native')==='native'
     ok(getCourse(p.course),'请先进入课程。')
     ok(!voice||p.mode===(cfg.dictation||'native'),'语音设置已更改。')
@@ -114,7 +115,7 @@ function localAgent(root,options={}){
      ok(bytes?.length&&bytes.length<=maxVoice&&readers.dictate,'请使用本机教师端提供短录音。')
      ok(native||m.asr&&p.model===m.asr,'请核对语音转写模型。')
      result={text:await readers.dictate(bytes,{lang:m.lang,signal,transcribe:native?undefined:client.transcribe})}
-    }else result=await survey.edit(client,m,p)
+    }else result=op==='prep-suggest'?await preparation.suggest(client,m,p):await survey.edit(client,m,p)
     signal.throwIfAborted()
     return {...result,used:store.calls()}
    }
@@ -201,7 +202,7 @@ function localAgent(root,options={}){
    await keys.prepare(p)
    return settings(p,current(p))
   }
-  if(['model-test','model-probe','survey-edit','survey-voice','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p),bytes,res)
+  if(['model-test','model-probe','prep-suggest','survey-edit','survey-voice','mcp-list','mcp-call'].includes(op))return remote(op,p,current(p),bytes,res)
   if(op==='mcp-allow'){
    const cfg=current(p)
    ok(cfg.mcp.enabled&&Array.isArray(p.fingerprints)&&p.fingerprints.length<=20,'请选择最多 20 个已检查的工具。')

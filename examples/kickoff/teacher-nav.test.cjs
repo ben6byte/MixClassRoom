@@ -17,7 +17,7 @@ const sections=['首页','教学任务','教学活动','资源中心','AI助教'
 // Run the actual route, page and HTML renderers. No browser session, real roster,
 // API key, external model or third-party library is needed for this test.
 async function open(page,{width=1440,user='teacher',state,red=false}={}){
- const root={},modal={open:false,close(){this.open=false},showModal(){this.open=true}}
+ const root={},modal={open:false,addEventListener(){},removeEventListener(){},close(){this.open=false},showModal(){this.open=true}}
  const storage={getItem(k){
   if(k==='mixclass.preview22.local'&&state)return JSON.stringify(state)
   if(k==='mix.classroom.desktop.1')return JSON.stringify({red})
@@ -108,7 +108,7 @@ test('资源中心 | 十二入口共用课次稿，未接入的 4 项无写入�
    assert.doesNotMatch(modal.innerHTML,/data-a="(?:publish|start|create|grade)"/)
   }
   if(['questions','work'].includes(item.id)){
-   assert.match(modal.innerHTML,/题库与作业库/)
+   assert.match(modal.innerHTML,item.id==='work'?/作业库[\s\S]*已发放与批阅[\s\S]*作业模板/:/题库与作业库/)
    assert.ok(modal.innerHTML.includes(item.id==='work'?k.view.draft.task:k.view.draft.prompt))
   }
  }
@@ -257,15 +257,22 @@ test('教学任务 | 电脑和手机首次进入都展示本课方块，发布�
 test('教学任务 | 每个课次先展示教学流程，再显示环节标签，手机和电脑均保留助手与保存入口',async()=>{
  const state=M.init({vocational:true,explore:true,lessonSamples:true})
  for(const width of [1440,390]){
-  const {root}=await open('prep',{state,width})
-  const html=root.innerHTML
+  const {root,k}=await open('prep',{state,width})
+  assert.match(root.innerHTML,/aria-label="教学环节"/)
+  assert.match(root.innerHTML,/aria-pressed="true"[^>]*data-a="wOverview"/)
+  assert.match(root.innerHTML,/授课流程[\s\S]*BOP1[\s\S]*P2-1[\s\S]*P2-2[\s\S]*P3[\s\S]*S /)
+  assert.match(root.innerHTML,/name="prepBook"/)
+  assert.match(root.innerHTML,/data-a="wSave"/)
+  // Legacy reader for drafts predating the new book format.
+  const old=k.studio.legacyPage(k.view)
+  const html=typeof old==='string'?old:Object.values(old).join('')
   const tabs=[...html.matchAll(/role="tab" aria-controls="lf-(overview|stage)" aria-selected="(true|false)"[^>]*>.*?<span>([^<]*)<\/span><\/button>/g)]
   assert.deepEqual(tabs.map(t=>t[3]),['教学流程','BOP1','P2-1','P2-2','P3','S'])
   assert.deepEqual(tabs.map(t=>t[2]),['true','false','false','false','false','false'])
   assert.match(html,/id="lf-stage"[^>]* hidden/)
   assert.equal((html.match(/name="lessonFlow"/g)||[]).length,1)
   assert.doesNotMatch(html,/name="flow"/)
-  assert.match(html,/保存草稿/)
+  assert.match(root.innerHTML,width>=781?/保存草稿/:/保存/)
   assert.match(html,/data-action="lfAsk"/)
   assert.match(html,/推荐流程/)
   assert.match(html,/课次时长/)

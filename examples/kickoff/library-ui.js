@@ -119,7 +119,7 @@ const useOf=f=>f.purpose||'未标用途'
 const linked=(v,f)=>quoted(v).includes(f.id)
 const reviewLink=f=>btn(f.agent.stage==='waiting'?'接收原片':f.agent.stage==='ready'?(f.agent.deferred?'继续复核':'人工审核'):'查看进度','agOpen',{id:f.agent.jobId},'soft')
 const reviewStatus=f=>f.agent.stage==='waiting'?'等待原片':f.agent.deferred?'存疑待复核':f.agent.stage==='ready'?'待人工审核':f.agent.storedAt?'原件已入库':'来源已保存'
-const fBadge=(v,f,valid)=>!valid?tag('授权失效','amber'):linked(v,f)?tag('本课已引用','green'):tag(f.study?'允许自学':'仅教师',f.study?'green':'')
+const fBadge=(v,f,valid)=>!valid?tag('授权失效','amber'):linked(v,f)?tag('本课已引用','green'):tag(f.study?'允许自学':f.displayClass?'仅课堂投屏':'仅教师',f.study?'green':'')
 function resourceLine(v,{f,valid,path},inbox){
  const a=linked(v,f)
  return '<div class="kb-line '+(S.selected===f.id?'kb-current':'')+'">'+
@@ -143,14 +143,16 @@ function detail(v,g,entry,inbox){
   (f.sample?sub('示例目录记录，仅含说明和示意。'):'')+
   '<div class="kb-between"><h3>关联图谱</h3>'+btn('编辑关联','kbAssignDialog',{id:f.id},'text','edit')+'</div>'+route+
   nodes.map(id=>{const n=A.get(g,id);return n?line('kbJumpNode',{id},'kb-related',ic(graphIcons[n.kind])+'<span><small>'+E(A.by[n.kind].label)+'</small>'+E(n.title)+'</span>'+ic('next')):sub('原节点已移除，请重新关联。')}).join('')+
+  (K.studio?nodes.map(id=>A.get(g,id)?.use?btn('引用知识 · '+A.get(g,id).title,'wSelectNode',{id},'text','node'):'').join(''):'')+
   (!nodes.length?sub('尚未关联，在全部资料中仍可找到。'):'')+
   (inbox?'':sub((f.expiry?'有效至 '+f.expiry:'未设到期日')+' · '+(f.shelf||'个人知识库'))+
-   (valid&&f.agent&&K.agent?btn('查看原件与出处','agRead',{id:f.id},'soft','mbSource'):valid?btn('选取文字片段','extract',{id:f.id},'soft','text'):'')+(f.revoked?'':btn('使用授权','organize',{id:f.id},'text','shield')))+
-  '<div class="kb-footer">'+(inbox?btn('整理并确认入库','organize',{id:f.id},'primary'):valid&&f.agent&&K.agent?btn('引用到备课','agPlace',{id:f.id},'primary','clip'):a||valid?btn(a?'移除草稿引用':'引用到备课','kbLink',{id:f.id,remove:a},a?'':'primary',a?'cross':'clip'):'')+'</div></div>'
+   (valid&&f.agent&&K.agent?btn('查看原件与出处','agRead',{id:f.id},'soft','mbSource'):valid&&K.studio&&f.asset?btn('查看文件','wFileRead',{id:f.id},'soft','eye'):valid?btn('选取文字片段','extract',{id:f.id},'soft','text'):'')+(f.revoked?'':btn('使用授权','organize',{id:f.id},'text','shield')))+
+  (valid&&!inbox&&K.studio&&!f.agent?'<div class="kb-footer">'+btn('加入备课环节','wSelectFile',{id:f.id},'primary','plus')+'</div>'+K.studio.references(v,f):'')+
+  '<div class="kb-footer">'+(inbox?btn('整理并确认入库','organize',{id:f.id},'primary'):valid&&f.agent&&K.agent?btn('引用到备课','agPlace',{id:f.id},'primary','clip'):a||valid&&!K.studio?btn(a?'移除草稿引用':'引用到备课','kbLink',{id:f.id,remove:a},a?'':'primary',a?'cross':'clip'):'')+'</div></div>'
 }
 function references(v,entry){
  const f=entry?.f
- const stepRefs=(v.draft.lessonFlow?.steps||[]).flatMap(s=>s.resources.flatMap(id=>{
+ const stepRefs=(K.studio?.references(v)||'')+(v.draft.lessonFlow?.steps||[]).flatMap(s=>s.resources.flatMap(id=>{
   const x=v.resources.find(r=>r.id===id)
   return x?.agent&&K.agent?[K.row(x.title,s.code+' · '+s.title,K.agent.alive(x)?btn('查看','agRead',{id},'text'):tag('授权失效','amber'))]:[]
  })).join('')
@@ -268,7 +270,7 @@ function page(v){
  const network=['sites','search'].includes(S.tab)
  const {page,details,alt,names}=network?web(v):library(v)
  const content='<div class="kb-wrap">'+page+'</div>'
- const actions=(network&&S.tab==='sites'?btn('添加网站','kbAddWeb',{},'primary','plus'):btn(network?'收集链接':'添加资料','kbCollectDialog',{isLink:network},'primary','plus'))
+ const actions=(!network&&K.studio&&!K.invited?btn('本机文件','wFileAdd',{},'soft','clip'):'')+(network&&S.tab==='sites'?btn('添加网站','kbAddWeb',{},'primary','plus'):btn(network?'收集链接':'添加资料','kbCollectDialog',{isLink:network},'primary','plus'))
  if(!t)return K.h('资源网站图谱',v.member?'仅显示本班获推荐的网站。':'登录示例学生后加入本班。',go('回到学习','home','soft'))+
  (getSites(v).length?'<nav class="kb-tabs">'+press(btn('网站图谱','kbTab',{tab:'sites'},'','kbGlobe'),!S.tab||S.tab==='sites')+press(btn('跨平台搜索','kbTab',{tab:'search'},'','magnify'),S.tab==='search')+'</nav>':'')+
  content+(details?K.scoped('<div class="kb-read">'+details+'</div>'):'')
@@ -389,6 +391,7 @@ Object.assign(H,{
  async kbLink({id,remove}){
   const f=K.view.resources.find(r=>r.id===id)
   if(!f||linked(K.view,f)!==remove)return note('该条目已改变，请核对。')
+  if(K.studio&&!remove)return H.wSelectFile({id})
   if(remove&&!confirm('从当前课次草稿移除「'+f.title+'」？原件和已发布课次保留。'))return
   return send('link',{id},'',remove?'已移除草稿引用':'已引用到「'+K.view.draft.lesson+'」草稿')
  },

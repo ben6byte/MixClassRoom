@@ -5,6 +5,7 @@ const {M,$,esc,day,fields,input,area,opts,select,check,btn,go,submit,form,card,t
 const wrap=(s,cls='actions')=>'<div class="'+cls+'">'+s+'</div>'
 const control=(label,kind,value,style='soft',confirmText)=>btn(label,'control',{kind,value,confirmText},style)
 function scene(b){
+ if(b?.studio&&b.card)return '<div class="scene w-active-card"><header>'+tag('V'+b.version)+'<b>'+esc(b.title)+'</b>'+tag(b.stage)+'</header>'+K.studio.cardContent(b.card)+'</div>'
  if(!b)return blank('等待教师开始授课','课堂开启后，这里将显示教师选择的公共内容。')
  return '<div class="scene"><header>'+tag('V'+b.version+' · '+(b.mode==='follow'?'跟随课堂':'自由探索'))+'<b>'+esc(b.title)+'</b>'+tag('环节 '+(b.step+1)+' · '+b.stage)+'</header>'+
  (b.broadcast?para(b.broadcast,'broadcast'):'')+(b.stagePrompt?para(b.stagePrompt,'lf-stage-prompt'):'')+para(b.question,'question')+

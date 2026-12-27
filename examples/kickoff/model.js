@@ -7,6 +7,9 @@ const L=typeof module==='object'&&module.exports?require('./library-core.js'):gl
 const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
 const B=typeof module==='object'&&module.exports?require('./blueprint.js'):global.CourseDesign
 const F=typeof module==='object'&&module.exports?require('./lesson-flow.js'):global.LessonFlow
+const P=typeof module==='object'&&module.exports?require('./studio-core.js'):global.PrepCore
+const J=typeof module==='object'&&module.exports?require('./studio-jobs.js'):global.PrepJobs
+const R=typeof module==='object'&&module.exports?require('./registrar.js'):global.ClassRegistrar
 const actors={teacher:'王老师',li:'李晨',lin:'林夏',guest:'陈佳',admin:'教务员',screen:'课堂大屏'}
 const students=['li','lin','guest']
 const chapters=['课程基本信息','课程性质与定位','岗位任务与能力分析','课程目标','课程内容与要求','教学设计与实施','教学条件与资源','考核与评价','课程思政','教学质量保障','附录']
@@ -149,6 +152,8 @@ function saveEdition(c,before,at,action,sourceIds=[]){
 }
 function publish(s,c,k,at,options={}){
  const d=currentBody(c,k)
+ // Unplaced legacy sources are private suggestions until assigned to a card.
+ if(d.studio)d.resourceIds=[]
  ok(k,'请先创建教学班')
  ok(!d.lessonModule||moduleOf(d),'本课次引用的教学模块不在该班执行的课程标准中，请重新选择模块或核对执行版')
  ok(d.goal&&d.lesson&&d.prompt&&d.task,'请补齐课程目标、课次、观察问题和实践任务')
@@ -164,6 +169,7 @@ function publish(s,c,k,at,options={}){
   ;(c.lessonGuides??={})[snap.id]=copy(guide)
   snap.body.lessonFlow=F.publicCopy(guide)
  }
+ if(d.studio)P.freeze(api,c,k,snap,d,at,null,()=>++s.seq)
  c.publicName=d.name;c.publicMajor=d.major;c.releases.push(snap);return snap
 }
 function extendRelease(s,c,k,source,batch,at){
@@ -175,6 +181,7 @@ function extendRelease(s,c,k,source,batch,at){
  }
  const snap={...copy(source),id:'v'+(++s.seq),n:c.releases.length+1,className:k.name,classId:k.id,time:at,batch,linkedFrom:source.id}
  if(c.lessonGuides?.[source.id])c.lessonGuides[snap.id]=copy(c.lessonGuides[source.id])
+ if(c.studioBooks?.[source.id])P.freeze(api,c,k,snap,c.studioBooks[source.id],at,source,()=>++s.seq)
  c.releases.push(snap)
  return snap
 }
@@ -202,8 +209,8 @@ function audience(s,c,v,r,at,who){
  return a
 }
 function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
- one(user,Object.keys(actors))
- const teacher=user==='teacher',student=students.includes(user),admin=user==='admin'
+ if(!R.registered(s,user))one(user,Object.keys(actors))
+ const teacher=user==='teacher',student=students.includes(user)||R.registered(s,user),admin=user==='admin'
  let c=course?s.courses.find(v=>v.id===course):s.courses[0]
  if(teacher&&c&&legacyDraft(c.draft)){c={...c,draft:copy(c.draft),standards:copy(c.standards)};normalizeCourse(c)}
  const k=classId?c?.classes.find(v=>v.id===classId):c?.classes[0]
@@ -217,7 +224,7 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  const prepare=c.pre?.[latest?.id]||{}
  const v=r?c.releases.find(v=>v.id===r.release):latest
  const list=s.courses.map(o=>({id:o.id,name:teacher?o.draft.name:o.publicName,major:teacher?o.draft.major:o.publicMajor||'AI微短剧创作',classes:o.classes.map(q=>({id:q.id,name:q.name,term:q.term,join:q.join||'request'}))}))
- const meta={revision:s.revision,user,course:c.id,classId:k?.id||'',roomId:r?.id||'',catalog:list}
+ const meta={...R.faculty(api,s,c,k,user,time),revision:s.revision,user,course:c.id,classId:k?.id||'',roomId:r?.id||'',catalog:list}
  const board=r?.active?{id:r.id,mode:r.mode,step:r.step,stage:v.body.flow[r.step],stagePrompt:v.body.lessonFlow?.steps?.[r.step]?.display||'',title:v.body.lesson,course:v.body.name,version:v.n,scenario:v.body.scenario||'book',questionId:r.questionId,question:r.question||v.body.prompt,broadcast:r.broadcast,
   task:r.activity?v.body.task:'',revealed:r.revealed.map(j=>({n:j+1,label:(v.body.markers||points)[j]})),count:r.publicCount?{done:Object.values(r.work).filter(w=>w.observation).length,total:k.members.length}:null}:null
 
@@ -226,13 +233,14 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
  const allow=post.filter(p=>p.status==='stored'&&p.live&&p.uses.includes('study')).map(p=>({id:p.id,title:p.title,text:p.text,credit:p.credit,attachment:p.attachment}))
  const shown=post.find(p=>p.id===r?.showItem&&p.status==='stored'&&p.uses.includes('display'))
  if(board&&shown)board.example={title:shown.title,text:shown.text,credit:shown.credit,attachment:shown.attachment}
+ if(board&&v&&(teacher||user==='screen'))P.project(api,c,k,v,r,board,time)
  if(user==='screen')return {revision:s.revision,user,board}
  // Public board is a fresh allowlist. User data never enters it by spreading course or room.
  if(teacher){
   const history=rr.map(z=>({id:z.id,release:z.release,active:z.active,started:z.started}))
   const view=copy(r)
   if(view)for(const w of Object.values(view.work)){delete w.notes;delete w.practice;delete w.beforeHint;delete w.first}
-  return {...meta,...L.faculty(c,k),...Q.faculty(c,time),...B.faculty(c,k),board,teachingStage:c.lessonGuides?.[v?.id]?.steps?.[r?.step]||null,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
+  return {...meta,...P.faculty(c,k,r),...L.faculty(c,k),...Q.faculty(c,time),...B.faculty(c,k),board,teachingStage:c.lessonGuides?.[v?.id]?.steps?.[r?.step]||null,pre:latest?{version:latest.id,issued:prepare.issued||0,entries:copy(prepare.sent||{})}:null,draft:c.draft,atlas:c.atlas||null,atlasLog:c.atlasLog||[],atlasUse:c.atlasUse||null,standards:standardVersions(c),bases:c.bases||[],standardTemplates:s.standardTemplates||[],shelves:c.shelves||['个人知识库'],sources:c.sources||[],plans:c.plans||[],planId:c.planId||c.id+'-base',classes:c.classes,klass:k,releases:c.releases,resources:c.resources,history,room:view,version:v,changes:c.history,
     posts:post.map(({privateId,owner,...rest})=>rest),reviews:c.reviews,gradeLog:c.gradeLog}
  }
  ok(student,'身份不可用')
@@ -250,36 +258,56 @@ function stateFor(s,user,course,classId,roomId,time=new Date().toISOString()){
   personal.portfolio.push({course:course.id,classId:session.classId,roomId:session.id,courseName:snapshot.body.name,lesson:snapshot.body.lesson,className:snapshot.className,goal:snapshot.body.goal,at:session.started,
     assessment:w.assessment,versions:w.versions.map(x=>({n:x.n,at:x.at,score:x.appeal?.decision?.score??x.feedback?.score??null})),attempts:w.log.filter(a=>a.kind==='观察').length})
  }
- const basic={...meta,personal,member,refusal:k?.refusals?.[user]||'',pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
+ const basic={...meta,...(R.registered(s,user)?{studentName:R.nameOf(s,api,user)}:{}),personal,member,refusal:k?.refusals?.[user]||'',pending:!!k?.requests.includes(user),myPosts:s.contributions.filter(p=>p.owner===user&&p.course===c.id)}
  if(!member)return {...basic,roomId:''}
- const own=r?.work[user]||work(),min={...basic,...L.learner(c,k,user,time),...Q.learner(c,k,user,time),board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
+ const own=r?.work[user]||work(),min={...basic,...P.learner(api,c,k,r,user,time),...L.learner(c,k,user,time),...Q.learner(c,k,user,time),board,pre:latest?{version:latest.id,...copy(prepare.personal?.[user]||{}),issued:prepare.issued||0,explanation:!c.rooms.some(x=>x.release===latest.id)&&prepare.issued===4&&latest.body.helper>=4&&prepare.personal?.[user]?.level>=4?latest.body.answer:'',canEdit:!c.rooms.some(x=>x.release===latest.id)}:null,history:rr.map(z=>({id:z.id,active:z.active,started:z.started})),assigned:c.releases.filter(q=>q.classId===k.id).map(q=>({...audience(s,c,q,null,time,user),myPrep:copy(c.pre?.[q.id]?.personal?.[user]||null),submitted:rr.some(room=>room.release===q.id&&room.work[user]?.versions.length)})),latest:audience(s,c,latest,null,time,user),version:audience(s,c,v,r,time,user),materials:allow}
  if(!r)return min
  const groups=r.groups.map(g=>g.members.includes(user)?g:{id:g.id,name:g.name,count:g.members.length})
- return {...min,work:own,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
+ const team=r.groups.find(g=>g.members.includes(user))
+ const classmates=Object.fromEntries((team?.members||[]).filter(id=>R.registered(s,id)).map(id=>[id,s.studentsById[id].name]))
+ return {...min,work:own,teamInvite:R.invitation(k,r,user),reservedTeams:!!r.teamInvites,classmates,room:{id:r.id,questionId:r.questionId,active:r.active,mode:r.mode,activity:r.activity,answers:r.answers,step:r.step,groups,
    questions:r.questions.filter(q=>q.owner===user),joined:r.attendance.includes(user)},hint:own.hints?(v.body.scenario==='custom'?customHints:hints).slice(0,Math.min(own.hints,r.answers?4:3,v.body.helper)):[]}
 }
-const lessonFields=['lesson','lessonFlow','lessonModule','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
-function lessonCopy(d){return {lessonModule:'',lessonFlow:null,...Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}}
+const lessonFields=['studio','lesson','lessonFlow','lessonModule','prompt','task','memo','answer','helper','team','verify','resourceIds','clips','flow','minutes','scenario','markers']
+function lessonCopy(d){return {lessonModule:'',lessonFlow:null,studio:null,...Object.fromEntries(lessonFields.filter(k=>k in d).map(k=>[k,copy(d[k])]))}}
 function archiveDraft(c,at,action){
  c.history.push({at,action,planId:c.planId||c.id+'-base',body:copy(c.draft)})
  if(c.history.length>24)c.history=c.history.slice(-24)
 }
 const extensions=[]
-const api={defaultTarget,lessonCopy,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
+const api={registrar:R,person,defaultTarget,lessonCopy,moduleIndex,moduleOf,modulesOf,standardVersions,editionOf,currentBody,students,actors,chapters,points,hints,seedDraft,init,copy,ok,one,need,clean,number,active,permits,expiry,studyKey,stateFor,extend(fn){extensions.push(fn)}}
 // Responses have narrower concurrency guards than whole-class edits. The
 // survey handler checks the live timetable, membership, immutable batch,
 // previous submission and personal draft versions on every attempted write.
 api.answerMerge=(action,context,revision)=>['form.answer','form.partial'].includes(action)&&
  Number.isSafeInteger(context.revision)&&context.revision>=0&&context.revision<=revision
 function update(original,user,action,data={},context={},at=new Date().toISOString()){
- if(context.revision!=null)ok(context.revision===original.revision||api.answerMerge(action,context,original.revision),'数据已更新，请刷新后重新核对')
+ if(['publish','extendPublish'].includes(action)&&data.requestKey&&user==='teacher'){
+  const hit=original.courses.find(x=>x.id===context.course)?.studioReceipts?.find(x=>x.key===data.requestKey)
+  if(hit){ok(hit.action===action&&hit.data===JSON.stringify(data),'发布请求已变更，请重新核对。');return {state:original,result:copy(hit.result)}}
+ }
+ if(action==='studio.submit'&&data.requestKey&&(students.includes(user)||R.registered(original,user))){
+  ok(/^[a-z0-9_-]{6,70}$/i.test(data.requestKey),'交稿编号无效')
+  const c=original.courses.find(x=>x.id===context.course),k=c?.classes.find(x=>x.id===context.classId)
+  const d=c?.deliveries?.find(x=>x.id===data.id&&x.classId===k?.id)
+  const prior=d?.versions.find(x=>x.by===user&&x.requestKey===data.requestKey)
+  if(prior){
+   ok(k?.members.includes(user)&&J.ownerOf(d,user)===prior.owner,'请核对本班成员')
+   ok((data.previous||'')===prior.previous&&clean(data.body,3800)===prior.body&&clean(data.note,600)===prior.note&&P.equal(prior.files,data.files||[]),'交稿内容已变，请核对回执。')
+   return {state:original,result:{receipt:prior.id,delivery:d.id}}
+  }
+ }
+ // Independent students may submit concurrently. The handler still checks
+ // current membership, access, delegation and the exact previous receipt.
+ const resubmit=action==='studio.submit'&&Number.isSafeInteger(context.revision)&&context.revision>=0&&context.revision<original.revision
+ if(context.revision!=null)ok(context.revision===original.revision||resubmit||api.answerMerge(action,context,original.revision),'数据已更新，请刷新后重新核对')
  const s=copy(original)
- one(user,Object.keys(actors))
+ if(!R.registered(s,user))one(user,Object.keys(actors))
  const c=s.courses.find(v=>v.id===context.course),k=c?.classes.find(v=>v.id===context.classId),r=c?.rooms.find(v=>v.id===context.roomId&&k&&v.classId===k.id)
  const v=c?.releases.find(v=>v.id===r?.release)
  const uid=p=>p+(++s.seq)
  const teacher=()=>ok(user==='teacher','此操作仅限教师')
- const student=()=>ok(students.includes(user),'此操作仅限学生')
+ const student=()=>ok(students.includes(user)||R.registered(s,user),'此操作仅限学生')
  const enrolled=()=>{student();ok(k?.members.includes(user),'请先加入本教学班');ok(!r?.roster||r.roster.includes(user),'未参与这次修读')}
  const live=()=>ok(r?.active,'请先选择正在进行的课堂')
  const mine=()=>{enrolled();ok(r,'当前没有课堂记录');return r.work[user]??=work()}
@@ -294,6 +322,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
  ok(c||action==='create','课程已切换，请刷新后重试')
  if(user==='teacher')normalizeCourse(c)
  const d=c?.draft
+ if(action==='studio.open'||action==='studio.project'||action==='studio.override')ok(r&&r.control===(context.device||'电脑'),'请在当前主控设备操作')
  const beforeStandard=user==='teacher'&&d?copy(d.standard):null
  // Opening a tile must not evict real revisions from the 24-entry edit history.
  const restored=action==='restoreDraft'?c.history.at(-1-Number(data.offset)):null
@@ -304,7 +333,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   break}
  case 'create':{
   teacher();const next=makeCourse(uid('c'),need(data.name,90))
-  if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=normalizeDraft(copy(src.draft));next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo=''
+  if(data.copyFrom){const src=s.courses.find(t=>t.id===data.copyFrom);ok(src,'找不到来源');next.draft=normalizeDraft(copy(src.draft));next.draft.name=need(data.name,90);next.draft.resourceIds=[];next.draft.clips=[];next.draft.memo='';next.draft.studio=null
    if(next.draft.lessonFlow)for(const step of next.draft.lessonFlow.steps){step.resources=[];delete step.references;step.display=''}
   }
   for(const key of ['major','type'])if(data[key])next.draft[key]=need(data[key],90)
@@ -315,6 +344,12 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   s.courses.push(next);Object.assign(result,{course:next.id,classId:'',roomId:''});break}
  case 'draft':{
   teacher()
+  if('prepBook' in data){
+   ok(data.planId===(c.planId||c.id+'-base'),'教学任务已切换，请重新打开本课。')
+   const newDraft=P.parse(api,c,d,data.prepBook,at)
+   Object.assign(d,newDraft)
+   break
+  }
   for(const f of ['name','major','type','goal','lesson','prompt','task','answer','memo'])if(f in data)d[f]=f==='name'?need(data[f],90):clean(data[f],['major','type','lesson'].includes(f)?90:1600)
   courseDetails(d,data)
   for(const f of ['hours','minutes'])if(f in data)d[f]=number(data[f],1,2000)
@@ -325,6 +360,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   if('lessonFlow' in data){
    ok(data.planId===(c.planId||c.id+'-base'),'教学任务已切换，请重新打开本课。')
    ok(!('flow' in data),'请只提交一份教学流程。')
+   ok(!d.studio,'已有教学卡，请在备课工作台调整环节。')
    const doc=F.parse(data.lessonFlow)
    const old=F.fromDraft(d,c.unitOrigins?.[c.planId])
    F.checkResources(doc,old,c.resources,f=>active(f,at))
@@ -334,6 +370,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
    const stages=need(data.flow,structured?5200:440).split(structured?/\n+/:/[\n、]+/).map(s=>s.trim()).filter(Boolean)
    ok(stages.length&&stages.length<=40,'请保留 1 到 40 个教学环节')
    if(stages.join('\n')!==d.flow.join('\n')){
+    ok(!d.studio,'已有教学卡，请在备课工作台调整环节。')
     if(structured){
      d.lessonFlow=F.parse(F.syncLegacy(d,stages,c.unitOrigins?.[c.planId]))
      d.flow=d.lessonFlow.steps.map(F.label)
@@ -373,6 +410,8 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
    next=c.plans.find(x=>x.id===data.id);ok(next,'没有这个草稿')
    c.plans=c.plans.filter(x=>x.id!==data.id)
   }
+  if(action==='importLesson'&&c.studioBooks?.[data.id])Object.assign(next.body,copy(c.studioBooks[data.id]))
+  if(action!=='switchLesson'&&next.body.studio)P.detach(next.body,uid)
   c.plans.push(old);c.planId=next.id
   Object.assign(d,lessonCopy(seedDraft(d.name)),next.body)
   break}
@@ -399,25 +438,34 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   const id=uid('k');c.classes.push({id,name,term,hours:number(data.hours,1,2000),weeks:data.weeks?number(data.weeks,1,80):'',perWeek:data.perWeek?number(data.perWeek,1,168):'',members:[],requests:[]})
   Object.assign(result,{classId:id,roomId:''});break}
  case 'apply':student();ok(k&&!k.members.includes(user)&&!k.requests.includes(user),'请刷新入班状态')
+  R.oldGuard(c,k,user)
   if(k.refusals)delete k.refusals[user]
-  if(k.join==='auto')k.members.push(user);else k.requests.push(user)
+  if(k.join==='auto')R.enroll(c,k,user,at,uid);else k.requests.push(user)
   break
  case 'joinPolicy':teacher();ok(k,'请先创建教学班');k.join=one(data.join,['request','auto']);break
  case 'enrollAdmin':{
   ok(user==='admin'&&k,'此操作需要所选班级的教务身份')
-  const id=one(data.id,students)
-  if(!k.members.includes(id))k.members.push(id)
+  const id=one(data.id,R.keys(s,api))
+  ok(R.allowed(user,k,at,true)&&(k.requests.includes(id)||k.members.includes(id)),'本班教务授权不可用')
+  R.oldGuard(c,k,id)
+  R.enroll(c,k,id,at,uid)
+  R.stamp(k,at,user,'教务安排',R.nameOf(s,api,id))
   k.requests=k.requests.filter(q=>q!==id)
   if(k.refusals)delete k.refusals[id]
   break}
  case 'withdraw':student();ok(k?.requests.includes(user),'没有待审核申请');k.requests=k.requests.filter(x=>x!==user);break
  case 'admit':
  case 'reject':{
-  teacher();ok(k,'请先开班');const id=one(data.id,students)
+  teacher();ok(k,'请先开班');const id=one(data.id,R.keys(s,api))
   k.refusals??={}
   if(action==='reject'){ok(k.requests.includes(id),'申请状态已变化');k.refusals[id]=need(data.reason,220)}
-  if(action==='admit'&&!k.members.includes(id)){k.members.push(id);delete k.refusals[id]}
+  if(action==='admit'&&!k.members.includes(id)){
+   R.oldGuard(c,k,id);R.enroll(c,k,id,at,uid)
+   R.stamp(k,at,user,'教师入班',R.nameOf(s,api,id))
+  }
   k.requests=k.requests.filter(x=>x!==id);break}
+ case 'groupAccept':{
+  enrolled();live();R.accept(k,r,user,uid);break}
  case 'publish':case 'extendPublish':{
   teacher()
   const extra=action==='extendPublish'
@@ -458,7 +506,7 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   teacher();live()
   switch(data.kind){
    case 'mode':r.mode=one(data.value,['follow','free']);break
-   case 'step':r.step=one(+data.value,v.body.flow.map((q,i)=>i));break
+   case 'step':r.projectCard='';r.step=one(+data.value,v.body.flow.map((q,i)=>i));break
    case 'activity':case 'answers':case 'publicCount':r[data.kind]=data.value===true;break
    case 'broadcast':r.broadcast=clean(data.value,260);break
    case 'question':{
@@ -491,7 +539,12 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
   const ctx={s,c,k,r,v,d,result,at,uid,user,action,data,teacher,student,enrolled,live,mine}
   ok(extensions.some(fn=>fn(ctx)),'暂不支持此操作')
  }}
- if(students.includes(user)){
+ if(action==='design.prepare'&&(s.prepSchema===1||data.structured===true))Object.assign(d,P.parse(api,c,d,P.makeBook(c),at))
+ if(['publish','extendPublish'].includes(action)&&data.requestKey){
+  ok(/^[a-z0-9_-]{6,70}$/i.test(data.requestKey),'发布编号无效')
+  ;(c.studioReceipts??=[]).push({key:data.requestKey,action,data:JSON.stringify(data),result:copy(result)})
+ }
+ if(students.includes(user)||R.registered(s,user)){
   const profile=s.personal[user]
   if(['self','selfProgress','selfRestore','completeStep'].includes(action)){
    profile.lastLane='personal'
@@ -534,6 +587,8 @@ function update(original,user,action,data={},context={},at=new Date().toISOStrin
 L.install(api)
 Q.install(api)
 B.install(api)
+P.install(api,J)
+R.install(api)
 api.update=update
 global.MixModel=api
 if(typeof module==='object')module.exports=api

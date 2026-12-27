@@ -1524,3 +1524,68 @@ test('非整卷要求仍走最小改动，预览可逐项采纳、可全选、�
  assert.throws(()=>chat.selectChanges(base,after,changes,[true,false]),/显示条件/)
  assert.deepEqual(chat.selectChanges(base,after,changes,[false,true]).items,[base.items[0]])
 })
+
+test('智能备课经教师单次同意调用所选模型，拒绝越权请求与不完整响应，绝不直接改课',async t=>{
+ const sent=[]
+ const transport=async(url,opts)=>{
+  const body=JSON.parse(opts.body)
+  sent.push({url,body})
+  const steps=sent.length===1?[{id:'s1',teacher:'请示范一个反例',student:'标注差别',outcome:'机位图',feedback:'复查轴线'}]:[]
+  return {data:Buffer.from(JSON.stringify({choices:[{message:{content:JSON.stringify({steps})}}]}))}
+ }
+ const a=await fixture(t,temp(t),{transport})
+ const m={...C.defaults().model,base:'https://api.example.com/v1',name:'primary',alternatives:'prep',policy:'ask',daily:2}
+ await a.call('settings',{part:'model',data:m,revision:0,token:'example-test-credential-only'})
+ const before=await a.get(),packet={request:'加一个反例',lesson:'分镜',goal:'动作连续',steps:[{id:'s1',title:'示范',minutes:7}]}
+ const data={course:'c1',model:'prep',revision:1,address:m.base,consented:true,approved:true,packet,student:'虚构学生档案'}
+ for(const bad of [{user:'li'},{approved:false},{consented:false},{course:'missing'},{revision:0},{address:'https://other.example.com'},{model:'unknown'},{packet:{...packet,answers:[]}}]){
+  await a.call('prep-suggest',{...data,...bad},400)
+ }
+ assert.equal(sent.length,0)
+ const first=await a.call('prep-suggest',data)
+ assert.equal(first.used,1)
+ assert.equal(first.suggestions[0].outcome,'机位图')
+ assert.equal(sent[0].url,m.base+'/chat/completions')
+ assert.equal(sent[0].body.model,'prep')
+ assert.deepEqual(JSON.parse(sent[0].body.messages[1].content),packet)
+ assert.doesNotMatch(JSON.stringify([first,sent]),/虚构学生档案|example-test-credential-only/)
+ const invalid=await a.call('prep-suggest',data,400)
+ assert.match(invalid.error,/不完整/)
+ await a.call('prep-suggest',data,400)
+ assert.equal(sent.length,2)
+ const after=await a.get()
+ assert.deepEqual(after.draft,before.draft)
+ assert.equal(after.revision,before.revision)
+})
+
+test('备课界面逐次确认，传递已预览的配置版本，服务端验证后只返回建议',async t=>{
+ const A=require('./teach-assist'),P=require('./studio-core')
+ const requests=[]
+ const transport=async(url,opts)=>{
+  const packet=JSON.parse(JSON.parse(opts.body).messages[1].content)
+  requests.push(packet)
+  const steps=packet.steps.map(({id})=>({id,teacher:'给两种构图',student:'观察',outcome:'差异清单',feedback:'核对依据'}))
+  return {data:Buffer.from(JSON.stringify({choices:[{message:{content:JSON.stringify({steps})}}]}))}
+ }
+ const a=await fixture(t,temp(t),{transport})
+ const model={...C.defaults().model,base:'https://api.example.com/v1',name:'test-model',policy:'ask',daily:3}
+ const state=await a.call('settings',{part:'model',data:model,revision:0,token:'dummy-test-key'})
+ const v=await a.get(),book=P.makeBook(v),dialogs=[],handlers={},calls=[]
+ const txt=()=>'',modal={open:true,addEventListener(){},removeEventListener(){}}
+ const studio={s:{v,book,key:'one'},dialog:name=>dialogs.push(name),T:txt,line:txt,end:txt}
+ const K={M,prepTrial:true,handlers,studio,esc:String,select:txt,check:txt,form:txt,sub:txt,area:txt,row:txt,para:txt,fail:assert.fail,
+  $:key=>({'#w-scope':{value:'*'},'#w-question':{value:'分步练习'},'#modal':modal})[key],
+  agent:{state,enabled:()=>true,api:(op,p)=>{calls.push(p);return a.call(op,p)}}}
+ require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'studio-editor.js'),'utf8'),
+  {Kickoff:K,PrepCore:P,TeachAssist:A,LessonFlow:F,AbortController,structuredClone})
+ handlers.wCoach()
+ handlers.wPlanInput({request:'分步练习',model:model.name})
+ assert.equal(dialogs.at(-1),'确认本次模型调用')
+ assert.equal(calls.length,0)
+ await handlers.wPlanSend()
+ assert.equal(calls[0].revision,state.config.revision)
+ assert.equal(requests.length,1)
+ assert.equal(requests[0].steps.length,book.lessonFlow.steps.length)
+ assert.equal(dialogs.at(-1),'核对备课建议')
+ assert.deepEqual((await a.get()).draft,v.draft)
+})

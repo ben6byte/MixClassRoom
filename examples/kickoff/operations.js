@@ -9,6 +9,17 @@ function summary(v){
   people:a.total,responded:a.submitted,groups:a.groups,groupDeliveries:a.done,submissions:a.handedIn,assessments:a.assessed
  }))}
 }
+K.registryHome=v=>{
+ if(!v.registry)return K.preAdmin(v)
+ const choices=v.registry.classes.map(c=>row(c.name,c.term+' · '+c.people+' 人 · '+(c.mode==='edit'?'可维护':c.mode==='read'?'只读':'仅汇总'),c.id===v.classId?tag('当前班'):btn('切换','rgSwitch',{id:c.id},'soft'))).join('')
+ return card('教务管理',choices||sub('暂无教学班，请教师先开班。'))+
+  (v.classId?K.roster.tools(v)+(v.registry.mode==='none'?sub('如需名单，请任课教师在该班的“教务授权”中选择权限和有效时间。'): ''):'')
+}
+handlers.rgSwitch=({id})=>{
+ if(!K.discard())return
+ Object.assign(ctx,{classId:id,roomId:''})
+ return jump('home',true)
+}
 K.operatingReport=v=>{
  if(!v.classId)return ''
  const x=summary(v),stats=v.stats

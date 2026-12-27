@@ -91,16 +91,18 @@ handlers.publishMany=({releaseId},f)=>{
  const link=groups.map(q=>M.moduleOf(src?src.body:{...d,standard:q.standardEdition?.rows||d.standard}))
  const mismatch=link.some((m,i)=>d.lessonModule&&!m||src&&groups[i].standardEdition&&(src.standardNo!==groups[i].standardEdition.n||JSON.stringify(groups[i].standardEdition.rows)!==JSON.stringify(src.body.standard)))
  const settings=src?{targets,releaseId}:{targets,due,planId:v.planId}
+ const prep=K.studio?.release(v,src,groups,due)
+ if(K.prepTrial)settings.requestKey=crypto.randomUUID()
  const sendBtn=btn('确认'+(src?'追加到':'发布到')+' '+groups.length+' 个班',src?'extendPublish':'publish',settings,'primary','send')
  const summary=groups.map((q,i)=>row(q.name+' · '+q.members.length+' 人',q.term+' · '+(src?'原发布 V'+src.n:K.editionLabel(v,q))+'\n'+(link[i]?'模块 · '+link[i].title+'（'+link[i].mode+'）\n':d.lessonModule?'该执行版缺少本课次引用的模块\n':'')+(goals[i]||'未填写课程目标'))).join('')
  show(src?'确认追加班级':'确认发布范围',check+tag(d.name)+row(d.lesson,(src?'沿用原发布内容':'仅使用已保存的备课')+((src?.due||due)?' · 截止 '+(src?.due||due):''))+
   card('接收班级',summary)+card('学生端',para(d.prompt)+sub('教师开放活动后显示')+para(d.task))+
   card('公共大屏',para(d.lesson)+para(d.prompt)+sub('姓名、单独反馈和教师备注不投屏。'))+
-  K.lesson.release(d)+
-  sub('引用 '+d.resourceIds.length+' 份原件与 '+(d.clips||[]).length+' 个片段。每个班独立保存发布记录。')+
+  (prep?.html||K.lesson.release(d))+
+  sub(prep?'按班级核对材料的最新授权。每个班独立保存发布记录。':'引用 '+d.resourceIds.length+' 份原件与 '+(d.clips||[]).length+' 个片段。每个班独立保存发布记录。')+
   (empty?para('所选教学班缺少课程目标，请先补全课程标准或核对固定执行版。','warn')+go('课程标准','structure'):'')+
   (mismatch?para('教学班执行版与所选模块或原发布不一致，请返回选班，或核对执行版。','warn'):'')+
-  '<div class="actions sticky">'+btn('返回选班','releaseBack',{releaseId,targets,due})+(empty||mismatch?'':sendBtn)+'</div>')
+  '<div class="actions sticky">'+btn('返回选班','releaseBack',{releaseId,targets,due})+(empty||mismatch||prep?.blocked?'':sendBtn)+'</div>')
 }
 function receipt(result){
  const v=K.view,r=v.releases.find(q=>q.id===result.releaseId)
@@ -109,6 +111,7 @@ function receipt(result){
  show('发布完成',tag('已发布','green')+row(r.body.lesson,'本次发布已覆盖 '+copies.length+' 个教学班')+
   copies.map(q=>row(q.className,'V'+q.n+' · '+(v.classes.find(g=>g.id===q.classId)?.members.length||0)+' 人')).join('')+
   sub('可随时向空班加入学生，或将这次发布追加给其他教学班。')+
+  (r.studioIds?K.studio?.receipt(v,r)||'':'')+
   '<div class="actions">'+btn('追加教学班','releaseExtra',{releaseId:r.id},'soft','plus')+go('管理教学班','classes')+go('进入课堂','live','primary','play')+'</div>')
 }
 after.publish=receipt;after.extendPublish=receipt

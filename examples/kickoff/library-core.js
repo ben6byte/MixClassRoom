@@ -312,7 +312,7 @@ function install(M){
    break}
   case 'checkInquiry':{
    teacher();const q=form()
-   ok(k.members.includes(p.user)&&M.students.includes(p.user),'学生已不在本班。')
+   ok(k.members.includes(p.user),'学生已不在本班。')
    const r=q.answers[p.user]
    ok(r&&p.rev===r.rev,'作答已更新，请重新核对。')
    const level=one(p.level,['待核实',...stages.slice(1).map((a,i)=>String(i+1))])

@@ -6,17 +6,21 @@ const get=(rows,id)=>{const row=rows.find(t=>t.id===id);ok(row,'没有找到这�
 const per=(status,id)=>({status,id})
 function grant(item,p,c,k,at){
  ok(!item.revoked,'授权已撤回')
- const keep=!!item.classId&&item.classId!==k?.id&&p.rebind!==true
- if(keep){k=c.classes.find(q=>q.id===item.classId);p={...p,scope:item.scope,expiry:item.expiry}}
- const scope=one(p.scope||(p.study===true?'course':'private'),['private','course','class','people'])
+ const target=item.classId||item.displayClass
+ const keep=!!target&&target!==k?.id&&p.rebind!==true
+ if(keep){k=c.classes.find(q=>q.id===target);p={...p,scope:item.displayClass?'screen':item.scope,expiry:item.expiry}}
+ const display=p.scope==='screen'
+ if(display)ok(item.asset&&k&&!item.agent,'请选择教学班，并核对文件授权。')
+ if(item.asset){item.display=display;item.displayClass=display?k.id:''}
+ const scope=display?'private':one(p.scope||(p.study===true?'course':'private'),['private','course','class','people'])
  ok(!item.agent||scope==='private','大脑原件只获准教师备课，请保持私有。')
- const members=keep?[...item.people]:scope==='people'?students.filter(id=>p['user_'+id]===true&&k?.members.includes(id)):[]
+ const members=keep?[...item.people]:scope==='people'?(k?.members||[]).filter(id=>p['user_'+id]===true):[]
  if(['class','people'].includes(scope))ok(k,'请先选择教学班')
  if(scope==='people')ok(members.length,'请至少选一位本班学生')
  const shelf=one(p.shelf||item.shelf||'个人知识库',c.shelves||['个人知识库'])
  const tags=clean(p.tags??item.tags?.join('、'),260).split(/[、,，]+/).map(t=>t.trim()).filter(Boolean)
  Object.assign(item,{status:'ready',scope,shelf,tags:[...new Set(tags)],classId:['class','people'].includes(scope)?k.id:'',people:members,study:scope!=='private',expiry:M.expiry(p.expiry,at)})
- item.audit??=[];item.audit.push({at,scope,expiry:item.expiry,classId:item.classId,people:members})
+ item.audit??=[];item.audit.push({at,scope:display?'screen':scope,expiry:item.expiry,classId:item.classId||item.displayClass||'',people:members})
 }
 function requireVersion(g){ok(!g.submitted,'这个版本已经提交，请创建新版本')}
 M.extend(ctx=>{
@@ -186,11 +190,11 @@ M.extend(ctx=>{
   if(action==='reply'){q.thread.push({by:user,at,text:need(p.text,1200)});q.done=false}
   else q.done=!q.done;break}
  case 'groupCreate':{
-  during();ok(!r.groups.some(g=>g.members.includes(user)),'你已经加入小组')
+  during();ok(!r.teamInvites,'请接受教师的分组邀请。');ok(!r.groups.some(g=>g.members.includes(user)),'你已经加入小组')
   const name=need(p.name,32);ok(!r.groups.some(g=>g.name===name),'组名已存在')
   r.groups.push({id:uid('g'),name,members:[user],lead:user,roles:{[user]:'导演 / 分镜'},messages:[],approvals:[],revision:1,text:'',history:[],submitted:false});break}
  case 'groupJoin':{
-  during();const g=get(r.groups,p.id);requireVersion(g)
+  during();ok(!r.teamInvites,'请接受教师的分组邀请。');const g=get(r.groups,p.id);requireVersion(g)
   ok(!r.groups.some(row=>row.members.includes(user)),'已参加其他组，换组请联系教师')
   ok(g.members.length<2,'该岗位已被认领');g.members.push(user);g.roles[user]='摄影 / 机位';g.approvals=[];break}
  case 'groupChat':{during();const g=team();g.messages.push({by:user,text:need(p.text,500),at});break}
@@ -225,7 +229,7 @@ M.extend(ctx=>{
   ok(v.body.verify!=='now'||r.active,'限时测验已结束');ok(v.body.verify!=='later'||!r.active,'请在课后完成')
   w.verification={at,choice:one(p.choice,['A','B','C']),text:need(p.text,900)};w.later=false;break}
  case 'assess':{
-  teacher();const w=r?.work[one(p.id,students)];ok(w?.verification,'尚无独立验证证据')
+  teacher();const w=r?.work[one(p.id,M.registrar.keys(ctx.s,M))];ok(w?.verification,'尚无独立验证证据')
   w.assessment={at,status:one(p.status,['已掌握','需再练习','待评价']),note:need(p.note,600)};w.log.push({kind:'教师确认',...w.assessment});break}
  case 'submit':{
   const w=mine();ok(r.activity||!r.active,'请等待活动开放')
@@ -240,7 +244,7 @@ M.extend(ctx=>{
   entry.appeal={at,reason:need(p.reason,760),decision:null};break}
  case 'decideAppeal':{
   teacher()
-  const w=r?.work[one(p.user,students)]
+  const w=r?.work[one(p.user,M.registrar.keys(ctx.s,M))]
   ok(w,'请核对提交人')
   const entry=get(w.versions,p.id)
   ok(entry.appeal&&!entry.appeal.decision,'没有待复核的申请')
@@ -249,7 +253,7 @@ M.extend(ctx=>{
   c.gradeLog.push({id:entry.id,user:p.user,room:r.id,kind:'复核',original:entry.feedback.score,...decision})
   break}
  case 'annotate':{
-  teacher();const w=r?.work[one(p.user,students)],row=w?.versions.at(-1)
+  teacher();const w=r?.work[one(p.user,M.registrar.keys(ctx.s,M))],row=w?.versions.at(-1)
   ok(row&&row.id===p.id&&!row.feedback,'该作品已批改或已有新版本')
   ok((p.markRevision??0)===(row.markRevision??0),'批注已有新版本，请关闭后重新核对')
   const meta=p.video
@@ -259,7 +263,7 @@ M.extend(ctx=>{
   row.video=video;row.marks=p.marks.map(a=>({time:number(a.time,0,video.duration),x:number(a.x,0,1),y:number(a.y,0,1),note:need(a.note,380)}))
   row.markedAt=at;row.markRevision=(row.markRevision||0)+1;break}
  case 'grade':{
-  teacher();const w=r?.work[one(p.user,students)];ok(w?.versions?.length,'请选择已交作品')
+  teacher();const w=r?.work[one(p.user,M.registrar.keys(ctx.s,M))];ok(w?.versions?.length,'请选择已交作品')
   const row=w.versions.at(-1);ok(row.id===p.id&&!row.feedback,'此版本已处理，请核对最新版本')
   const rubric=p.useRubric===true?[25,30,25,20].map((max,i)=>number(p['dim'+i],0,max)):null
   const fb={at,note:need(p.note,1200),point:clean(p.point,80),revise:p.revise===true,rubric,score:p.revise===true?null:rubric?rubric.reduce((a,b)=>a+b,0):number(p.score,0,100)}
@@ -305,7 +309,7 @@ M.extend(ctx=>{
   ok(!s.contributions.some(x=>x.classId===k.id&&x.privateId===n.id&&x.version===n.version&&!x.withdrawn&&!['returned','rejected'].includes(x.status)),'这个版本已经提交，请勿重复')
   const expiry=M.expiry(p.expiry,at)
   s.contributions.push({id:uid('p'),owner:user,at,course:c.id,classId:k.id,privateId:n.id,version:n.version,title:n.title,text:n.text,
-    credit:p.named===true?actors[user]:'匿名',uses,expiry,status:'pending',live:false,withdrawn:false,history:[],attachment:clean(p.attachment,300)})
+    credit:p.named===true?M.registrar.nameOf(ctx.s,M,user):'匿名',uses,expiry,status:'pending',live:false,withdrawn:false,history:[],attachment:clean(p.attachment,300)})
   break}
  case 'withdrawPost':{const a=ownPost();a.withdrawn=true;a.live=false;a.withdrawnAt=at;break}
  case 'reviewPost':{

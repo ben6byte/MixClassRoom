@@ -86,7 +86,7 @@ test('设计 | 当前班、通用版与另一班分别保存，撤销班级选�
 })
 test('设计 | 只汇总本班在册已交答卷，区分最高档自评与核实，排除开放题、作品、备注及暂存',()=>{
  const {see,doAs,t,prepare}=setup(),cid=newClass(t)
- doAs('admin','enrollAdmin',{id:'li'},cid)
+ doAs('teacher','admit',{id:'li'},cid)
  const {id,request,values}=survey(t,['k1',cid])
  doAs('li','form.answer',request)
  doAs('lin','form.partial',{...request,values:{q2:'仅暂存',q3:['个人练习']}})
@@ -305,11 +305,11 @@ test('设计 | 单文件与两种联测的运行清单一致，先装载问卷�
  assert.ok(html.indexOf('questionnaire.js')<html.indexOf('blueprint.js'))
  assert.ok(html.indexOf('blueprint.js')<html.indexOf('model.js'))
  assert.ok(html.indexOf('forms-ui.js')<html.indexOf('design-ui.js'))
- for(const f of ['blueprint.js','design-ui.js','design-files.js','design.css']){
+ for(const f of ['blueprint.js','design-ui.js','design-files.js','design.css','insights.js','insights-ui.js','studio-core.js','studio-jobs.js','teach-assist.js','registrar.js','roster-ui.js']){
   for(const source of [html,read('server.cjs'),read('members/build.mjs')])assert.ok(source.includes(f))
   assert.ok(require('./portable.cjs').bundle().includes(read(f)))
  }
- assert.match(read('members/pilot/build.mjs'),/'questionnaire.js','blueprint.js','model.js'/)
+ assert.match(read('members/pilot/build.mjs'),/'questionnaire.js','insights.js','blueprint.js','registrar.js','studio-core.js','studio-jobs.js','model.js'/)
 })
 test('设计 | 真实周学时、末周余数和短模块，完整示例仅匹配原项目，教师二次创作优先',()=>{
  const {t,prepare,see}=setup()

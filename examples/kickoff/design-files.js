@@ -17,7 +17,8 @@ function header(src,plan,label){
  const sum=B.total(plan)
  return [
   [src.d.name,src.title,'标准 V'+src.edition,label].filter(Boolean).join('　·　'),
-  '共 '+plan.rows.length+' 次课，已排 '+sum.hours+' / '+src.hours+' 学时（理论 '+sum.theory+'、实践 '+sum.practice+'），每学时 '+plan.minutes+' 分钟。'
+  '共 '+plan.rows.length+' 次课，已排 '+sum.hours+' / '+src.hours+' 学时（理论 '+sum.theory+'、实践 '+sum.practice+'），每学时 '+plan.minutes+' 分钟。',
+  ...(src.survey?['学情依据　《'+src.survey.title+'》V'+src.survey.version+'　已交 '+src.survey.submitted+' / '+src.survey.total+' 份']:[])
  ]
 }
 function tasks(src,plan){
@@ -37,8 +38,12 @@ function summary(src,plan){
  return [...tasks(src,plan),['合计','共 '+plan.rows.length+' 次课',s.weeks+' 周',s.hours,s.theory,s.practice]]
 }
 function details(src,plan){
- return [['周次','课次','项目','任务主题','方案','学时','理论','实践','学习任务','预期成果','教学重点','教学难点','思政要素','课后任务','线上章节','参考模块'],
-  ...plan.rows.map((r,i)=>[r.week,i+1,r.project,r.topic,r.variant,r.hours,r.theory,r.hours-r.theory,r.task,r.outcome,r.focus,r.difficulty,r.civic,r.homework,r.chapter,src.modules.find(m=>m.id===r.moduleId)?.title||''])]
+ return [['周次','课次','项目','任务主题','方案','学时','理论','实践','学习任务','预期成果','教学重点','教学难点','思政要素','课后任务','线上章节','参考模块','本班调课记录'],
+  ...plan.rows.map((r,i)=>[r.week,i+1,r.project,r.topic,r.variant,r.hours,r.theory,r.hours-r.theory,r.task,r.outcome,r.focus,r.difficulty,r.civic,r.homework,r.chapter,src.modules.find(m=>m.id===r.moduleId)?.title||'',reasons(plan,r)[0]?.body||''])]
+}
+function reasons(plan,row){
+ const list=(plan.moves||[]).filter(m=>!row||m.from===row.id||m.to===row.id)
+ return list.length?[{title:'本班调课记录',body:list.map(m=>m.note+'\n'+m.reason+(m.batch?'　参考发放 '+m.batch+' · V'+m.version:'')).join('\n')}]:[]
 }
 function outline(src,plan){
  const items=B.outline.map(([k,title])=>({title,body:plan.outline[k]||'待补充'}))
@@ -47,10 +52,10 @@ function outline(src,plan){
  items[3].body='课程标准 V'+src.edition+'\n'+(src.target||'请先补全课标目标')+'\n目标达成证据\n'+items[3].body
  items[8].table=summary(src,plan)
  items[8].width=[23,27,20,10,10,10]
- return items
+ return items.concat(reasons(plan))
 }
 function schedule(src,plan){
- return [{title:'教学项目与学时分配',table:summary(src,plan),width:[23,27,20,10,10,10]},
+ return [...reasons(plan),{title:'教学项目与学时分配',table:summary(src,plan),width:[23,27,20,10,10,10]},
  {title:'周次、学习任务与评价',table:[['周次与学时','项目与学习任务','重点与难点','成果与思政要素','课后安排'],
   ...plan.rows.map((r,i)=>['第 '+r.week+' 周\n第 '+(i+1)+' 次课\n'+nHours(r),[r.project,r.topic,r.variant,r.task].filter(Boolean).join('\n'),
    '重点　'+r.focus+'\n难点　'+r.difficulty,'成果　'+r.outcome+'\n思政　'+r.civic,[r.homework,r.chapter].filter(Boolean).join('\n')])],width:[14,26,20,23,17]}]
@@ -61,7 +66,7 @@ function unit(src,plan,r,resources){
  const pairs=rows=>rows.map(([k,v])=>k+'　'+(v||'待填写')).join('\n')
  return [
   {title:'单元信息',body:topic(r,i)+'\n第 '+r.week+' 周 · '+nHours(r)+' · '+B.minutesOf(plan,r)+' 分钟\n项目　'+r.project+'\n参考模块　'+(src.modules.find(m=>m.id===r.moduleId)?.title||'暂未指定')+'\n'+u.professional},
-  {title:'学习任务与成果',body:pairs([['学习任务',r.task],['交付成果',r.outcome],['导入问题',u.question]])},
+  ...reasons(plan,r),{title:'学习任务与成果',body:pairs([['学习任务',r.task],['交付成果',r.outcome],['导入问题',u.question]])},
   {title:'单元目标与重难点',body:pairs([['单元目标',u.goal],['教学重点',r.focus],['教学难点',r.difficulty],['思政要素',r.civic]])},
   {title:'授课流程',body:'已排 '+u.flow.reduce((n,x)=>n+x.minutes,0)+' 分钟 · '+u.mode,table:[['环节与时间','教师活动','学生活动','设计意图','资源与活动'],...u.flow.map(s=>[s.title+'\n'+s.minutes+' 分钟',s.teacher,s.student,s.why,[s.kind,used(s)].filter(Boolean).join('\n')])],width:[15,25,25,18,17]},
   {title:'板书与呈现',body:u.board},
@@ -119,7 +124,7 @@ function worksheet(values,widths,title,meta){
  const cols=widths.map((width,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+width+'" customWidth="1"/>').join('')
  const rows=[[title],[meta],...values].map((cells,i)=>{
   const lineCount=(t,j)=>String(t??'').split('\n').reduce((n,x)=>n+Math.max(1,Math.ceil([...x].reduce((a,c)=>a+(c.charCodeAt(0)>255?2:1),0)/(widths[j]-2))),0)
-  const h=i===0?31:i===1?40:i===2?28:Math.min(405,Math.max(30,Math.max(...cells.map(lineCount))*17+9))
+  const h=i===0?31:i===1?Math.max(40,meta.split('\n').length*18+5):i===2?28:Math.min(405,Math.max(30,Math.max(...cells.map(lineCount))*17+9))
   const parts=cells.map((v,j)=>{
    const loc=col(j)+(i+1)
    const s=i===0?1:i===1?2:i===2?3:i%2?0:4
@@ -143,7 +148,7 @@ function excel(src,plan,meta){
   [main]:xml+'<workbook xmlns="'+sheet+'" xmlns:r="'+office+'"><sheets><sheet name="项目与学时" sheetId="1" r:id="rId1"/><sheet name="周次授课计划" sheetId="2" r:id="rId2"/></sheets></workbook>',
   'xl/_rels/workbook.xml.rels':xml+'<Relationships xmlns="'+rel+'"><Relationship Id="rId1" Type="'+office+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+office+'/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+office+'/styles" Target="styles.xml"/></Relationships>',
   [sty]:styles,[s1]:worksheet(summary(src,plan),[30,34,27,11,11,11],src.d.name+' · 项目与学时分配',meta.join('\n')),
-  [s2]:worksheet(details(src,plan),[9,9,24,28,15,9,9,9,32,27,26,26,25,28,22,24],src.d.name+' · 周次授课计划',meta.join('\n'))})
+  [s2]:worksheet(details(src,plan),[9,9,24,28,15,9,9,9,32,27,26,26,25,28,22,24,42],src.d.name+' · 周次授课计划',meta.join('\n'))})
 }
 function make(src,raw,kind,options={}){
  if(!Object.hasOwn(names,kind))throw Error('请先选择导出内容。')

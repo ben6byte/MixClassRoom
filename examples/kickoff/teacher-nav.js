@@ -190,7 +190,7 @@ pages.activities=v=>{
 function resourceHint(item,v,assets){
  const total=assets.length,ppt=assets.filter(a=>a.format==='PPT').length
  return {chapters:units(v).length+' 个教学模块',graph:'节点与关联',materials:total+' 份可用资料',
- slides:ppt+' 份 PPT',knowledge:'按图谱与类型查找',questions:'本课观察问题',work:'课次实践任务',
+ slides:ppt+' 份 PPT',knowledge:'按图谱与类型查找',questions:'本课观察问题',work:(v.deliveries?.filter(t=>t.classId===v.classId).length||0)+' 项发放 · 收件与评价',
  exam:'待接入',activity:'课堂与调研',practice:'待接入',classroom:'待接入',agents:'待接入'}[item.id]
 }
 const pendingText={exam:'独立组卷、考试场次和试卷保密尚未接入。',practice:'AI 实践训练和过程反馈尚未接入。',classroom:'多环节 AI 课堂编排尚未接入。',agents:'教学智能体配置与授权尚未接入。'}
@@ -213,6 +213,7 @@ pages.resource=v=>{
 handlers.tnLibrary=({id})=>{
  const item=libraries.find(a=>a.id===id),v=K.view
  if(!item||!K.teacher())return
+ if(id==='work'&&K.studio)return handlers.wJobs({})
  if(item.pending)return show(item.name,tag('待接入')+para(pendingText[id])+sub('此入口仅供界面评审，未创建、发放或修改任何内容。')+
   (id==='exam'?go('查看课次任务','tasks'):go('查看现有助教工具','assistant')))
  if(id==='chapters')return show('课程章节',sub('按课程标准中的教学模块展示。学习章节的独立编排仍待接入。')+
@@ -221,7 +222,7 @@ handlers.tnLibrary=({id})=>{
  if(id==='slides'){
   const ppt=ready(v).filter(a=>a.format==='PPT')
   return show(item.name,sub('来自资料库的可用 PPT，可引用到当前备课草稿。')+
-   (ppt.map(a=>row(a.title,a.source,v.draft.resourceIds.includes(a.id)?tag('已引用','green'):btn('引用到草稿','link',{id:a.id},'soft'))).join('')||sub('还没有可用 PPT。'))+
+   (ppt.map(a=>row(a.title,a.source,K.studio?btn('加入备课环节','wSelectFile',{id:a.id},'soft','plus'):v.draft.resourceIds.includes(a.id)?tag('已引用','green'):btn('引用到草稿','link',{id:a.id},'soft'))).join('')||sub('还没有可用 PPT。'))+
    '<div class="actions">'+jumpButton('materials')+jumpButton('prep','primary')+'</div>')
  }
  if(id==='questions'||id==='work'){
@@ -276,7 +277,7 @@ pages.insights=v=>{
  const bars=lines.map(([title,value,total])=>'<div class="tn-measure"><span>'+title+'</span>'+
   '<progress aria-label="'+title+'" max="'+(total||1)+'" value="'+value+'"></progress><b>'+value+' / '+total+'</b></div>').join('')
  const roomPick=(v.history||[]).length>1?'<select data-switch="roomId" aria-label="选择课堂">'+K.opts(v.history.map((q,i)=>[q.id,'课堂 '+(i+1)+(q.active?' · 进行中':' · '+day(q.started))]),v.roomId)+'</select>':''
- return section('学情统计',jumpButton('inquiry','')+go('评价与复盘','grade','primary','stats'),
+ return section('学情统计',btn('学情分析','qixOpen',{},'soft','stats')+jumpButton('inquiry','')+go('评价与复盘','grade','primary','stats'),
   measures([['本班学生',s.students,'classes','group'],['本班问卷',s.surveys.length,'inquiry','kbSurvey'],['授课记录',v.history.length,'live','tActivity'],['待批作品',s.submissions-s.marked,'grade','edit']])+
   panel('课堂学情',r?sub((v.version?.body?.lesson||'课堂')+' · '+day(r.started)+' · 仅教师可见')+bars:
    K.blank('本班暂无课堂数据','开始授课后，可按课堂查看回应、提交与批阅进度。',go('查看教学活动','activities')),roomPick)+
