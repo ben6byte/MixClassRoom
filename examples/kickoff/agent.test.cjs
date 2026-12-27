@@ -1281,3 +1281,246 @@ test('服务端 401 不重试、不回显服务响应。更换密钥并从钥匙
  const after=await b.get()
  for(const k of ['revision','formDrafts','formAnswers','campaigns'])assert.deepEqual(after[k],before[k])
 })
+
+const convert=require('./agent/survey-convert.cjs')
+const whole='全部修改为选择题和判断题，其他题型都取消'
+const fakePlan=()=>Q.cleanPlan(Q.starter({name:'虚构的练习课'}))
+const surveyScope={course:'c1',classId:'k1',draftId:'',draftRev:0}
+const answerFor=({id,n,target})=>{
+ const type=target||(['single','multiple','yesno'][n%3])
+ return type==='yesno'?{id,type,title:'你是否练习过第 '+n+' 项技能？'}:
+  {id,type,title:'第 '+n+' 项技能会怎样练习？',options:['结伴练习','独立尝试','尚未尝试']}
+}
+const providerMessage=x=>({data:Buffer.from(JSON.stringify({choices:[{message:{content:typeof x==='string'?x:JSON.stringify(x)}}]}))})
+async function surveyFixture(t,reply,{daily=15,plan=fakePlan(),root=temp(t),name='model-fixture'}={}){
+ const calls=[]
+ const transport=async(url,opts)=>{
+  assert.equal(url,'https://api.deepseek.com/chat/completions')
+  assert.ok(opts.headers.authorization==='Bearer fixture-only')
+  const body=JSON.parse(opts.body)
+  assert.equal(body.model,name)
+  const data=JSON.parse(body.messages[1].content)
+  calls.push(data)
+  return providerMessage(await reply(data,calls.length,opts.signal))
+ }
+ const api=await fixture(t,root,{transport})
+ const m={...C.defaults().model,base:'https://api.deepseek.com',name,policy:'ask',daily}
+ await api.call('settings',{revision:0,part:'model',data:m,token:'fixture-only'})
+ const opts={...surveyScope,revision:1,model:m.name,address:m.base}
+ const prepare=(p={},code=200)=>api.call('survey-prepare',{...opts,plan,input:whole,...p},code)
+ const run=(a,p={},code=200)=>api.call('survey-run',{...opts,id:a.id,approved:true,consented:true,limit:a.limit,...p},code)
+ const status=(a,p={},code=200)=>api.call('survey-status',{...surveyScope,id:a.id,source:plan,...p},code)
+ const find=(p={})=>api.call('survey-find',{...surveyScope,source:plan,...p})
+ const waitFor=async a=>{
+  for(let i=0;i<100;i++){
+   const item=await status(a)
+   if(item.status!=='running')return item
+   await delay(10)
+  }
+  throw Error('后台改题任务未按时完成')
+ }
+ return {api,calls,prepare,run,status,waitFor,find,plan,opts}
+}
+test('整卷转换先识别范围，只把需要改写的题交给模型，保护分节、顺序和必答',async t=>{
+ assert.deepEqual(convert.targets(whole),['single','multiple','yesno'])
+ assert.deepEqual(convert.targets('整份问卷统一改成单选题。'),['single'])
+ assert.deepEqual(convert.targets('请把全部题目都改成判断题'),['yesno'])
+ for(const input of ['只把第2题改为单选题','增加两道选择题','不要全部改成选择题','不要全部修改为选择题和判断题','把所有问答题改为选择题','将第3题修改为判断题','移除所有选项','把每道题设为必答'])assert.deepEqual(convert.targets(input),[],input)
+ const {api,calls,prepare,run,waitFor,find,plan}=await surveyFixture(t,async a=>({questions:a.questions.map(answerFor).reverse()}))
+ const before=await api.get()
+ const a=await prepare({student:'学生机密',plan:{...plan,answers:['私人记录']}})
+ assert.equal(calls.length,0)
+ assert.equal(a.summary.keep,4);assert.equal(a.summary.total,16)
+ assert.deepEqual(a.summary.direct,[7,12])
+ assert.deepEqual(a.summary.batches,[[1,2,3,4,5],[6,8,9,10,16]])
+ assert.equal(a.limit,4)
+ assert.equal((await find()).status,'none')
+ await run(a)
+ const out=await waitFor(a)
+ assert.equal(out.status,'ready');assert.equal(out.processed,16);assert.equal(out.total,16)
+ assert.equal(out.calls,2);assert.equal(out.used,2)
+ assert.deepEqual(out.unresolved,[])
+ assert.ok(out.counts.yesno>0&&out.counts.single>0&&out.counts.multiple>0)
+ assert.equal(out.plan.items.filter(q=>q.type!=='section').length,16)
+ assert.equal(chat.differences(plan,out.plan).length,12)
+ assert.deepEqual(out.plan.items.map(q=>[q.id,q.required,q.when]),plan.items.map(q=>[q.id,q.required,q.when]))
+ assert.deepEqual(out.plan.items.filter(q=>q.type==='section'),plan.items.filter(q=>q.type==='section'))
+ assert.deepEqual(out.plan.items.find(q=>q.id==='q9').options,plan.items.find(q=>q.id==='q9').options)
+ assert.deepEqual(out.plan.items.find(q=>q.id==='q15').options,plan.items.find(q=>q.id==='q15').options)
+ assert.ok(out.plan.items.every(q=>['single','multiple','yesno','section'].includes(q.type)))
+ assert.ok(calls.every(c=>c.request===whole))
+ assert.deepEqual(calls.flatMap(c=>c.questions.map(x=>x.n)),[1,2,3,4,5,6,8,9,10,16])
+ assert.doesNotMatch(JSON.stringify(calls),/学生机密|私人记录|fixture-only|虚构的练习课|answers|course|classId/)
+ assert.deepEqual((await find()).plan,out.plan)
+ const after=await api.get()
+ for(const k of ['revision','formDrafts','campaigns','formAnswers'])assert.deepEqual(before[k],after[k])
+ await run(a);assert.equal(calls.length,2)
+})
+test('批量遗漏、填空线、选项缺失和重复只补改错题，模型多余字段不能替换原件',async t=>{
+ const {calls,prepare,run,waitFor}=await surveyFixture(t,async(data,i)=>{
+  const questions=data.questions.map(answerFor)
+  if(i===1){
+   questions[0]={id:questions[0].id,type:'single',title:'示例题'}
+   questions[1].title='你的答案是____。'
+   questions[2]={id:questions[2].id,type:'multiple',title:'使用什么？',options:['相同','相同']}
+   questions[3].required=true
+   questions.push({op:'publish',id:'foreign'})
+  }
+  if(i===2)questions.pop()
+  return {questions}
+ })
+ const a=await prepare();await run(a);const result=await waitFor(a)
+ assert.equal(result.status,'ready')
+ assert.equal(calls.length,3);assert.equal(result.repairCount,1)
+ assert.deepEqual(calls[2].questions.map(q=>q.n),[1,2,3,4,16])
+ assert.ok(calls[2].questions.every(q=>q.repair))
+ assert.equal(result.plan.items.length,19)
+ assert.ok(!JSON.stringify(result.plan).includes('____'))
+})
+test('补改有上限，部分成功不可冒充完整；按剩余题继续不会重发已经通过的题',async t=>{
+ const {prepare,run,waitFor,calls}=await surveyFixture(t,async(d,i)=>({questions:d.questions.filter(q=>i>=5||q.n!==1).map(answerFor)}))
+ const a=await prepare()
+ await run(a)
+ const r=await waitFor(a)
+ assert.equal(r.status,'partial');assert.equal(r.calls,4);assert.equal(r.repairCount,2)
+ assert.equal(r.processed,15);assert.equal(r.unresolved[0].n,1)
+ assert.ok(calls.slice(2).every(d=>d.questions.length===1))
+ const b=await prepare({plan:r.plan,source:fakePlan()})
+ assert.deepEqual(b.summary.batches,[[1]])
+ await run(b)
+ const s=await waitFor(b)
+ assert.equal(s.status,'ready');assert.equal(s.processed,16)
+ assert.equal(s.calls,1);assert.equal(calls.length,5)
+ assert.equal(s.plan.items.filter(q=>q.type==='section').length,3)
+})
+
+test('教师确认绑定具体任务、版本、地址、模型和次数，拒绝越界或重复外发',async t=>{
+ const {prepare,run,api,find,status,calls,waitFor,plan}=await surveyFixture(t,async d=>({questions:d.questions.map(answerFor)}))
+ await prepare({classId:'不存在'},400)
+ await prepare({draftId:'其他问卷',draftRev:1},400)
+ await prepare({revision:0},400)
+ await prepare({user:'student'},400)
+ const a=await prepare()
+ for(const p of [{consented:false},{approved:false},{limit:1},{address:'https://example.com'},{revision:0},{model:'other'},{course:'not-c1'},{user:'student'}])await run(a,p,400)
+ assert.equal(calls.length,0)
+ await Promise.all([run(a),run(a)])
+ const done=await waitFor(a)
+ assert.equal(calls.length,2)
+ assert.deepEqual(calls,a.outbound)
+ assert.deepEqual((await find()).plan,done.plan)
+ await status(a,{classId:'其他班'},400)
+ await status(a,{draftRev:1},400)
+ await status(a,{user:'student'},400)
+ const changed={...plan,title:'另一份草稿'}
+ for(const r of [await status(a,{source:changed}),await find({source:changed})]){
+  assert.equal(r.different,true)
+  for(const k of ['input','plan','source','outbound'])assert.ok(!(k in r))
+ }
+ const ref={...surveyScope,id:a.id}
+ await api.call('survey-recover',ref,400)
+ await api.call('survey-recover',{...ref,user:'student',confirmed:true},400)
+ const recover=await api.call('survey-recover',{...ref,confirmed:true})
+ assert.deepEqual(recover.source,plan);assert.deepEqual(recover.task.plan,done.plan)
+ await api.call('survey-dismiss',ref)
+ assert.equal((await find()).status,'none')
+ await run(a,{},400);assert.equal(calls.length,2)
+})
+test('离开浏览器、重新查询和重复提交不打断任务，仅明确停止或改配置中止后续调用',async t=>{
+ let aborted=0
+ const {api,prepare,run,find,status,plan,calls}=await surveyFixture(t,async(d,i,signal)=>new Promise((resolve,reject)=>{
+  signal.addEventListener('abort',()=>{aborted++;reject(Error('aborted'))},{once:true})
+ }))
+ const a=await prepare(),b=await prepare()
+ const live=await run(a)
+ assert.equal(live.status,'running')
+ assert.equal((await find()).processed,6)
+ assert.equal((await status(a)).calls,1)
+ await run(a)
+ await run(b,{},400)
+ await prepare({},400)
+ assert.equal(calls.length,1)
+ const ref={...surveyScope,id:a.id,source:plan}
+ await api.call('survey-dismiss',ref,400)
+ await api.call('survey-stop',{...ref,user:'student'},400)
+ await api.call('survey-stop',{...ref,classId:'other'},400)
+ assert.equal(aborted,0)
+ const stopped=await api.call('survey-stop',ref)
+ assert.equal(stopped.status,'stopped')
+ assert.equal(aborted,1)
+ assert.equal((await status(a)).status,'stopped')
+ assert.equal((await run(a)).status,'stopped')
+ assert.equal(calls.length,1)
+ await run(b)
+ assert.equal((await find()).status,'running')
+ const cfg=(await api.call('state',{})).config
+ await api.call('settings',{revision:cfg.revision,part:'model',data:cfg.model})
+ assert.equal(aborted,2)
+ assert.equal((await status(b)).status,'stopped')
+ assert.equal(calls.length,2)
+})
+test('鉴权异常不重复扣次，不展示第三方错误正文，保留本机转换与未改题号',async t=>{
+ const {prepare,run,waitFor,calls}=await surveyFixture(t,async()=>{throw Object.assign(Error('PRIVATE UPSTREAM'),{httpStatus:401})})
+ const a=await prepare();await run(a)
+ const item=await waitFor(a)
+ assert.equal(item.status,'partial')
+ assert.equal(item.processed,6)
+ assert.equal(item.code,'MODEL_KEY_REJECTED')
+ assert.match(item.message,/401/)
+ assert.doesNotMatch(JSON.stringify(item),/PRIVATE UPSTREAM|fixture-only/)
+ assert.equal(item.unresolved.length,10)
+ assert.equal(calls.length,1)
+ assert.equal(item.repairCount,0)
+})
+test('调用预算先检查再执行，每次补改均计入剩余次数，零外发转换无需余额',async t=>{
+ const {prepare,run,waitFor,status,calls}=await surveyFixture(t,async d=>({questions:d.questions.slice(1).map(answerFor)}),{daily:2})
+ const a=await prepare()
+ assert.equal(a.limit,2)
+ await run(a);const item=await waitFor(a)
+ assert.equal(item.unresolved.length,2)
+ assert.equal(calls.length,2)
+ await prepare({},400)
+ const plan={...fakePlan(),items:[{...Q.field('dropdown','qx','希望怎样上课？'),options:['线上','线下']}]}
+ const local=await prepare({plan})
+ assert.equal(local.limit,0)
+ await run(local,{approved:false});const out=await status(local,{source:plan})
+ assert.equal(out.plan.items[0].type,'single');assert.equal(out.calls,0)
+ assert.equal(calls.length,2)
+})
+test('已保存问卷任务按版本隔离，不能向新版本取回旧结果',async t=>{
+ const {api,prepare,run,calls,plan}=await surveyFixture(t,async d=>({questions:d.questions.map(answerFor)}))
+ await api.change('form.save',{plan})
+ const f=(await api.get()).formDrafts.at(-1)
+ const saved={draftId:f.id,draftRev:f.rev}
+ const a=await prepare(saved)
+ await run(a,{},400)
+ await run(a,saved)
+ await api.change('form.save',{plan:{...plan,title:'新的问卷'},id:f.id,rev:f.rev})
+ await api.call('survey-recover',{...surveyScope,...saved,id:a.id,confirmed:true},400)
+ assert.equal((await api.call('survey-find',{...surveyScope,...saved,draftRev:f.rev+1,source:plan})).status,'none')
+ assert.equal((await api.get()).formDrafts.at(-1).title,'新的问卷')
+ assert.ok(calls.length<=2)
+})
+test('非整卷要求仍走最小改动，预览可逐项采纳、可全选、不能破坏选项引用',async t=>{
+ const {prepare,run,waitFor,plan,calls}=await surveyFixture(t,async()=>({changes:[
+  {op:'cover',patch:{title:'调整标题'}},{op:'update',id:'q2',patch:{required:true}}
+ ]}))
+ const a=await prepare({input:'调整标题，并将第一题改为必答。'})
+ assert.equal(a.summary,null);assert.equal(a.limit,1)
+ await run(a)
+ const done=await waitFor(a)
+ assert.deepEqual(calls,[a.outbound])
+ assert.equal(done.status,'ready')
+ const rows=chat.differences(plan,done.plan)
+ const select=p=>chat.selectChanges(plan,done.plan,rows,p)
+ assert.deepEqual(select([true,true]),done.plan)
+ assert.throws(()=>select([false,false]),/选择/)
+ assert.equal(select([false,true]).items[1].required,true)
+ assert.equal(select([false,true]).title,plan.title)
+ assert.equal(select([true,false]).items[1].required,false)
+ assert.deepEqual(plan,fakePlan())
+ const base={...plan,items:[Q.field('single','qa','学习方式？'),{...Q.field('long','qb','原因？'),when:{id:'qa',equals:'选项一'}}]}
+ const after={...plan,items:[]}
+ const changes=chat.differences(base,after)
+ assert.throws(()=>chat.selectChanges(base,after,changes,[true,false]),/显示条件/)
+ assert.deepEqual(chat.selectChanges(base,after,changes,[false,true]).items,[base.items[0]])
+})

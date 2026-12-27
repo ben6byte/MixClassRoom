@@ -8,6 +8,7 @@ const {keyRequired}=require('./providers.js')
 const {request}=require('./net.cjs')
 const memory=require('./memory.cjs')
 const survey=require('./survey.cjs')
+const {surveyTasks}=require('./survey-tasks.cjs')
 const {probe}=require('./connection.cjs')
 const {createReaders}=require('./media.cjs')
 const {buildSamples}=require('./samples.cjs')
@@ -42,13 +43,24 @@ function localAgent(root,options={}){
  const samples=()=>sampleFiles??=buildSamples(path.join(root,'samples')).catch(e=>{sampleFiles=null;throw e})
  const queue=tasks({root,store,readers,secrets,samples,transport,port:()=>port,getCourse})
  const canUseModel=m=>!!(permitsModel(m)&&(m.name||m.asr||m.vision)&&(!keyRequired(m)||secrets.model))
- const ready=()=>({config:store.config(),capabilities:readers.capabilities,hasModel:!!secrets.model,hasMcp:!!secrets.mcp,
+ const ready=()=>({config:store.config(),capabilities:readers.capabilities,surveyTasks:true,hasModel:!!secrets.model,hasMcp:!!secrets.mcp,
   modelAccess:{...keys.status(),viewer:!!options.viewModelKey},used:store.calls(),canModel:canUseModel(store.config().model),jobs:queue.snapshot()})
  const current=p=>{
   const cfg=store.config()
   ok(cfg.revision===p.revision,'设置已更新，请重新打开后核对。')
   return cfg
  }
+ const edits=surveyTasks({getCourse,store,
+  checkAccess(p){
+   const cfg=current(p),m=cfg.model
+   requireModelKey(m,secrets.model)
+   ok(canUseModel(m)&&p.address===m.base,'请核对 API 地址、密钥与调用范围。')
+   ok(p.model&&[m.name,...m.alternatives||[]].includes(p.model),'请在设置中选择已配置的文字模型。')
+   return cfg
+  },
+  clientFor:(cfg,signal,spend)=>modelClient(cfg.model,secrets.model,{guardPort:port,signal,spend,
+   transport:(url,extras)=>transport(url,{...extras,proxyHosts:cfg.proxyHosts})})
+ })
  const pinned=id=>getState().courses.some(c=>c.resources.some(f=>f.agent?.jobId===id))
  const settings=(p,cfg)=>{
   const part=p.part
@@ -67,6 +79,7 @@ function localAgent(root,options={}){
   if(part==='model')keys.save(cfg,next,p,change)
   else store.set('config',next)
   if(change!==undefined)secrets[part]=change
+  edits.cancel()
   for(const c of controls)c.abort()
   discovered=[]
   return ready()
@@ -168,6 +181,7 @@ function localAgent(root,options={}){
  }
  async function api(op,p,bytes,res){
   if(op==='state')return ready()
+  if(['survey-prepare','survey-run','survey-find','survey-status','survey-recover','survey-stop','survey-dismiss'].includes(op))return edits.api(op,p)
   if(op==='memory'){
    const c=getCourse(p.course)
    ok(c,'请先进入课程。')
@@ -194,6 +208,7 @@ function localAgent(root,options={}){
    const allowed=discovered.filter(t=>t.ready&&p.fingerprints.includes(t.fingerprint))
    ok(allowed.length===p.fingerprints.length,'工具未完成检查或需要写权限，不能启用。')
    for(const c of controls)c.abort()
+   edits.cancel()
    cfg.mcp.allowed=allowed;cfg.revision++;store.set('config',cfg)
    return ready()
   }
@@ -277,6 +292,7 @@ function localAgent(root,options={}){
   return next
  }
  function close(){
+  edits.close()
   queue.stop()
   for(const c of controls)c.abort()
   demo?.close()

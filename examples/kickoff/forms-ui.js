@@ -209,14 +209,19 @@ function editBindings(v,s){
   ev.preventDefault();target.classList.remove('qb-over')
   move(ev.dataTransfer.getData('text/plain'),scopeId(s,target.dataset.ref))
  }
- K.surveyChat.mount(s,(plan,id)=>{
+ K.surveyChat.mount(s,(plan,id,message)=>{
   if(s!==state()||s.tab!=='design')return
   const edited=Q.cleanPlan(plan)
   before()
   s.plan={...s.plan,...edited}
   s.focus=edited.items.some(q=>q.id===id)?id:''
   paint(s.focus)
-  K.note('已应用到草稿，可以撤销。保存后再决定是否发放。')
+  K.note(message||'已应用到草稿，可以撤销。保存后再决定是否发放。')
+ },q=>{
+  if(s!==state()||s.tab!=='design'||K.user!=='teacher')return
+  if(!count(q))return K.fail('请先添加题目。')
+  s.preview={q,values:{},review:true}
+  preview(q,innerWidth<600)
  })
 }
 const templates=[['blank','空白问卷','自由添加题目与分节'],['entry','开课学情调研','课程目标、AI 应用、学习习惯与模式'],['ai','AI 应用能力','学习系统、游戏开发与证据核实'],['habit','学习习惯与模式','学习频率、学习方式与需求'],['feedback','课后反馈','评分、排序与改进意见']]
@@ -479,7 +484,7 @@ function preview(q,phone=false){
  show('学生预览','<div class="qb-line"><small>仅预览，填写内容不会提交</small><div class="qb-actions">'+
  pressed(B('电脑','qbDevice',{phone:false},'soft'),!phone)+pressed(B('手机','qbDevice',{phone:true},'soft'),phone)+'</div></div>'+
  '<div class="qb-preview '+(phone?'qb-phone':'')+'">'+answerMarkup(q,preview.values)+'</div>'+
- '<div class="qb-actions qb-stick">'+B('检查填写','qbValidate',{},'soft')+B('完成预览','close',{},'primary')+'</div>')
+ '<div class="qb-actions qb-stick">'+B('检查填写','qbValidate',{},'soft')+(preview.review?B('返回核对','sqBack',{},'primary'):B('完成预览','close',{},'primary'))+'</div>')
  watchAnswer($('dialog .qb-answer'),q,preview.values,()=>{})
 }
 Object.assign(H,{

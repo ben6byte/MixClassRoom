@@ -44,7 +44,37 @@ function quickEdit(plan,input,focus,draft,template){
  }
  return Q.cleanPlan(next)
 }
-if(typeof module==='object'&&module.exports){module.exports={quickEdit,differences};return}
+// Build a fresh, validated plan for just the accepted changes. Never mutate the teacher's draft.
+function selectChanges(before,after,rows,picks){
+ if(!rows.length||rows.length!==picks.length||!picks.some(Boolean))throw Error('请先选择要应用的修改。')
+ if(picks.every(Boolean))return Q.cleanPlan(after)
+ const next=structuredClone(before),items=next.items,insert=new Set()
+ const remove=id=>{
+  const i=items.findIndex(q=>q.id===id)
+  if(i>=0)items.splice(i,1)
+ }
+ for(const [i,r] of rows.entries()){
+  if(!picks[i])continue
+  if(r.kind==='问卷标题')next.title=r.value
+  else if(r.kind==='问卷说明')next.intro=r.value
+  else if(r.kind==='删除')remove(r.old.id)
+  else if(r.kind==='修改')items[items.findIndex(q=>q.id===r.old.id)]=structuredClone(r.value)
+  else{
+   if(r.old)remove(r.old.id)
+   insert.add(r.value.id)
+  }
+ }
+ let previous=''
+ for(const q of after.items){
+  if(insert.has(q.id)){
+   const idx=items.findIndex(x=>x.id===previous)
+   items.splice(idx+1,0,structuredClone(q))
+  }
+  if(items.some(x=>x.id===q.id))previous=q.id
+ }
+ return Q.cleanPlan(next)
+}
+if(typeof module==='object'&&module.exports){module.exports={quickEdit,differences,selectChanges};return}
 const {esc:E,handlers:H,btn:B,$,show,sub}=K
 Object.assign(paths,{
  qbMic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0V5zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3',
@@ -72,7 +102,7 @@ function composer(s){
 function description(q,plan){
  if(typeof q==='string')return E(q||'（空）')
  const values=[Q.types[q.type],q.type!=='section'&&(q.required?'必答':'选答'),q.help]
- if(q.options)values.push('选项　'+q.options.join(' / '))
+ if(q.options||q.type==='yesno')values.push('选项　'+Q.optionsOf(q).join(' / '))
  if(q.rows)values.push('矩阵行　'+q.rows.join(' / '))
  if(q.limit)values.push('最多 '+q.limit+' 字')
  if(q.type==='multiple')values.push('可选 '+q.min+' 至 '+(q.max||q.options.length)+' 项')
@@ -81,18 +111,45 @@ function description(q,plan){
  if(q.when)values.push('显示条件　'+plan.items.find(x=>x.id===q.when.id)?.title+' 选择「'+q.when.equals+'」')
  return '<strong>'+E(numberAt(plan,q)+'　'+q.title)+'</strong>'+values.filter(Boolean).map(v=>'<span>'+E(v)+'</span>').join('')
 }
+function verdict(t){
+ if(!t?.summary)return ''
+ return '题型核对 '+t.processed+'/'+t.total+'　·　'+t.summary.types.map(key=>Q.types[key]+' '+(t.counts?.[key]||0)).join('　')
+}
 function reviewBody(a){
- return '<div class="sq-review">'+sub(a.model+'　·　'+a.rows.length+' 处变化')+
-  '<p class="sq-request">'+E(a.request)+'</p><div class="sq-changes">'+a.rows.map(row=>'<section><b>'+E(row.kind)+'</b>'+
-   (row.old!==undefined?'<div class="sq-old"><em>原来</em><div>'+description(row.old,a.before)+'</div></div>':'')+
-   (row.value!==undefined?'<div class="sq-new"><em>改后</em><div>'+description(row.value,a.plan)+'</div></div>':'')+'</section>').join('')+
-  '</div><div class="sq-review-foot">'+B('放弃建议','sqDiscard',{},'text')+B('继续调整','sqRevise',{},'soft')+B('应用到草稿','sqUse',{},'primary','qbTick')+'</div></div>'
+ const task=a.task,details=task?.summary
+ const warnings=[...task?.notices||[],...task?.unresolved?.map(x=>'第 '+x.n+' 题　'+x.reason)||[]]
+ const meta=[a.model,a.rows.length+' 处修改',task?.calls?'模型调用 '+task.calls+' 次':''].filter(Boolean)
+ return '<div class="sq-review">'+sub(meta.join('　·　'))+
+  (details?'<div id="sq-audit" class="sq-audit'+(task.unresolved?.length?' sq-incomplete':'')+'">'+E(verdict(task))+'</div>':'')+
+  '<div class="sq-toolbar"><label><input type="checkbox" id="sq-all">全选</label><span id="sq-picked" aria-live="polite"></span>'+B('学生预览','sqPreview',{},'text','person')+'</div>'+
+  '<div class="sq-changes"><p class="sq-request">'+E(a.request)+'</p>'+
+  (task?.message?'<p role="status">'+E(task.message)+'</p>':'')+
+  (warnings.length?'<ul class="sq-notices">'+warnings.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul>':'')+
+  a.rows.map((row,i)=>{
+   const item=row.value||row.old,desc=item?.id?numberAt(row.value?a.plan:a.before,item):row.kind
+   return '<section><label><input type="checkbox" data-pick="'+i+'" aria-label="选用'+E(desc)+'的修改" '+(a.picks[i]?'checked':'')+'><b>'+E(row.kind)+'</b></label>'+
+    (row.old!==undefined?'<div class="sq-old"><em>原来</em><div>'+description(row.old,a.before)+'</div></div>':'')+
+    (row.value!==undefined?'<div class="sq-new"><em>改后</em><div>'+description(row.value,a.plan)+'</div></div>':'')+'</section>'
+  }).join('')+'</div><div class="sq-feedback" role="alert"></div><div class="sq-review-foot">'+B('放弃建议','sqDiscard',{},'text')+
+  (task?.unresolved?.length?B('继续补改','sqRetry',{},'soft'):B('继续调整','sqRevise',{},'soft'))+
+  B('应用到草稿','sqUse',{},'primary','qbTick')+'</div></div>'
+}
+function consentBody(task,input,model,m){
+ const info=task.summary
+ const summary=info?'<div class="sq-audit">共 '+task.total+' 题　·　保留 '+info.keep+' 题　·　本机转换 '+info.direct.length+' 题　·　模型改写 '+info.batches.flat().length+' 题</div>'+
+  '<ol class="sq-batches">'+info.batches.map(b=>'<li>第 '+b.join('、')+' 题</li>').join('')+'</ol>'+
+  sub('分 '+info.batches.length+' 批发送。'+(task.repairLimit?'仅对漏题或格式不合格的题目补改，最多再调用 '+task.repairLimit+' 次。':'不自动补改。')):''
+ return sub(model+' · '+m.base)+'<h3>修改要求</h3><p class="sq-request">'+E(input)+'</p>'+summary+
+  '<p><strong>本次最多调用 '+task.limit+' 次</strong>　今日剩余 '+Math.max(0,m.daily-task.used)+' 次</p>'+
+  sub((info?'仅发送要求和下列待改题目。':'发送要求和当前问卷，包括说明、选项与显示条件。')+'请先移除敏感内容。学生答卷和发放名单不会发送。')+
+  '<details><summary>查看将发送的问卷内容</summary><pre>'+E(JSON.stringify(task.outbound,null,2))+'</pre></details>'+
+  sub('离开页面后本机继续处理。结果暂存 4 小时，重启服务后清除。只有你确认应用才会改动草稿。')
 }
 let current
 function detach(){
  if(current){current.dispose();current=null}
 }
-function mount(s,apply){
+function mount(s,apply,preview){
  const shell=$('.sq-shell')
  if(!shell)return
  const c=s.chat,ask=$('#qb-ask'),menu=shell.querySelector('.sq-menu'),modal=$('#modal')
@@ -128,35 +185,59 @@ function mount(s,apply){
   if(popup)shell.querySelector('[data-sq="'+popup+'"]')?.setAttribute('aria-expanded','false')
   popup='';menu.hidden=true;menu.replaceChildren()
  }
+ const scope=()=>({course:K.view.course,classId:K.view.classId||'',draftId:s.plan.id||'',draftRev:s.plan.rev||0})
+ let timer,sequence=0,starting='',checked=false,reconnecting=false
+ const running=()=>c.task?.status==='running'
+ const busyNow=()=>!!(job||record||starting||running())
+ const keyFault=e=>['MODEL_KEY_MISSING','MODEL_KEY_LOCKED','MODEL_KEY_REJECTED'].includes(e?.code)
+ function forget(id){
+  clearTimeout(timer);sequence++;checked=true;reconnecting=false
+  c.task=null
+  if(id)c.ignored=id
+  if(id)local()?.api('survey-dismiss',{...scope(),id}).catch(()=>{})
+ }
  function invalidated(){
   if(c.preview&&!valid(c.preview)){
    if(!ask.value)setText(c.preview.request)
-   c.preview=null;c.problem='问卷已经改变，之前的建议已失效。请按当前草稿重新提交。'
+   if(c.preview.task&&!running())c.task={...c.preview.task,different:true}
+   c.preview=null;c.problem='问卷已经改变，请核对当前草稿。'
   }
   if(!target())c.focus=''
  }
+ function taskHint(t){
+  if(reconnecting)return '<span>暂时无法获取进度，任务可能仍在运行。</span>'+action('resume','重新连接')
+  if(running()){
+   const info=t.summary?'已核对 '+t.processed+'/'+t.total+' · ':''
+   return '<span class="sq-working">'+ic('ai')+E(info+(t.label||'正在准备问卷'))+'</span>'+
+    (t.different?'<small>草稿已变化</small>':'')
+  }
+  if(t?.different)return '<span>有一份建议基于不同的草稿内容。</span>'+action('restore','取回原稿')+action('ignore','忽略')
+  return ''
+ }
  function status(){
   const hint=shell.querySelector('.sq-message'),context=shell.querySelector('.sq-context')
-  const busy=!!job||!!record
+  const busy=busyNow()
   ask.readOnly=busy
   ask.setAttribute('aria-busy',String(busy))
   const item=target()
   context.innerHTML=item?'<div>'+ic('clip')+'<span>'+E(numberAt(s.plan,item)+' · '+item.title)+'</span>'+icon('unpin','取消引用','cross')+'</div>':''
   const issue=keyIssue(),fix=issue||(c.problem&&c.keyError?'rejected':'')
   const repairButton=fix?action('repair',fix==='locked'?'解锁钥匙串':fix==='missing'||!state()?.hasModel?'补填密钥':'更新密钥'):''
-  hint.innerHTML=job?'<span class="sq-working">'+ic('ai')+E(job.label)+'</span>':
+  const pending=taskHint(c.task)
+  hint.innerHTML=job||starting?'<span class="sq-working">'+ic('ai')+E(starting||job.label)+'</span>':
    record?'<span class="sq-recording">'+ic('qbWave')+'<span id="sq-seconds">'+(record.recorder?'正在录音':'等待麦克风权限')+'</span></span>'+action('stop','取消'):
-   c.problem?'<span>'+E(c.problem)+'</span>'+repairButton+icon('clear','关闭提示','cross'):
-   c.preview?'<span>'+E(c.preview.model)+' · 待确认 '+c.preview.rows.length+' 处修改</span>'+action('review','查看修改')+action('discard','放弃'):
-   issue?'<span>'+(issue==='locked'?'未能读取钥匙串，问卷不会发送。':'已保存 API 地址，请补填密钥后再发送。')+'</span>'+repairButton:''
+   pending||(
+   c.problem?'<span>'+E(c.problem)+'</span>'+repairButton+(c.preview?action('review','查看修改'):'')+icon('clear','关闭提示','cross'):
+   c.preview?'<span>'+E(c.preview.task?.summary?'题型核对 '+c.preview.task.processed+'/'+c.preview.task.total:c.preview.model)+' · 待确认 '+c.preview.rows.length+' 处修改</span>'+action('review','查看修改')+action('discard','放弃'):
+   issue?'<span>'+(issue==='locked'?'未能读取钥匙串，问卷不会发送。':'已保存 API 地址，请补填密钥后再发送。')+'</span>'+repairButton:'')
   const model=selected(),lang=state()?.config.dictation==='api'?'语音转写 API':'本机听写'
   const label=hasLocal()?'本机规则':model||(issue&&state()?.config.model.name)||'选择模型'
   const modelBtn='<button type="button" data-sq="models" title="'+E(model||label)+'" aria-label="选择模型，当前'+E(label)+'" aria-expanded="false" aria-haspopup="true">'+ic('ai')+'<span>'+E(label)+'</span>'+ic('chev')+'</button>'
   shell.querySelector('.sq-picker').innerHTML=modelBtn+(local()&&!model&&!hasLocal()&&!issue?action('settings','配置 API','tnGear','class="sq-config"'):'')
   shell.querySelector('.sq-voice').innerHTML=record?icon('finish','结束录音并转文字','qbStop','sq-finish'):icon('mic','语音输入 · '+lang,'qbMic')
   const send=shell.querySelector('.sq-go')
-  send.innerHTML=job?icon('stop','停止请求','qbStop','sq-submit'):icon('submit','发送修改要求（Enter）','sendUp','sq-submit')
-  if(!job)send.firstElementChild.disabled=!!record||!ask.value.trim()
+  send.innerHTML=running()?icon('halt','停止改题','qbStop','sq-submit'):job?icon('stop','停止请求','qbStop','sq-submit'):icon('submit','发送修改要求（Enter）','sendUp','sq-submit')
+  if(!job&&!running())send.firstElementChild.disabled=busy||!ask.value.trim()
   for(const el of shell.querySelectorAll('.sq-plus,.sq-picker button,[data-sq=mic],[data-sq=unpin]'))el.disabled=busy
   if(record)shell.querySelector('[data-sq=finish]').disabled=!record.recorder
   ask.placeholder=c.preview?'继续调整这份建议，或点“查看修改”确认应用':hasLocal()?'本机规则试改，例如，把第 1 题改为必答':'想怎样修改问卷？例如，增加两道关于 AI 实践的单选题'
@@ -190,29 +271,78 @@ function mount(s,apply){
  }
  function review(){
   invalidated()
-  if(!c.preview){status();return}
-  show('核对问卷修改',reviewBody(c.preview))
+  const a=c.preview
+  if(!a||busyNow()){status();return}
+  show('核对问卷修改',reviewBody(a))
+  const all=$('#sq-all'),checks=Array.from(modal.querySelectorAll('[data-pick]'))
+  const button=modal.querySelector('button[data-a=sqUse]')
+  const changed=()=>{
+   const count=a.picks.filter(Boolean).length
+   all.checked=count===a.rows.length;all.indeterminate=!!count&&!all.checked
+   const inspect=modal.querySelector('[data-a=sqPreview]')
+   inspect.disabled=button.disabled=!count
+   if(a.task?.summary){
+    const target=$('#sq-audit')
+    let display=verdict(a.task)
+    if(!all.checked){
+     try{
+      const plan=count?selectChanges(a.before,a.plan,a.rows,a.picks):a.before
+      const judged=plan.items.filter(q=>q.type!=='section'),types=a.task.summary.types
+      const n=judged.filter(q=>types.includes(q.type)).length
+      display='按当前选择，符合目标题型 '+n+'/'+judged.length+'　·　仍需调整 '+(judged.length-n)+' 题'
+     }catch{display='选中项有依赖冲突，请核对前置题和显示条件。'}
+    }
+    target.textContent=display
+   }
+   button.querySelector('span').textContent=all.checked?'应用到草稿':'应用选中 '+count+' 项'
+   $('#sq-picked').textContent='已选 '+count+' / '+a.rows.length+(all.checked?'':' · 未选项保留原稿')
+   modal.querySelector('.sq-feedback').textContent=''
+  }
+  all.onchange=()=>{for(const box of checks)box.checked=all.checked;a.picks.fill(all.checked);changed()}
+  for(const box of checks)box.onchange=()=>{a.picks[Number(box.dataset.pick)]=box.checked;changed()}
+  changed()
  }
- function present(plan,source,request,model){
+ function present(plan,source,request,model,task=null,open=true){
   if(source!==fingerprint())return problem('问卷已经改变，请按当前草稿重新提交。')
   const before=Q.cleanPlan(s.plan),rows=differences(before,plan)
-  if(!rows.length)return problem('当前问卷已经符合这项要求，没有新的变化。')
-  c.preview={source,request,model,before,plan,rows}
-  c.problem=''
-  setText('')
-  status();review()
+  if(!rows.length){
+   if(task?.unresolved?.length||task?.message)return fault(task)
+   return problem('当前问卷已经符合这项要求，没有新的变化。')
+  }
+  c.preview={source,request,model,before,plan,rows,task,picks:rows.map(()=>true)}
+  c.problem=task?.code?task.message:''
+  c.keyError=keyFault(task)
+  if(ask.value.trim()===request||!task)setText('')
+  status()
+  if(open&&!modal.open&&!document.hidden)review()
  }
- function use(){
+ function use(tryOnly=false){
   const a=c.preview
   if(!valid(a)){modal.close();invalidated();status();return}
-  const first=a.rows.find(r=>r.value?.id)?.value.id
+  let candidate
+  try{
+   candidate=selectChanges(a.before,a.plan,a.rows,a.picks)
+  }catch(e){
+   modal.querySelector('.sq-feedback').textContent='选中的修改不能独立应用。'+e.message;return
+  }
+  if(tryOnly)return preview(candidate)
+  const first=a.rows.find((r,i)=>a.picks[i]&&r.value?.id)?.value.id
+  forget(c.task?.id)
   c.preview=null;c.problem='';c.focus=''
   modal.close()
-  apply(a.plan,first)
+  apply(candidate,first)
  }
  function discard(){
   if(!ask.value&&c.preview?.request)setText(c.preview.request)
+  forget(c.task?.id)
   c.preview=null;c.problem='';modal.close();status();focus()
+ }
+ function retry(){
+  const a=c.preview
+  if(!valid(a)||!a.task?.unresolved?.length)return
+  modal.close()
+  setText(a.request)
+  tryAction(submit)
  }
  function quick(template){
   const draft=c.preview?.plan||Q.cleanPlan(s.plan)
@@ -231,7 +361,7 @@ function mount(s,apply){
   const {send}=approval;approval=null;modal.close();return send()
  }
  async function request(op,p,file,done){
-  if(!active()||job||record)return
+  if(!active()||busyNow())return
   c.keyError=false
   const ticket=job={ctrl:new AbortController(),label:file?'正在转写录音…':p.model+' 正在修改问卷…'}
   c.problem='';status()
@@ -254,8 +384,78 @@ function mount(s,apply){
   }
  }
  const config=tab=>H.tnSettings({tab})
+ function fault(e){
+  c.problem=e.message||'暂时无法改题，输入内容已保留。'
+  c.keyError=keyFault(e)
+  if(c.keyError||c.problem.includes('设置已更新'))local()?.refresh().catch(()=>{})
+  status()
+ }
+ function accept(t,source,open){
+  if(state()&&Number.isFinite(t.used))state().used=t.used
+  reconnecting=false
+  if(t.status==='none'||t.id===c.ignored){
+   c.task=null;status();return
+  }
+  const same=source===fingerprint()&&!t.different
+  c.task=same?t:{id:t.id,status:t.status,different:true,processed:t.processed,total:t.total,label:t.label,summary:t.summary}
+  if(!same){
+   if(!running()&&!t.plan&&['error','stopped','message'].includes(t.status))c.task=null
+   invalidated()
+  }else if(running()){
+   if(!ask.value)setText(t.input)
+   c.problem=''
+  }else if(t.plan&&['ready','partial'].includes(t.status)){
+   present(Q.cleanPlan(t.plan),source,t.input,t.model,t,open)
+   return
+  }else{
+   if(!ask.value)setText(t.input)
+   return fault(t)
+  }
+  status()
+  if(running())timer=setTimeout(()=>observe('status',open),1050)
+ }
+ async function observe(kind='find',open=false){
+  if(!active()||!state()?.surveyTasks||starting)return
+  clearTimeout(timer)
+  const id=c.task?.id,ticket=++sequence,source=fingerprint()
+  let draft
+  try{draft=Q.cleanPlan(s.plan)}catch{
+   if(kind==='find')return
+  }
+  checked=true
+  try{
+   const t=await local().api('survey-'+kind,{...scope(),id,source:draft||null},null,lifetime.signal)
+   if(!active()||ticket!==sequence)return
+   if(source!==fingerprint()&&kind!=='stop')return observe(kind,open)
+   accept(t,source,open)
+  }catch(e){
+   if(!active()||ticket!==sequence)return
+   if(kind==='find'){
+    if(running()){reconnecting=true;status()}
+    return
+   }
+   if(e.message.startsWith('找不到此问卷任务')||e.message.includes('新版本')){
+    c.task=null;reconnecting=false;fault(e)
+   }else{
+    reconnecting=true;status()
+   }
+  }
+ }
+ function restore(){
+  if(!c.task?.different||running())return
+  show('取回任务开始时的问卷',sub('问卷内容有变化。取回后，当前编辑内容会暂存到撤销记录，已有的保存版本和学生收到的问卷不受影响。你还可以再核对并应用建议。')+
+   '<div class="sq-consent-buttons">'+B('取消','close',{},'text')+B('取回并核对','sqRestore',{},'primary')+'</div>')
+ }
+ async function restoreConfirmed(){
+  if(!c.task?.different||running()||starting)return
+  const id=c.task.id,source=fingerprint()
+  const result=await local().api('survey-recover',{...scope(),id,confirmed:true},null,lifetime.signal)
+  if(!active()||!modal.open||!modal.querySelector('[data-a=sqRestore]')||source!==fingerprint()||c.task?.id!==id)return
+  modal.close();c.preview=null;c.task=null;c.problem='';c.ignored=''
+  apply(result.source,'','已取回原稿，当前编辑内容可以撤销恢复。')
+ }
  async function submit(){
-  if(job||record||!ask.value.trim())return
+  if(busyNow()||!ask.value.trim())return
   dismiss();invalidated()
   if(hasLocal())return quick()
   if(keyIssue())return repair()
@@ -264,23 +464,47 @@ function mount(s,apply){
    openMenu('models')
    return
   }
+  if(!state().surveyTasks)return problem('请更新本机教师服务并刷新，再提交改题要求。')
   const cfg=state().config,m=cfg.model
-  const input=ask.value.trim(),plan=c.preview?.plan||Q.cleanPlan(s.plan),source=fingerprint()
-  const ref=plan.items.some(q=>q.id===c.focus)?c.focus:''
+  const input=ask.value.trim(),draft=Q.cleanPlan(s.plan),plan=c.preview?.plan||draft,source=fingerprint()
+  const focus=plan.items.some(q=>q.id===c.focus)?c.focus:''
   const recent=c.preview?.rows.map(r=>r.value?.id).filter(Boolean)
-  const p={address:m.base,revision:cfg.revision,input,model,plan,focus:ref,recent}
-  const run=approved=>{
-   if(source!==fingerprint())return problem('草稿已更新，请核对后重新提交。')
-   return request('survey-edit',{...p,approved},null,result=>{
-    if(result.message)return problem(result.message)
-    present(Q.cleanPlan(result.plan),source,input,model)
-   })
+  const params={...scope(),address:m.base,revision:cfg.revision,model}
+  const matches=()=>active()&&fingerprint()===source&&ask.value.trim()===input&&selected()===model&&state().config.revision===params.revision
+  const ticket=++sequence
+  checked=true;c.keyError=false;c.problem='';reconnecting=false
+  starting='正在本机核对题型与调用范围…';status()
+  let proposal
+  try{
+   proposal=await local().api('survey-prepare',{...params,input,plan,focus,recent,source:draft},null,lifetime.signal)
+  }catch(e){
+   if(active()&&ticket===sequence){
+    starting=''
+    fault(e)
+    if(e.message.includes('已有改题任务'))observe()
+   }
+   return
   }
-  if(new URL(m.base).hostname==='127.0.0.1')return run(false)
-  confirmOnce('确认本次问卷外发',sub(model+' · '+m.base)+
-   '<h3>修改要求</h3><p>'+E(input)+'</p>'+
-   sub('发送本次要求和当前问卷内容，包含题目、选项、说明及显示条件。请先移除敏感内容。学生答卷和发放名单不会发送。')+
-   '<details><summary>查看将发送的问卷内容</summary><pre>'+E(JSON.stringify({title:plan.title,intro:plan.intro,items:plan.items,focus:ref||undefined,recent},null,2))+'</pre></details>',()=>run(true))
+  if(!active()||ticket!==sequence)return
+  starting='';status()
+  if(!matches())return problem('草稿、要求或配置已更新，请核对后重新提交。')
+  const run=async approved=>{
+   if(!matches()||ticket!==sequence)return problem('草稿、要求或配置已更新，请核对后重新提交。')
+   const {limit,id}=proposal
+   starting='正在提交改题任务…';status()
+   try{
+    // Once confirmed the job belongs to the service. Page disposal only detaches the observer.
+    const result=await local().api('survey-run',{...params,id,consented:true,approved,limit})
+    if(!active()||ticket!==sequence)return
+    starting='';accept(result,source,true)
+   }catch(e){
+    if(!active()||ticket!==sequence)return
+    starting='';fault(e)
+    if(e.message.includes('已有任务')||e.message.includes('暂时不可用'))observe()
+   }
+  }
+  if(new URL(m.base).hostname==='127.0.0.1'||!proposal.limit)return run(false)
+  confirmOnce('确认本次问卷外发',consentBody(proposal,input,model,m),()=>run(true))
  }
  function speechSettings(){
   const st=state()
@@ -292,7 +516,7 @@ function mount(s,apply){
   return {mode:native?'native':'api',revision:st.config.revision,address:native?'':m.base,model:native?'':m.asr}
  }
  async function transcribe(file,settings){
-  if(!active()||!file)return
+  if(!active()||!file||busyNow())return
   if(!settings||state()?.config.revision!==settings.revision)return problem('语音设置已变化，请核对后重试。')
   if(!file.size||file.size>8*1024*1024)return problem('请选择 8 MB 以内的有效录音。')
   const run=approved=>request('survey-voice',{...settings,approved},file,result=>{
@@ -320,7 +544,7 @@ function mount(s,apply){
   if(active()){problem(message);focus()}
  }
  async function mic(){
-  if(job||record)return
+  if(busyNow())return
   const settings=speechSettings()
   if(!settings)return config('voice')
   if(!navigator.mediaDevices?.getUserMedia||!globalThis.MediaRecorder){
@@ -377,10 +601,12 @@ function mount(s,apply){
    if(voiceFile)$('#sq-file').click()
    else return config('voice')
   },
-  discard,review,clear:()=>problem(''),repair,submit
+  discard,review,clear:()=>problem(''),repair,submit,
+  halt:()=>observe('stop'),resume:()=>observe(c.task?.id?'status':'find'),restore,
+  ignore:()=>{forget(c.task?.id);c.problem='';status()}
  }
  const ctx=current={
-  use,discard,allow,revise(){modal.close();focus()},
+  use,discard,allow,retry,restoreConfirmed,review,revise(){modal.close();focus()},
   changed(){if(c.preview&&!valid(c.preview)){invalidated();status()}},
   refresh(){
    if(!active())return
@@ -396,11 +622,14 @@ function mount(s,apply){
     if(c.problem?.startsWith('本机设置暂时'))c.problem=''
     c.revision=cfg.revision
    }
+   if(!checked&&state()?.surveyTasks&&!c.preview&&!starting&&!job&&!record){
+    observe(running()?'status':'find')
+   }
    status()
   },
   dispose(){
-   lifetime.abort();approval=null
-   if(modal.open&&modal.querySelector('.sq-review,.sq-consent'))modal.close()
+   clearTimeout(timer);sequence++;lifetime.abort();approval=null
+   if(modal.open&&modal.querySelector('.sq-review,.sq-consent,[data-a=sqRestore],[data-a=sqBack]'))modal.close()
    if(job||record)c.problem='操作已停止，已保留输入内容。'
    job?.ctrl.abort();job=null
    const old=record;record=null;release(old)
@@ -445,5 +674,5 @@ function mount(s,apply){
  if(local()&&!state())local().refresh().catch(()=>{if(active())problem('本机设置暂时无法读取，请检查服务。')})
 }
 K.surveyChat={composer,mount,detach,refresh:()=>current?.refresh(),changed:()=>current?.changed()}
-Object.assign(H,{sqUse:()=>current?.use(),sqDiscard:()=>current?.discard(),sqRevise:()=>current?.revise(),sqAllow:p=>current?.allow(p)})
+Object.assign(H,{sqPreview:()=>current?.use(true),sqBack:()=>current?.review(),sqRetry:()=>current?.retry(),sqRestore:()=>current?.restoreConfirmed(),sqUse:()=>current?.use(),sqDiscard:()=>current?.discard(),sqRevise:()=>current?.revise(),sqAllow:p=>current?.allow(p)})
 })(globalThis.Kickoff)

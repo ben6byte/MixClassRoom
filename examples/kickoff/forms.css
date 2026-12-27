@@ -190,6 +190,30 @@ dialog:has(.qb-preview){width:min(850px,95vw)}
 .sq-request,.sq-consent pre{background:var(--tn-light);border-radius:10px;padding:10px 14px;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .sq-consent pre{max-height:33dvh;overflow:auto;font-size:13px}
 .sq-review section{padding:15px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.sq-audit{font-weight:650;font-variant-numeric:tabular-nums;color:var(--accent);background:var(--tn-light);border-radius:9px;padding:10px 12px;line-height:1.55;overflow-wrap:anywhere}
+.sq-consent .sq-audit{margin-top:12px}
+.sq-audit.sq-incomplete{background:var(--paper);border:1px solid var(--rule);color:var(--ink)}
+.sq-batches,.sq-notices{padding-left:22px;margin:8px 0;line-height:1.65;color:var(--sec);font-size:13px}
+.sq-review .sq-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--sec);padding-right:6px}
+.sq-review :is(section,.sq-toolbar)>label{display:inline-flex;align-items:center;gap:9px;min-height:38px;margin:0;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.sq-review input[type=checkbox]{flex:0 0 17px;margin:0;width:17px;height:17px;min-height:0;accent-color:var(--accent);cursor:pointer}
+.sq-review section:has(input:not(:checked)) .sq-new{color:var(--sec)}
+.sq-feedback:not(:empty){padding-block:7px;color:var(--ink);font-size:13px;max-height:12dvh;overflow:auto}
+.sq-consent summary{font-weight:600;color:var(--accent);cursor:pointer;padding-block:6px}
+.sq-review .sq-changes .sq-request{max-height:none;overflow:visible}
+@media(max-width:520px){
+ .sq-audit{font-size:13px;padding:7px 9px}
+ .sq-message{flex-wrap:wrap}
+ .sq-message>span{min-width:112px}
+ .sq-review .sq-toolbar{font-size:12px;padding-right:0}
+ #modal .sq-toolbar button{font-size:12px;padding:5px 4px}
+ #modal .sq-toolbar button .ic{display:none}
+ #sq-picked{text-align:center}
+}
+@media(max-height:490px){
+ .sq-review .sq-audit{font-size:12px;padding:3px 7px}
+ .sq-review .sq-toolbar>label{min-height:31px}
+}
 .sq-review section b{color:var(--accent)}
 .sq-review section>div{display:grid;grid-template-columns:45px minmax(0,1fr);margin:6px 0;line-height:1.6;white-space:pre-wrap}
 .sq-review section>div span{font-size:13px;margin-right:10px}
