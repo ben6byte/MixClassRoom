@@ -1571,14 +1571,30 @@ test('备课界面逐次确认，传递已预览的配置版本，服务端验�
  const model={...C.defaults().model,base:'https://api.example.com/v1',name:'test-model',policy:'ask',daily:3}
  const state=await a.call('settings',{part:'model',data:model,revision:0,token:'dummy-test-key'})
  const v=await a.get(),book=P.makeBook(v),dialogs=[],handlers={},calls=[]
- const txt=()=>'',modal={open:true,addEventListener(){},removeEventListener(){}}
- const studio={s:{v,book,key:'one'},dialog:name=>dialogs.push(name),T:txt,line:txt,end:txt}
- const K={M,prepTrial:true,handlers,studio,esc:String,select:txt,check:txt,form:txt,sub:txt,area:txt,row:txt,para:txt,fail:assert.fail,
+ const txt=()=>'',modal={open:false,addEventListener(){},removeEventListener(){}}
+ const options=[]
+ let refreshes=0,busy=false
+ const studio={s:{v,book,key:'one'},stage:()=>book.lessonFlow.steps[0],dialog:name=>dialogs.push(name),T:txt,line:txt,end:txt}
+ const K={M,page:'prep',prepTrial:true,handlers,studio,esc:String,select:(name,label,items)=>{options.push(items);return ''},check:txt,form:txt,sub:txt,area:txt,row:txt,para:txt,fail:assert.fail,
   $:key=>({'#w-scope':{value:'*'},'#w-question':{value:'分步练习'},'#modal':modal})[key],
-  agent:{state,enabled:()=>true,api:(op,p)=>{calls.push(p);return a.call(op,p)}}}
+  agent:{enabled:()=>true,refresh:async()=>{refreshes++;if(busy)throw Error('offline');return a.call('state',{})},api:(op,p)=>{calls.push(p);return a.call(op,p)}}}
  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'studio-editor.js'),'utf8'),
   {Kickoff:K,PrepCore:P,TeachAssist:A,LessonFlow:F,AbortController,structuredClone})
- handlers.wCoach()
+ // A deep link has no pre-populated agent state. Discovery must not spend a model call.
+ const switching=handlers.wCoach()
+ K.page='tasks'
+ await switching
+ assert.equal(dialogs.length,0)
+ K.page='prep'
+ busy=true
+ await handlers.wCoach()
+ assert.equal(options.at(-1).length,1)
+ busy=false
+ await handlers.wCoach()
+ assert.equal(refreshes,3)
+ assert.equal(options.at(-1)[1][0],model.name)
+ assert.equal(requests.length,0)
+ modal.open=true
  handlers.wPlanInput({request:'分步练习',model:model.name})
  assert.equal(dialogs.at(-1),'确认本次模型调用')
  assert.equal(calls.length,0)

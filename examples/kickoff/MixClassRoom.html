@@ -17961,17 +17961,26 @@ H.wTemplate=async({id})=>{
 
 
 const A=globalThis.TeachAssist
-let pendingPlan=null
+let pendingPlan=null,coachTicket=0
 const currentPlan=t=>t&&state()?.key===t.key&&V().revision===t.rev&&JSON.stringify(B())===t.draft&&!$('#modal .modalSync')
-H.wCoach=()=>{
+H.wCoach=async()=>{
+ const ticket=++coachTicket
  const scope=$('#w-scope')?.value||'',req=$('#w-question')?.value.trim()||''
  if(!['*','@'].includes(scope))return H.wSuggest()
  if(scope==='@'&&!stage())return fail('请先选择一个教学环节。')
- const v=V(),origin=v.unitOrigin,m=K.agent?.enabled()?K.agent.state:null
- const pick=m?.canModel?m.config.model:null
+ const active=state(),v=V(),origin=v.unitOrigin,step=stage()?.id
  const stale=origin&&origin.scope!=='general'&&origin.scope!==v.classId
  if(stale)return fail('该单元属于其他教学班，请切回原班核对学情。')
  const steps=scope==='*'?B().lessonFlow.steps:[stage()]
+ let m=null,warning=''
+ // A direct link to the lesson has no survey or collection widget to load the
+ // agent configuration. Bind each preview to the version returned here.
+ if(steps.length>24)warning='本机可为全部环节起草。调用模型时，请改选本环节建议。'
+ else if(K.agent?.enabled()){
+  try{m=await K.agent.refresh()}catch{warning='暂时无法读取本机模型设置。可先使用本机规则，或关闭后重试。'}
+  if(ticket!==coachTicket||K.page!=='prep'||!K.agent?.enabled()||state()!==active||stage()?.id!==step||$('#modal')?.open)return
+ }
+ const pick=m?.canModel&&m.config?.model?.name?m.config.model:null
  const options=[['','本机规则 · 不外发'],...(pick?[pick.name,...pick.alternatives||[]].map(n=>[n,n]):[])]
  const request=req||'按目标安排师生活动，加入分步示范、同伴互评与独立验证。'
  pendingPlan={key:state().key,rev:v.revision,draft:JSON.stringify(B()),steps:copy(steps),ids:steps.map(t=>t.id),address:pick?.base,configRevision:m?.config?.revision}
@@ -17979,19 +17988,20 @@ H.wCoach=()=>{
   sub(origin?origin.label+' · 单元 V'+origin.rev+' · '+(origin.basisLabel||'以单元设计为依据'):'按当前课次和流程拟稿。可先从单元设计转入课次。')+
   form('wPlanInput',area('request','本次要求',request,500,true,3)+select('model','起草方式',options,'')+
    sub('本机按环节类型、分步示范、同伴互评等规则起草，可参考教师已选的本班支持。使用模型前将展示待发送文字。')+
-   (!pick&&K.agent?.enabled()?T('tune','配置模型 API','agConfig',{tab:'model'},'text'):'')+
+   (warning?sub(warning):'')+
+   (!pick&&!warning&&K.agent?.enabled()?T('tune','配置模型 API','agConfig',{tab:'model'},'text'):'')+
    sub('建议默认只勾选空白项，保留每个环节的标题、时长、卡片和作业。'),'下一步'))
 }
 H.wPlanInput=p=>{
  const t=pendingPlan
  if(!currentPlan(t))return fail('已切换课次，请重新生成建议。')
  t.model=p.model
- t.packet=A.packet(B(),t.ids,p.request)
  if(!p.model){
   t.results=A.local(B(),t.steps,p.request,V().unitOrigin)
   return reviewPlan(t)
  }
  if(!t.address)return fail('请先保存可用的模型设置。')
+ t.packet=A.packet(B(),t.ids,p.request)
  dialog('确认本次模型调用',row(p.model,t.address)+sub('下方是本次发送的全部教学内容，另附固定备课格式指令。不自动发送答卷、名单、教师备注、标准答案或素材。请确认文字可交给该服务。')+
   '<div class="w-proposal"><pre>'+E(JSON.stringify(t.packet,null,2))+'</pre></div>'+
   end(T('','取消','close'),T('sendUp','确认并调用一次','wPlanSend',{},'primary')))
