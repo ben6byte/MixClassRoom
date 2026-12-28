@@ -1,11 +1,11 @@
 {
-  "integration": "develop",
+  "integration": "dev",
   "lines": [
     {
       "id": "A",
       "title": "学情调研、分析与课程设计",
       "issue": 19,
-      "branch": "dev/19-course-design",
+      "branch": "codex/19-course-design",
       "port": 8801,
       "scope": [
         "examples/kickoff/questionnaire.js",
@@ -31,7 +31,7 @@
       "id": "B",
       "title": "智能备课与教学流程",
       "issue": 20,
-      "branch": "dev/20-smart-prep",
+      "branch": "teacher",
       "port": 8802,
       "scope": [
         "examples/kickoff/studio-core.js",
@@ -56,7 +56,7 @@
       "id": "C",
       "title": "教务、班级与学生管理",
       "issue": 21,
-      "branch": "dev/21-class-admin",
+      "branch": "codex/21-class-admin",
       "port": 8803,
       "scope": [
         "examples/kickoff/registrar.js",

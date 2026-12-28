@@ -1,6 +1,6 @@
 # 从领任务到合并
 
-> **三路开发入口**　接续 #19、#20、#21 时优先使用 [A 学情与设计](docs/team/parallel/A.md)、[B 智能备课](docs/team/parallel/B.md)、[C 教务](docs/team/parallel/C.md)。三路的基线和 PR 目标都是 `develop`，沿用指定 `dev/` 分支和 `Refs #任务号`。由维护人按[每日步骤](docs/team/parallel/README.md)逐项复核，用户只验收已融合的提交。其他任务仍适用下文默认流程。
+> **三路开发入口**　接续 #19、#20、#21 时优先使用 [A 学情与设计](docs/team/parallel/A.md)、[B 智能备课](docs/team/parallel/B.md)、[C 教务](docs/team/parallel/C.md)。`main` 为验收版，`dev` 为集成版。#20 使用 `teacher`，#19、#21 按需授权临时分支。三项任务向 `dev` 提交 PR，使用 `Refs #任务号`。由维护人按[每日步骤](docs/team/parallel/README.md)逐项复核，用户只验收已融合的提交。其他任务仍适用下文默认流程。
 
 所有开发者和 AI 都按同一流程操作。**Issue 是写入分配依据，分支保存改动，PR 留下检查与交接证据，默认分支承载已经合入的版本。** 以 GitHub 实际状态为准。不要让多人同时维护一张共享的任务清单。
 
@@ -61,7 +61,7 @@ cd ../mix-123
 git status --short --branch
 ```
 
-首次推送时只跟踪自己的任务分支。允许的前缀为 `codex`、`cursor`、`claude`、`copilot`、`dev`、`feat`、`fix`、`docs`、`chore`、`test`。后面跟 `/任务号-英文短名`。Codex 用 `codex/`。
+首次推送时只跟踪自己的任务分支。允许的前缀为 `codex`、`cursor`、`claude`、`copilot`、`feat`、`fix`、`docs`、`chore`、`test`。后面跟 `/任务号-英文短名`。Codex 的临时任务用 `codex/`。`dev` 已是分支名，禁止再用 `dev/` 前缀。
 
 接续已有任务时先查看开放 PR 与停写记录，使用原任务分支。变更负责人须在 Issue 交接后重新指派。若原 PR 作者与新负责人不同，先保留并关闭旧 PR，由新负责人接续原提交开新 PR，避免两个活跃 PR 同时写同一范围。
 

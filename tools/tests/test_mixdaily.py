@@ -11,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import mixdaily as d
 import mixsync as m
-from test_develop import pool,origin
+from test_develop import pool
 
 class Trial(unittest.TestCase):
     def setUp(self):
@@ -31,7 +31,7 @@ class Trial(unittest.TestCase):
         self.repo=self.root/"repo"
         self.tmp=self.root/"trial"
         self.repo.mkdir()
-        self.git("init","-q","-b","develop")
+        self.git("init","-q","-b","dev")
         self.rows=list(m.lanes().values())
         self.paths=[r["scope"][0] for r in self.rows]
         for name in self.paths:
@@ -41,7 +41,7 @@ class Trial(unittest.TestCase):
         self.git("add","--",*self.paths)
         self.git("commit","-qm","base")
         self.base=self.git("rev-parse","HEAD")
-        self.refs={b:self.base for b in ["develop"]+[r["branch"] for r in self.rows]}
+        self.refs={b:self.base for b in ["dev"]+[r["branch"] for r in self.rows]}
         os.chdir(self.repo)
 
     def git(self,*args):
@@ -55,16 +55,35 @@ class Trial(unittest.TestCase):
         self.git("add","--",name)
         self.git("commit","-qm",row["id"])
         self.refs[row["branch"]]=self.git("rev-parse","HEAD")
-        self.git("switch","-q","develop")
+        self.git("switch","-q","dev")
 
     def exercise(self):
         before=self.git("show-ref")
         self.git("clone","--shared","--no-checkout","--quiet",str(self.repo),str(self.tmp))
         with redirect_stdout(io.StringIO()):
-            errors=d.simulate(self.tmp,self.refs["develop"],d.changes(self.rows,self.refs))
+            errors=d.simulate(self.tmp,self.refs["dev"],d.changes(self.rows,self.refs))
         self.assertEqual(before,self.git("show-ref"))
         self.assertEqual(self.git("status","--porcelain"),"")
         return "\n".join(errors)
+
+    def test_current_three_refs_and_optional_tasks(self):
+        self.git("branch","main",self.base)
+        self.git("branch","teacher",self.base)
+        remote=self.root/"remote.git"
+        self.git("clone","-q","--bare",str(self.repo),str(remote))
+        self.git("remote","add","origin",str(remote))
+        snapshots=d.snapshots(self.rows)
+        self.assertEqual(set(snapshots),{"main","dev","teacher"})
+        self.assertEqual(snapshots,d.snapshots(self.rows,online=False))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(list(d.changes(self.rows,snapshots)),["B"])
+        self.git("push","-q","origin","HEAD:refs/heads/"+self.rows[0]["branch"])
+        self.assertIn(self.rows[0]["branch"],d.snapshots(self.rows))
+
+    def test_missing_teacher_blocks_the_check(self):
+        for branch in ("main","dev"):
+            self.git("update-ref","refs/remotes/origin/"+branch,self.base)
+        with self.assertRaises(m.Stop):d.snapshots(self.rows,online=False)
 
     def test_all_idle(self):
         self.assertEqual(self.exercise(),"")
@@ -91,7 +110,7 @@ class Trial(unittest.TestCase):
         self.change(0)
         self.change(1)
         self.git("merge","--ff-only",self.rows[0]["branch"])
-        self.refs["develop"]=self.git("rev-parse","HEAD")
+        self.refs["dev"]=self.git("rev-parse","HEAD")
         errors=self.exercise()
         self.assertIn("B 先在本人任务分支同步",errors)
         self.assertNotIn("A 先在",errors)
@@ -99,7 +118,7 @@ class Trial(unittest.TestCase):
 class Review(unittest.TestCase):
     def setUp(self):
         self.sha="1"*40
-        self.pr=dict(number=56,base=dict(ref="develop"),head=dict(sha=self.sha),
+        self.pr=dict(number=56,base=dict(ref="dev"),head=dict(sha=self.sha),
                      user=dict(login="author"),draft=False,mergeable=True,mergeable_state="clean",state="open")
         self.approval=dict(user=dict(login="someone",type="User"),state="APPROVED",
                            author_association="COLLABORATOR",commit_id=self.sha)
@@ -135,14 +154,14 @@ class Review(unittest.TestCase):
 
     def test_version_changes_during_review(self):
         with patch.object(m,"head_of",return_value="2"*40):
-            with self.assertRaises(m.Stop):d.latest({"develop":self.sha})
+            with self.assertRaises(m.Stop):d.latest({"dev":self.sha})
 
     def test_no_owners_idle_and_changes_blocked(self):
         tasks=pool()
         rows=list(m.lanes().values())
         info={r["id"]:dict(entry=r,combined=True,files=[]) for r in rows}
-        for task in tasks[2:]:task["assignees"]=[]
-        with patch.object(m,"api",return_value=origin()),patch.object(m,"git",return_value=m.FROZEN),\
+        for task in tasks:task["assignees"]=[]
+        with patch.object(m,"git",return_value=m.PRODUCT_BASE),\
              patch.object(m,"issues",return_value=tasks),redirect_stdout(io.StringIO()):
             self.assertEqual(d.remote_review(info,self.sha,None),([],None))
             info["B"]["combined"]=False

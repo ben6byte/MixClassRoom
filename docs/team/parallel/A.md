@@ -1,8 +1,8 @@
 # A 线 · 学情调研、分析与课程设计
 
-[任务 #19](https://github.com/ben6byte/MixClassRoom/issues/19) · [专属分支](https://github.com/ben6byte/MixClassRoom/tree/dev/19-course-design) · [集成说明](README.md) · [联测步骤](https://github.com/ben6byte/MixClassRoom/blob/develop/examples/kickoff/agent/PHASE-TEST.md)
+[任务 #19](https://github.com/ben6byte/MixClassRoom/issues/19) · [集成基线](https://github.com/ben6byte/MixClassRoom/tree/dev) · [集成说明](README.md) · [联测步骤](https://github.com/ben6byte/MixClassRoom/blob/dev/examples/kickoff/agent/PHASE-TEST.md)
 
-**首次开工先核对自己的 GitHub 用户名是 #19 的唯一 Assignee。** 未指派时可阅读、启动虚构班级和反馈，等待指派后再写代码。你的提交只走 `dev/19-course-design` → `develop`。产品负责人只测试 8798 的集成版。
+**首次开工先核对自己的 GitHub 用户名是 #19 的唯一 Assignee。** 未指派时可阅读、启动虚构班级和反馈，等待指派后再写代码。本任务未启用时保持只读，无需建立分支。经明确分配并获准后，临时分支的提交只走 `codex/19-course-design` → `dev`。产品负责人只测试 8798 的集成版。
 
 ## 1　准备独立工作目录
 
@@ -11,7 +11,7 @@
 ```sh
 gh api user --jq .login
 gh issue view 19 --repo ben6byte/MixClassRoom --json assignees,state,url
-git clone --branch develop https://github.com/ben6byte/MixClassRoom.git MixClassRoom-A
+git clone --branch dev https://github.com/ben6byte/MixClassRoom.git MixClassRoom-A
 cd MixClassRoom-A
 git status --short --branch
 git config --show-origin --get core.hooksPath
@@ -25,7 +25,8 @@ git config --local pull.ff only
 git config --local push.default simple
 git fetch origin --prune
 python3 tools/mixsync.py plan 19
-git switch --track origin/dev/19-course-design
+# 仅首次获准且远端尚无此分支时创建。已有远端分支时改为 git switch --track origin/codex/19-course-design
+git switch --no-track -c codex/19-course-design origin/dev
 python3 tools/mixsync.py check
 ```
 
@@ -33,14 +34,14 @@ python3 tools/mixsync.py check
 
 ## 2　每天接续
 
-检查当前分支为 `dev/19-course-design` 且工作区干净。自己的未提交修改先逐路径核查保存。任务分支如果有不了解的远端提交，停止写入并交接。确认来源后再快进本人分支，合入最新 develop。
+检查当前分支为 `codex/19-course-design` 且工作区干净。自己的未提交修改先逐路径核查保存。任务分支如果有不了解的远端提交，停止写入并交接。确认来源后再快进本人分支，合入最新 dev。
 
 ```sh
 git status -sb
 git fetch origin --prune
-git log --oneline --left-right HEAD...origin/dev/19-course-design
-git merge --ff-only origin/dev/19-course-design
-git merge --no-edit origin/develop
+git log --oneline --left-right HEAD...origin/codex/19-course-design
+git merge --ff-only origin/codex/19-course-design
+git merge --no-edit origin/dev
 python3 tools/mixsync.py check
 ```
 
@@ -111,20 +112,20 @@ git diff --cached
 git commit -m "A 线 · 填写本次具体改动 (#19)"
 git fetch origin --prune
 python3 tools/mixsync.py check
-git push origin HEAD
-gh pr list --repo ben6byte/MixClassRoom --head dev/19-course-design --state open
+git push -u origin HEAD
+gh pr list --repo ben6byte/MixClassRoom --head codex/19-course-design --state open
 ```
 
 仅在没有同一分支开放 PR 时执行创建。已有 PR 会随推送更新。正文用 Refs 保留多日任务，目标分支必须明确指定。
 
 ```sh
-gh pr create --repo ben6byte/MixClassRoom --base develop --head dev/19-course-design --draft --title "A 线 · 填写本次可验收行为" --body "Refs #19 · 待补充验证与交接记录"
+gh pr create --repo ben6byte/MixClassRoom --base dev --head codex/19-course-design --draft --title "A 线 · 填写本次可验收行为" --body "Refs #19 · 待补充验证与交接记录"
 ```
 
-在 PR 中补下列记录后，请另一位成员独立复核。准备妥当再转为待审，保持分支停写。提交有更新需重新审核。合入 develop 后保留远端分支，次日将 develop 合回自己的分支再工作。
+在 PR 中补下列记录后，请另一位成员独立复核。准备妥当再转为待审，保持分支停写。提交有更新需重新审核。合入 dev 并核实交接后，按授权清理临时分支。
 
 ```text
-任务 #19 / 分支 dev/19-course-design / 负责人 / 基线和最新提交
+任务 #19 / 分支 codex/19-course-design / 负责人 / 基线和最新提交
 用户可见变化、复现步骤和预期结果
 变更文件、依赖其他组的接口、是否涉及旧版本
 实测命令、结果、未测项、截图中的数据是否为虚构

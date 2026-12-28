@@ -1,4 +1,4 @@
-"""Develop-only permissions and the exact transfer from #16. No network or credentials."""
+"""Three-branch permissions after the original product was merged. No network or credentials."""
 from pathlib import Path
 import sys
 import unittest
@@ -12,19 +12,13 @@ def ticket(n,name):
     return dict(state="open",number=n,assignees=[dict(login=name)],
                 body=ticks+"mix-scope\n"+"\n".join(files)+"\n"+ticks+"\n")
 
-def origin():
-    return dict(number=17,state="open",draft=True,base={"ref":"main"},
-                head=dict(ref="codex/16-teacher-navigation",sha=m.FROZEN,repo=dict(full_name=m.REPO)))
-
 def pool():
-    return [dict(number=16,state="open",body=m.HANDOFF,assignees=[dict(login="ben6byte")]),
-            dict(number=17,state="open",pull_request={})]+[ticket(n,"teacher"+str(n)) for n in m.STREAMS]
+    return [ticket(n,"teacher"+str(n)) for n in m.STREAMS]
 
 class Streams(unittest.TestCase):
     def setUp(self):
         self.base="b"*40
         self.sha="a"*40
-        self.old=origin()
         self.tickets=pool()
         self.prepare(19)
 
@@ -32,14 +26,13 @@ class Streams(unittest.TestCase):
         row=m.lanes()[n]
         self.pr=dict(number=40,user=dict(login="teacher"+str(n)),state="open",draft=False,
                      head=dict(ref=row["branch"],repo=dict(full_name=m.REPO),sha=self.sha),
-                     base=dict(ref="develop",sha=self.base),changed_files=1)
+                     base=dict(ref="dev",sha=self.base),changed_files=1)
         self.files=[dict(status="modified",filename=row["scope"][0])]
 
     def read(self,key,many=False):
         if key=="":return dict(default_branch="main",full_name=m.REPO,has_issues=True)
-        if key=="branches/develop":return dict(commit=dict(sha=self.base))
+        if key=="branches/dev":return dict(commit=dict(sha=self.base))
         if key=="pulls/40":return self.pr
-        if key=="pulls/17":return self.old
         if key.startswith("compare/"):
             sha=key.split("/")[1].split("...")[0]
             return dict(merge_base_commit=dict(sha=sha),behind_by=0)
@@ -67,18 +60,18 @@ class Streams(unittest.TestCase):
 
     def test_other_numbers_keep_main_and_no_automatic_release(self):
         self.assertEqual(m.target(14,"codex/14-docs","main"),"main")
-        self.assertIn("develop",m.PROTECTED)
-        for branch in ("develop","main"):
+        self.assertIn("dev",m.PROTECTED)
+        for branch in ("dev","main"):
             with self.assertRaises(m.Stop):
                 m.validate_push([f"HEAD {self.sha} refs/heads/{branch} {self.base}"],branch,"main",self.sha)
 
     def test_wrong_or_missing_owner(self):
         for who in ([],[dict(login="other")],[dict(login="teacher19"),dict(login="other")]):
-            self.tickets[2]["assignees"]=who
+            self.tickets[0]["assignees"]=who
             with self.assertRaises(m.Stop):self.review()
 
     def test_scope_expansion_by_issue_edit(self):
-        self.tickets[2]["body"]=self.tickets[2]["body"].replace("mix-scope\n","mix-scope\nexamples/kickoff/app.js\n")
+        self.tickets[0]["body"]=self.tickets[0]["body"].replace("mix-scope\n","mix-scope\nexamples/kickoff/app.js\n")
         with self.assertRaises(m.Stop):self.review()
 
     def test_shared_or_other_lane_path(self):
@@ -87,20 +80,41 @@ class Streams(unittest.TestCase):
             with self.assertRaises(m.Stop):self.review()
 
     def test_overlapping_new_lease(self):
-        duplicate=dict(self.tickets[2],number=42)
+        duplicate=dict(self.tickets[0],number=42)
         self.tickets.append(duplicate)
         with self.assertRaises(m.Stop):self.review()
 
-    def test_frozen_parent_is_not_a_blanket_exemption(self):
-        for key,value in (("state","closed"),("draft",False)):
-            self.old=origin()
-            self.old[key]=value
-            with self.assertRaises(m.Stop):self.review()
-        self.old=origin()
-        self.old["head"]["sha"]="c"*40
+    def test_reopened_claim_is_not_exempt(self):
+        self.tickets.append(dict(self.tickets[0],number=16))
         with self.assertRaises(m.Stop):self.review()
-        self.old=origin()
-        self.tickets[0]["body"]="not handed over"
+
+    def test_teacher_is_bound_to_b_only(self):
+        self.prepare(20)
+        self.assertEqual(self.pr["head"]["ref"],"teacher")
+        self.review()
+        self.pr["base"]["ref"]="main"
+        with self.assertRaises(m.Stop):self.review()
+        self.pr["base"]["ref"]="dev"
+        for other in ("codex/20-smart-prep","dev/20-smart-prep","dev/42-later"):
+            self.pr["head"]["ref"]=other
+            with self.assertRaises(m.Stop):self.review()
+
+    def test_promotion_needs_a_separate_release_issue(self):
+        self.pr["head"]["ref"]="dev"
+        self.pr["base"]["ref"]="main"
+        orig=self.read
+        def main_api(path,many=False):
+            if path=="branches/main":return dict(commit=dict(sha=self.base))
+            return orig(path,many)
+        self.read=main_api
+        for body in ("","Refs #19","Refs #20","Refs #21","Refs #23 and #24"):
+            self.pr["body"]=body
+            with self.assertRaises(m.Stop):self.review()
+        self.pr["body"]="Refs #23\n\nAccepted version"
+        with self.assertRaises(m.Stop):self.review()
+        self.tickets=[dict(self.tickets[0],number=23)]
+        self.review()
+        self.files[0]["filename"]="examples/kickoff/agent/prepare.cjs"
         with self.assertRaises(m.Stop):self.review()
 
     def test_removal_and_rename_are_checked(self):
@@ -109,14 +123,14 @@ class Streams(unittest.TestCase):
         self.files[0].update(status="removed")
         with self.assertRaises(m.Stop):self.review()
 
-    def test_api_base_stale_or_frozen_not_ancestor(self):
+    def test_api_base_stale_or_product_not_ancestor(self):
         self.pr["base"]["sha"]="c"*40
         with self.assertRaises(m.Stop):self.review()
         with patch.object(m,"git",return_value="c"*40),patch.object(m,"api",side_effect=self.read):
             with self.assertRaises(m.Stop):m.lane_pool(self.tickets,19,self.base)
 
     def test_pending_tasks_only_read(self):
-        for task in self.tickets[2:]:task["assignees"]=[]
+        for task in self.tickets:task["assignees"]=[]
         with self.assertRaises(m.Stop):self.review()
 
 if __name__=="__main__":

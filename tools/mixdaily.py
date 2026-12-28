@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review the daily develop snapshot. No push, PR mutation, login change or deployment."""
+"""Review the daily dev snapshot. No push, PR mutation, login change or deployment."""
 import argparse
 import datetime
 from itertools import combinations
@@ -26,7 +26,16 @@ def git_at(cwd,*args):
     return p.stdout.decode("utf-8").strip()
 
 def snapshots(rows,online=True):
-    branches=[BASE]+[r["branch"] for r in rows]
+    # Optional A/C task branches exist only during an approved assignment.
+    if online:
+        refs=m.git("ls-remote","--heads","origin").splitlines()
+        present={line.split("\t",1)[1].removeprefix("refs/heads/") for line in refs}
+    else:
+        refs=m.git("for-each-ref","--format=%(refname)","refs/remotes/origin").splitlines()
+        present={ref.removeprefix("refs/remotes/origin/") for ref in refs}
+    required={"main",BASE,"teacher"}
+    m.require(required<=present,"缺少必要分支 "+", ".join(sorted(required-present)))
+    branches=["main",BASE]+[r["branch"] for r in rows if r["branch"] in present]
     if online:
         # Only these tracking refs, no forced updates or pruning other owners' refs.
         refs=[f"refs/heads/{b}:refs/remotes/origin/{b}" for b in branches]
@@ -38,7 +47,7 @@ def latest(refs):
         m.require(m.head_of(branch)==head,f"{branch} 已推进，请重新取版")
 
 def names(base,head):
-    # The merge base leaves other developers' accepted work out of this diff.
+    # The merge base leaves other devers' accepted work out of this diff.
     raw=m.run("git","diff","--no-renames","--name-status","-z",base+"..."+head,"--")
     parts=raw.split("\0")[:-1]
     m.require(len(parts)%2==0,"无法核对变更路径")
@@ -65,6 +74,10 @@ def changes(rows,refs):
     base=refs[BASE]
     info={}
     for row in rows:
+        if row["branch"] not in refs:
+            m.require(row["id"] in ("A","C"),"缺少 teacher 分支")
+            print(f"{row['id']} · #{row['issue']} 未建立临时分支，无提交可检查")
+            continue
         head=refs[row["branch"]]
         common=m.git("merge-base",base,head)
         info[row["id"]]={"entry":row,"head":head,"stale":base!=common,
@@ -78,12 +91,12 @@ def simulate(scratch,base,info):
     for key,data in info.items():
         row=data["entry"]
         if data["combined"]:
-            print(f"{key} · {data['head'][:9]} · 已在 develop，无新增提交")
+            print(f"{key} · {data['head'][:9]} · 已在 dev，无新增提交")
             continue
         paths=data["files"]
         print(f"{key} · {data['head'][:9]} · {len(paths)} 处文件变更")
         if data["stale"]:
-            problems.append(f"{key} 先在本人任务分支同步 origin/develop，再复测")
+            problems.append(f"{key} 先在本人任务分支同步 origin/dev，再复测")
         if not paths:
             problems.append(f"{key} 只有历史差异，没有可提交的文件")
         for path,removed in paths:
@@ -119,7 +132,7 @@ def review_evidence(pr):
     head=pr["head"]["sha"]
     author=pr["user"]["login"].casefold()
     m.require(not pr["draft"] and pr["base"]["ref"]==BASE and pr["state"]=="open",
-              f"#{number} 仍在起草、已关闭或目标不是 develop")
+              f"#{number} 仍在起草、已关闭或目标不是 dev")
     m.require(pr.get("mergeable") is True and pr.get("mergeable_state")=="clean",
               f"#{number} 合入状态未明确通过，先复核 GitHub")
     reviews=m.api(f"pulls/{number}/reviews?per_page=100",True)
@@ -173,7 +186,7 @@ def remote_review(info,base,review):
             m.check_pulls(filtered,scopes,number,branch,actor=actor)
             if not current:
                 if not data["combined"]:
-                    problems.append(f"{key} 尚无面向 develop 的 PR，不能合入")
+                    problems.append(f"{key} 尚无面向 dev 的 PR，不能合入")
                 else:
                     print(f"{key} · #{number} 已指派给 {actor}")
                 continue
@@ -196,7 +209,7 @@ def remote_review(info,base,review):
     return problems,found
 
 def regressions(folder):
-    """Run in a disposable checkout of develop or an independently reviewed candidate."""
+    """Run in a disposable checkout of dev or an independently reviewed candidate."""
     base=Path(folder)
     env=clean_env()
     env["HOME"]=str(base.parent/"test-home")
@@ -210,7 +223,7 @@ def regressions(folder):
         [sys.executable,"-B","-m","unittest","discover","-s","tools/tests","-q"],
         [sys.executable,"-B","tools/check_materials.py"],
         ["node","prototype/tools/check-studio.mjs","--jobs","2"],
-        ["node","--test","--test-reporter=spec",*files],
+        ["node","--test","--test-reporter=spec",*files,"docs/product/resource-center/review.test.cjs"],
         ["node","examples/kickoff/agent/roadmap/sync.cjs"]]
     for cmd in commands:
         print("回归 ·"," ".join(cmd[:3]),flush=True)
@@ -229,7 +242,7 @@ def verify_source(p,base):
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--local",action="store_true",help="只用本地 origin/* 快照，不表示远端许可")
-    cli.add_argument("--test",action="store_true",help="在临时目录完整回归已融合的 develop")
+    cli.add_argument("--test",action="store_true",help="在临时目录完整回归已融合的 dev")
     cli.add_argument("--review",type=int,metavar="PR",help="检查一份已有独立审核的 PR 并试合回归，随后由维护人复核合并")
     args=cli.parse_args()
     if args.review is not None and (args.local or args.review<=0):
@@ -244,11 +257,12 @@ def main():
         refs=snapshots(rows,not args.local)
         base=refs[BASE]
         print(datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-              "本地快照，未核验远端权限" if args.local else "GitHub 当前分支","· develop",base,flush=True)
-        m.require(m.git("merge-base",m.FROZEN,base)==m.FROZEN,"产品基线不完整")
+              "本地快照，未核验远端权限" if args.local else "GitHub 当前分支","· dev",base,flush=True)
+        m.require(m.git("merge-base",refs["main"],base)==refs["main"],"dev 尚未包含最新 main，请先核对主线交接")
+        m.require(m.git("merge-base",m.PRODUCT_BASE,base)==m.PRODUCT_BASE,"产品基线不完整")
         m.require(m.git("rev-parse","HEAD")==base and m.git("branch","--show-current")==BASE,
-                  "请先在干净的 develop 工作区核对和快进至 origin/develop。禁止复位开发者的目录")
-        m.require(not m.git("status","--porcelain"),"develop 工作区存在改动，请先交接")
+                  "请先在干净的 dev 工作区核对和快进至 origin/dev。禁止复位开发者的目录")
+        m.require(not m.git("status","--porcelain"),"dev 工作区存在改动，请先交接")
         info=changes(rows,refs)
         with tempfile.TemporaryDirectory(prefix="mix-daily-") as tmp:
             scratch=Path(tmp)/"trial"
@@ -278,9 +292,9 @@ def main():
             for item in problems:
                 print("暂停 ·",item,file=sys.stderr)
             if approved:
-                print(f"独立复核通过 · #{args.review} · {approved['head']['sha']} → develop · {base}")
+                print(f"独立复核通过 · #{args.review} · {approved['head']['sha']} → dev · {base}")
                 print(f"https://github.com/{m.REPO}/pull/{args.review}")
-                print("请核对未解决讨论、两端提交和目标 develop，维护者在 GitHub 逐项合并。合入后重新同步并复验。")
+                print("请核对未解决讨论、两端提交和目标 dev，维护者在 GitHub 逐项合并。合入后重新同步并复验。")
             if problems:
                 print("存在待协调项。未发布新验收版。",file=sys.stderr)
                 return 1

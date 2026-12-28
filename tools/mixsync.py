@@ -10,8 +10,8 @@ import unicodedata
 from urllib.parse import quote
 
 REPO = "ben6byte/MixClassRoom"
-BRANCH = re.compile(r"(?:codex|cursor|claude|copilot|dev|feat|fix|docs|chore|test)/([1-9][0-9]*)-[a-z0-9][a-z0-9-]*")
-PROTECTED = {"main", "master", "develop", "release"}
+BRANCH = re.compile(r"(?:codex|cursor|claude|copilot|feat|fix|docs|chore|test)/([1-9][0-9]*)-[a-z0-9][a-z0-9-]*")
+PROTECTED = {"dev", "main", "master", "develop", "release"}
 FORBIDDEN_DIRS = {".obsidian", ".local", ".git", "node_modules", ".checks", "专业知识库", "教育教学理论知识库", "知识库工作台", ".secrets", ".ssh", ".aws", ".venv", "__pycache__"}
 FORBIDDEN_FILES = {".ds_store", "thumbs.db", "id_rsa", "id_ed25519", "credentials.json", "secrets.json", "hosts.yml", ".npmrc", ".netrc", ".git-credentials", ".envrc"}
 FORBIDDEN_EXT = (".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".log", ".sqlite", ".db", ".zip", ".7z", ".rar", ".pyc")
@@ -76,17 +76,18 @@ def overlap(a,b):
     return left==right or left.startswith(right+"/") or right.startswith(left+"/")
 
 def branch_number(name):
+    if name=="teacher":
+        return 20
     match = BRANCH.fullmatch(name)
-    require(match is not None, "请使用 codex/123-name、dev/123-name 等任务分支，数字为 Issue 编号。")
+    require(match is not None, "智能备课使用 teacher，临时任务使用 codex/任务号-英文短名。")
     return int(match[1])
 
 
-# Phase 18 isolates the three approved streams without changing the main policy.
+# The three assignments survive consolidation. Only teacher is a permanent work branch.
 # CI runs this copy from the PR base, including the manifest in that same tree.
 STREAMS = (19, 20, 21)
-INTEGRATION = "develop"
-FROZEN = "62d8eacaf42a5c995b923eedaed6f3f3675f8899"
-HANDOFF = f"<!-- mix-frozen #17 {FROZEN} -->"
+INTEGRATION = "dev"
+PRODUCT_BASE = "144b292c011f0deba835511393fb25a949ce863a"
 MANIFEST = Path(__file__).resolve().parents[1] / "docs/team/parallel/lanes.json"
 
 def lanes():
@@ -98,7 +99,8 @@ def lanes():
                 [r["id"] for r in rows]==list("ABC"),"三路任务清单不完整")
         seen=[]
         for row in rows:
-            require(branch_number(row["branch"])==row["issue"] and row["scope"],
+            require(branch_number(row["branch"])==row["issue"] and row["scope"] and
+                    (row["branch"]=="teacher") == (row["issue"]==20),
                     "分支名、任务号或文件范围有误")
             for path in row["scope"]:
                 path_ok(path,claim=True)
@@ -107,7 +109,7 @@ def lanes():
                 seen.append(path)
         return {r["issue"]:r for r in rows}
     except (OSError, ValueError, KeyError, TypeError) as err:
-        raise Stop("无法读取三路任务清单，请恢复经过审核的 develop 基线") from err
+        raise Stop("无法读取三路任务清单，请恢复经过审核的 dev 基线") from err
 
 def target(number,branch,default):
     if number not in STREAMS:
@@ -117,31 +119,20 @@ def target(number,branch,default):
     return INTEGRATION
 
 def lane_pool(pool,number,base,remote=False):
-    """Release only the pinned draft's historical claim, and only for its named successors."""
+    """Require the integrated product and retain every active issue and PR claim."""
     if number not in STREAMS:
         return pool
     by_number={i["number"]:i for i in pool if i["state"]=="open"}
-    parent=by_number.get(16,{})
-    require(HANDOFF in (parent.get("body") or "") and
-            [a["login"].lower() for a in parent.get("assignees",[])]==["ben6byte"] and
-            "pull_request" in by_number.get(17,{}),
-            "旧任务 #16 或草稿 #17 的交接已变化，先核对基线")
-    frozen=api("pulls/17")
-    require(frozen["state"]=="open" and frozen["draft"] and frozen["base"]["ref"]=="main"
-            and frozen["head"]["ref"]=="codex/16-teacher-navigation"
-            and frozen["head"]["sha"]==FROZEN and
-            (frozen["head"].get("repo") or {}).get("full_name")==REPO,
-            "旧稿 #17 已变更，三路暂停写入，重新核对交接")
     if remote:
-        original=api(f"compare/{FROZEN}...{base}?per_page=1")["merge_base_commit"]["sha"]
+        original=api(f"compare/{PRODUCT_BASE}...{base}?per_page=1")["merge_base_commit"]["sha"]
     else:
-        original=git("merge-base",FROZEN,base)
-    require(original==FROZEN,"develop 未包含已交接的产品基线")
+        original=git("merge-base",PRODUCT_BASE,base)
+    require(original==PRODUCT_BASE,"dev 未包含已交接的产品基线")
     ticket=by_number.get(number,{})
     paths=extract(ticket.get("body"))
     require(paths and set(paths)==set(lanes()[number]["scope"]) and len(paths)==len(set(paths)),
             f"#{number} 的文件范围与审核过的三路清单不一致")
-    return [i for i in pool if i["number"] not in (16,17)]
+    return pool
 
 def check_reservation(tasks, number, actor, changes):
     ticket = next((i for i in tasks if i['number']==number and 'pull_request' not in i),None)
@@ -213,13 +204,23 @@ def info():
 def head_of(default):
     return api("branches/"+quote(default,safe=""))["commit"]["sha"]
 
+def pr_task(pr):
+    branch=pr["head"]["ref"]
+    if branch!=INTEGRATION:
+        return branch_number(branch)
+    # Promotion is still reviewed against a separate assigned release issue.
+    line=(pr.get("body") or "").strip().partition("\n")[0].strip()
+    match=re.fullmatch(r"(?:Refs|Closes) #([1-9][0-9]*)",line,re.I)
+    require(match and int(match[1]) not in STREAMS,"dev 交付 main 时第一行须单列 Refs #发布任务号")
+    return int(match[1])
+
 def check_pr(n,expected=None):
     default=info()
     pr=api(f"pulls/{n}")
     require(pr["state"]=="open","请核对开放的任务 PR")
     require((pr["head"].get("repo") or {}).get("full_name","").casefold()==REPO.casefold(), "请使用仓库内部任务分支，外部贡献需维护者接手复核")
     branch=pr["head"]["ref"]
-    number=branch_number(branch)
+    number=pr_task(pr)
     expected_base=target(number,branch,default)
     require(pr["base"]["ref"]==expected_base, f"#{number} 的 PR 必须指向 {expected_base}")
     sha=pr['head']['sha']
@@ -235,6 +236,7 @@ def check_pr(n,expected=None):
     check_pulls(pool,scopes,number,branch,n)
     current=api(f"pulls/{n}")
     require(current["state"]=="open" and current["head"]["sha"]==sha and current["base"]["ref"]==expected_base
+            and pr_task(current)==number
             and head_of(expected_base)==base, "检查期间提交或目标发生变化，请重新检查")
     print(f"通过 · {expected_base} · 任务 #{number} · PR #{n} · 变更路径 {len(changes)} · {sha[:12]}")
 
@@ -291,7 +293,7 @@ def local(args):
     scopes=check_reservation(pool,n,user,checked)
     check_pulls(pool,scopes,n,branch,actor=user)
     if n in STREAMS:
-        require(head_of(baseline)==base, "检查期间 develop 有更新，请同步后复测")
+        require(head_of(baseline)==base, "检查期间 dev 有更新，请同步后复测")
     print(f"通过 · #{n} · @{user} · 基线 {base[:12]} · 变更路径 {len(checked)}")
     print("允许写入",*scopes,sep="\n  ")
 

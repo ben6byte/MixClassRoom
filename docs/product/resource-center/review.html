@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>弥帧上课 · 资源中心综合开发评审稿</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f2f5fa;--panel:#fff;--soft:#f7f9fc;--ink:#142641;--dim:#516581;--line:#dce4ef;--brand:#125acc;--action:#135bd0;--tint:#eaf2ff;--good:#096857;--mint:#e5f6f1;--warn:#94540e;--warm:#fff4dc;--grid:#d4e2f5;--shadow:0 6px 16px #16346408;--dash:#9db7dc;--cover:#112c56;--scene:#274c82;--beam:#84bafd}
+:root[data-skin="red"]{color-scheme:dark;--bg:#101115;--panel:#1b1d24;--soft:#23252e;--ink:#f7f4f5;--dim:#b4bbc9;--line:#383c47;--brand:#ff858f;--action:#bb3249;--tint:#42252f;--good:#79d7c4;--mint:#153a34;--warn:#f8c879;--warm:#3b3021;--grid:#563944;--dash:#956271;--cover:#351d29;--scene:#5a2836;--beam:#ff9399;--shadow:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,dl,dd,figure{margin:0}
+h1{font-size:clamp(23px,2.15vw,32px);line-height:1.34;letter-spacing:-.5px}
+h2{font-size:18px;line-height:1.45}
+h3{font-size:15px}
+small,.small{font-size:13px}
+button{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid transparent;border-radius:9px;padding:8px 13px;font-size:14px;line-height:1.5;min-height:40px;transition:background .14s,color .14s}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+button:hover:not(:disabled){background:var(--tint);color:var(--brand)}
+button:disabled{cursor:default;opacity:.68}
+button[aria-pressed=true]{background:var(--tint);color:var(--brand);font-weight:650}
+button.primary{font-weight:650;color:white;background:var(--action)}
+button.primary:hover:not(:disabled){color:white;background:var(--action);filter:brightness(1.09)}
+.line{border-color:var(--line);background:var(--panel)}
+.icon{width:19px;height:19px;flex:none;vertical-align:-4px}
+.row,.bar,.brand,.tools,.panels,.buttons,.sectionHead,.choice{display:flex;align-items:center;gap:10px}
+.bar,.sectionHead{justify-content:space-between}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{max-width:1540px;margin:auto;padding:14px 30px}
+.brand{font-size:19px;letter-spacing:.3px;font-weight:750;white-space:nowrap}
+.brand svg{width:34px;height:34px;display:block}
+.title{font-size:15px;color:var(--dim);font-weight:500;border-left:1px solid var(--line);padding-left:17px;margin-left:7px}
+.tools{gap:5px}
+.muted{color:var(--dim)}
+.tag,.badge{display:inline-flex;align-items:center;gap:5px;background:var(--tint);color:var(--brand);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:650}
+.tag{background:var(--mint);color:var(--good)}
+.wrap{max-width:1540px;margin:auto;display:grid;grid-template-columns:218px minmax(0,1fr);gap:27px;padding:24px 30px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:16px;align-self:start;padding:18px 12px;box-shadow:var(--shadow)}
+aside strong{display:block;font-size:17px;margin:0 8px 2px}
+aside small{display:block;margin:0 8px;color:var(--dim)}
+.cat{font-size:12px;color:var(--dim);margin:14px 9px 4px;letter-spacing:1.2px}
+.resource{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:9px 10px}
+.resource svg{color:var(--brand)}
+.resource span{margin-left:auto;opacity:.55}
+main{min-width:0;align-self:start}
+.crumb{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:1px 0 10px;color:var(--dim);font-size:13px}
+.tabs{display:flex;align-items:stretch;gap:8px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:13px;margin-bottom:22px}
+.tabs button{flex:1;white-space:nowrap;min-height:42px;padding-inline:8px;font-size:15px}
+.tabs b{font-size:12px;margin-right:7px;opacity:.75}
+.intro{margin:0 0 20px}
+.intro p{margin-top:7px;color:var(--dim)}
+.panels{align-items:stretch;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(285px,1fr);gap:16px}
+.panel{padding:21px;min-width:0;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:15px}
+.panel h2+.muted{margin-top:5px}
+.eyebrow{display:inline-block;font-size:12px;letter-spacing:.8px;font-weight:650;color:var(--brand);margin-bottom:8px}
+.screen{position:relative;overflow:hidden;color:white;background:var(--cover);min-height:158px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:15px 14px 15px 20px;margin:15px 0}
+.screen h2{font-size:22px;margin:5px 0 7px}
+.screen small{color:#d8e5fa}
+.screen svg{display:block;width:45%;max-width:236px;flex-shrink:0}
+.screen .kicker{display:inline-block;background:#ffffff1a;border:1px solid #ffffff30;border-radius:5px;padding:2px 7px;color:#f1f6ff;font-size:12px}
+.place{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:11px 0;border-bottom:1px solid var(--line)}
+.place:last-of-type{border-bottom:0}
+.place .row{font-weight:620}
+.place .icon{color:var(--brand)}
+.place button{padding:6px 12px}
+.active{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--good);padding-right:4px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0;padding:13px 5px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.metrics>div{text-align:center;border-right:1px solid var(--line)}
+.metrics>div:last-child{border:0}
+.metrics b{display:block;font-size:28px;line-height:1.3;color:var(--brand)}
+.metrics span{font-size:13px;color:var(--dim)}
+.copy{background:var(--soft);border-radius:10px;padding:14px 15px;margin:13px 0}
+.copy p{color:var(--dim);font-size:14px;margin-top:4px}
+.note{background:var(--tint);border-radius:10px;padding:13px 15px;color:var(--brand);font-size:14px;margin-top:15px;line-height:1.65}
+.note.good{color:var(--good);background:var(--mint)}
+.note.warn{color:var(--warn);background:var(--warm)}
+.buttons{flex-wrap:wrap;gap:8px;margin-top:14px}
+.buttons button{flex:1 1 auto}
+footer{display:flex;align-items:center;gap:14px;justify-content:space-between;margin-top:18px;color:var(--dim);font-size:13px}
+footer button{white-space:nowrap}
+progress{display:block;border:0;height:5px;accent-color:var(--brand);border-radius:5px;width:100%;appearance:none;background:var(--line);margin:14px 0 20px;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--brand)}
+progress::-moz-progress-bar{background:var(--brand)}
+.receipt{display:flex;align-items:center;gap:17px;margin:10px 0 18px}
+.receipt>b{font-size:30px;display:grid;place-items:center;width:72px;flex-shrink:0;height:73px;background:var(--tint);border-radius:14px;color:var(--brand)}
+.receipt h2{margin-bottom:3px}
+dt{color:var(--dim)}
+dd{font-weight:600}
+dl>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+dd{text-align:right}
+:focus-visible{scroll-margin-block:15px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{text-align:right;padding:11px 3px;border-bottom:1px solid var(--line)}
+th{font-size:13px;font-weight:500;color:var(--dim)}
+th:first-child,td:first-child{text-align:left}
+tfoot td{color:var(--brand);font-weight:700;font-size:16px}
+summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:14px}
+details{margin-top:14px}
+details p{margin-top:8px;font-size:14px;color:var(--dim)}
+.breakdown{display:flex;gap:7px;margin:18px 0 12px}
+.breakdown span{border-radius:6px;background:var(--tint);height:32px;display:grid;place-items:center;color:var(--brand);font-weight:700}
+.breakdown .weak{background:var(--warm);color:var(--warn)}
+.breakdown .wait{background:var(--soft);color:var(--dim);border:1px dashed var(--dash)}
+.pick{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:13px;margin-top:10px;border:1px solid var(--line)}
+.pick span{display:block;font-size:13px;font-weight:400;color:var(--dim);margin-top:2px}
+.pick .icon{width:22px;height:22px;color:var(--brand)}
+.pick>div{flex:1}
+.steps{padding:14px 16px;display:flex;gap:8px;flex-wrap:wrap;background:var(--soft);margin-top:12px;border-radius:9px;color:var(--brand);font-size:14px}
+dialog{padding:24px 26px;border-radius:17px;border:1px solid var(--line);color:var(--ink);background:var(--panel);max-width:min(520px,94vw);max-height:90dvh;box-shadow:0 24px 70px #08183f33}
+dialog::backdrop{background:#0b183c70;backdrop-filter:blur(3px)}
+dialog h2{font-size:21px}
+dialog h3{font-size:19px;margin:14px 0 7px}
+dialog .tools button{max-width:38px}
+dialog .catalog{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+dialog .resource{padding:8px 6px;font-size:14px}
+dialog .cat{grid-column:span 2}
+.visually-hidden{width:1px;height:1px;clip-path:inset(50%);overflow:hidden;position:absolute}
+.mobile{display:none}
+
+@media(max-width:1160px){
+  .wrap{grid-template-columns:194px minmax(0,1fr);padding:20px;gap:18px}
+  .bar{padding-inline:20px}
+  .panel{padding:17px}
+  .screen h2{font-size:19px}
+  .screen{padding:14px;min-height:144px}
+  .screen svg{width:42%}
+  .panels{grid-template-columns:minmax(0,1.2fr) minmax(274px,1fr);gap:12px}
+  .tabs{gap:3px}
+  .tabs button{font-size:14px}
+}
+@media(max-width:990px){
+  aside{display:none}
+  .mobile{display:inline-flex;align-items:center;gap:6px}
+  .wrap{display:block;max-width:915px}
+  .title{display:none}
+}
+@media(max-width:715px){
+  body{font-size:14px}
+  .bar{padding:11px 14px}
+  .brand{font-size:17px;gap:7px}
+  .brand svg{width:29px;height:29px}
+  .tools{gap:3px}
+  .tools button{padding:7px 8px;font-size:13px}
+  .tools .tag{display:none}
+  .wrap{padding:12px 14px 20px}
+  .tabs{gap:1px;padding:3px;margin-bottom:16px}
+  .tabs button{padding:9px 2px;min-height:41px;font-size:14px}
+  .tabs b{display:none}
+  .crumb{font-size:12px;gap:4px}
+  .crumb .mobile{font-size:13px;padding:6px 9px}
+  .intro{margin-bottom:13px}
+  .intro p{margin-top:5px}
+  .panels{grid-template-columns:minmax(0,1fr)}
+  .panel{padding:16px}
+  .screen{min-height:125px;margin:11px 0}
+  .screen h2{font-size:18px}
+  .screen svg{width:40%;max-width:170px}
+  .screen small{font-size:12px}
+  .place{padding:9px 0}
+  .metrics{margin:13px 0}
+  .buttons button,.resource,button.primary{min-height:44px}
+  footer{align-items:flex-start;flex-direction:column;gap:5px}
+  footer button{padding-left:0}
+  dialog{padding:17px}
+  dialog .resource{font-size:13px;gap:6px}
+  .resource span{display:none}
+  .tools button .icon{display:none}
+}
+@media(max-width:375px){
+  .bar{padding-inline:10px}
+  .brand{font-size:16px}
+  .wrap{padding-inline:10px}
+  .panel{padding:13px}
+  .crumb .mobile{padding-inline:6px}
+  .screen{padding:11px}
+  .screen svg{width:37%}
+  .crumb .minor{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="var(--action)"/><path d="M7 11l11-5 11 5-11 5-11-5ZM7 17l11 5 11-5M7 23l11 5 11-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>弥帧上课<span class="title">资源中心综合开发评审稿</span></div>
+  <div class="tools"><span class="tag">离线演算 · V3.0</span><button id="theme" data-cmd="theme">切换红黑</button><button class="line" data-cmd="reset">重新开始</button></div>
+</div></header>
+<div class="wrap">
+  <aside aria-label="教学资源全景库"><strong>教学资源全景库</strong><small>点选入口，查看使用示例</small><div id="catalog"></div></aside>
+  <main>
+    <div class="crumb"><span>微电影编导　/　W14<span class="minor"> · 分镜设计</span></span><button class="line mobile" data-cmd="catalog">全景库 · 12 个入口</button></div>
+    <nav aria-label="演算场景" class="tabs" id="nav"></nav>
+    <div id="main"></div>
+    <footer><span>V3.0 · 虚构数据，仅供评审。所有操作都在本页演算，不会发给学生。</span><button id="next" data-cmd="next"></button></footer>
+  </main>
+</div>
+<dialog id="drawer" aria-labelledby="dialogTitle"></dialog>
+<div class="visually-hidden" role="status" id="live"></div>
+<script type="application/json" id="fixtures">
+{
+  "weights": [
+    10,
+    20,
+    20,
+    50
+  ],
+  "reviewers": [
+    "个人自评",
+    "组内互评",
+    "组间互评",
+    "教师评价"
+  ],
+  "students": [
+    {
+      "name": "甲",
+      "solo": 9,
+      "marks": [
+        90,
+        80,
+        85,
+        92
+      ]
+    },
+    {
+      "name": "乙",
+      "solo": 8,
+      "marks": [
+        80,
+        70,
+        85,
+        92
+      ]
+    }
+  ],
+  "scene": 7,
+  "board": 12,
+  "old": 8.5,
+  "next": 9,
+  "cap": 40,
+  "known": 6,
+  "issues": 4,
+  "teams": 8,
+  "minutes": [
+    15,
+    20,
+    10
+  ],
+  "adjust": [
+    3,
+    5
+  ],
+  "cards": [
+    [
+      "课程章节",
+      "book",
+      "课程与内容",
+      "双人对话与视线",
+      "模块 → 专题 → 章节任务",
+      "学生在这里按顺序学。选择一段获准的示范，或把已发的机位图作业放进章节。",
+      "章节里的任务位置",
+      "移动目录会保留稿件和成绩。课程标准的 11 节由教师单独编辑。",
+      0
+    ],
+    [
+      "课程图谱",
+      "nodes",
+      "课程与内容",
+      "轴线与视线方向",
+      "知识 → 技能 → 课程能力",
+      "从一个知识点查示范、能练的题和可评价的作品，按模块进入知识图谱。",
+      "已确认关联与缺口",
+      "知识、技能、课程能力、思政常用。素质可固定，其他既有关联仍保留。",
+      2
+    ],
+    [
+      "资料库",
+      "folder",
+      "课程与内容",
+      "反打示范片段",
+      "个人收件 → 归档 → 本课选用",
+      "原件只保存一份。选取 00:08–00:41，按授权给本课引用，核对可用范围和期限。",
+      "原件、版本与引用",
+      "教师能找到原件，学生只可接收已获准且已发布的部分。",
+      0
+    ],
+    [
+      "课件库",
+      "slide",
+      "课程与内容",
+      "第 5 页 · 越轴了吗",
+      "课件 → 互动页 → 控制台",
+      "一张图、一道投票和一个作业入口能放在同一页。切到课堂控制台继续已有投票。",
+      "课件版与页面触发点",
+      "教师私注和未揭示内容不会随学习版公开。",
+      0
+    ],
+    [
+      "课程知识库",
+      "stack",
+      "课程与内容",
+      "先画出两个人的轴线",
+      "按图谱找 → 本课资料 → 知识与问答",
+      "查同一教学点的讲解、示范、练习和评价依据。用建设检查找缺口，保留来源和适用条件。",
+      "有出处的知识条目",
+      "能在课上播放不代表能外发模型。学生问答也不读取试卷答案。",
+      2
+    ],
+    [
+      "智能题库",
+      "quiz",
+      "练习与考核",
+      "单题 · 哪个机位保持视线连续",
+      "作业 → 题库与作业库 → 单题",
+      "从知识点查题、看版本、查使用记录。随堂练习、作业和考试都可选用获准题目。",
+      "Q07 · 单题版本 2",
+      "考试保留题不进入普通作业。更正母题生成新版，原已发题面不变。",
+      0
+    ],
+    [
+      "作业库",
+      "list",
+      "练习与考核",
+      "整份 · 一场戏的创作与分镜设计",
+      "作业 → 题库与作业库 → 整份作业",
+      "把个人判断与三个组任务编在同一项目，按班发放。在作业管理中跟进提交、批阅和成绩。",
+      "W14 · 项目母稿",
+      "复制母稿不带学生名单、提交与成绩。调研是默认不计分的特殊作业。",
+      1
+    ],
+    [
+      "考试库",
+      "shield",
+      "练习与考核",
+      "正式考核 · 换场景判方向",
+      "考试 → 试卷 → 考试场次",
+      "选择同一知识点下的未公开变式，锁定试卷版，确定考试时间、范围和讲评规则。",
+      "独立试卷与场次",
+      "章节仅展示安排。未到授权时点不能读取试题、答案和解析。",
+      0
+    ],
+    [
+      "活动库",
+      "bars",
+      "互动与实践",
+      "哪一台机位会越轴",
+      "课件第 5 页 → 投票 → 课堂汇总",
+      "请全班选 A、B 或 C，在同一轮投票中展示选择分布。需要比较变化时再开一轮。",
+      "一次互动的参与记录",
+      "投票只说明参与情况。正式问卷、评分或分组作品可引用统一作业。",
+      3
+    ],
+    [
+      "AI 实践库",
+      "stage",
+      "互动与实践",
+      "画出机位并说明改动",
+      "起始判断 → 角色追问 → 改图 → 验证",
+      "让学生解释选择，提交一轮修订后的顶视机位图，再独立完成一道变式题。",
+      "尝试、版本和判断依据",
+      "只把学生选定并正式提交的那一版送回作业，保留其他尝试供本人复盘。",
+      3
+    ],
+    [
+      "AI 课堂库",
+      "play",
+      "互动与实践",
+      "补上一节反打镜头小课",
+      "讲解 → 测验 → 移机位 → 独立验证",
+      "学生离开后可以从本学习版继续。需要交机位图时，打开已有的 W14 子任务。",
+      "学习版、进度与检查点",
+      "自主学习进度和教师现场控台分开。虚拟角色须标识，私人笔记归本人。",
+      3
+    ],
+    [
+      "AI 智能体库",
+      "spark",
+      "互动与实践",
+      "场记 · 只追问取景理由",
+      "选角色 → 限定知识和工具 → 试问 → 启用",
+      "同一场记可在训练和自学小课中复用。课堂允许解释术语，考试可以禁用。",
+      "角色版本与调用授权",
+      "共享配置不共享私人会话。助手不能自行发布、提交、打分或解除权限限制。",
+      3
+    ]
+  ]
+}
+</script>
+<script id="logic">
+function createReview(fixture) {
+  const initial = () => ({
+    places: ['我的作业'], again: false, revised: false, version: 1, step: 0,
+    adopted: false, evidenceChanged: false, mode: 0
+  })
+  const steps = [
+    ['组长已交 V1','指定摄影同学代交','组长可以同时保留交稿权。'],
+    ['两人均有提交权','模拟上传失败','当前有权提交的是组长和摄影同学。'],
+    ['上传未完成','代交人重试提交','本次上传失败，V1 仍有效。不会多算一个已交小组。'],
+    ['代交人已交 V2','提交个人自评','成功后才替换 V1。组长和代交人依然有权操作。'],
+    ['自评已保存','另一组正式互评','自评不锁稿。正式他评后，修改须由教师批准。'],
+    ['已正式评价','申请修改','V2 已锁稿。即使只正式评价一项，也需先申请。'],
+    ['等待教师审批','教师同意返修','原稿仍有效。驳回时保留 V2 和已有评价。'],
+    ['教师已同意','重交机位图 V3','仅批准本组的机位图。其余子任务保持原样。'],
+    ['V3 待复评','教师复评并公布','旧评语仍留在 V2。当前显示上次公布值，复评后只替换机位图一项。'],
+    ['复评已公布','重走返修流程','机位图由 8.50 改为 9.00，两人各加 0.50 分。其他三项未变。']
+  ]
+  function change(s, cmd) {
+    if (cmd === 'reset') return initial()
+    const v = {...s}
+    if (cmd === 'chapter' || cmd === 'slides') {
+      const place = cmd === 'chapter' ? '课程章节' : '课件第 5 页'
+      v.places = [...new Set([...s.places,place])]
+    }
+    if (cmd === 'again' && s.places.length === 3) v.again = true
+    if (cmd === 'edit') v.revised = true
+    if (cmd === 'advance-' + s.step && s.step < steps.length - 1) {
+      ++v.step
+      if (v.step === 3 || v.step === 8) ++v.version
+    }
+    if (cmd === 'deny' && s.step === 6) v.step = 5
+    if (cmd === 'retry' && s.step === 9) {v.step = 0; v.version = 1}
+    if (cmd === 'adopt' && !s.evidenceChanged) v.adopted = true
+    if (cmd === 'undo') v.adopted = false
+    if (cmd === 'change') v.evidenceChanged = true
+    if (/^tool-[0-3]$/.test(cmd)) v.mode = Number(cmd.slice(-1))
+    return v
+  }
+  function scores(s) {
+    const map = s.step === 9 ? fixture.next : fixture.old
+    return fixture.students.map(x=>{
+      const pct = x.marks.reduce((n,mark,i)=>n + mark * fixture.weights[i],0)/100
+      const board = fixture.board * pct/100
+      return {name:x.name,solo:x.solo,scene:fixture.scene,map,board,pct,total:x.solo+fixture.scene+board+map}
+    })
+  }
+  function minutes(s) {
+    const [demo,work,check] = fixture.minutes, [axis,adjust] = fixture.adjust
+    return s.adopted ? [demo-axis-adjust,axis,adjust,work,check] : [demo,work,check]
+  }
+  return {initial,change,scores,minutes,steps}
+}
+</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const F=JSON.parse($('fixtures').textContent), M=createReview(F)
+const names=['一次发放','小组返修','下节课','四类工具']
+const iconData={
+  book:'M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3V4Zm9 2v15',
+  nodes:'M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M2 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0m14 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M12 8v4m-7 3v-3h14v3',
+  slide:'M3 4h18v13H3zM12 17v4m-4 0h8M7 9h9m-9 4h6',
+  folder:'M2 5h7l2 3h11v12H2zM2 10h20',
+  stack:'M2 7l10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5',
+  quiz:'M4 3h16v18H4zM9 9a3 3 0 1 1 5 2l-2 1v1m0 3v.4',
+  list:'M5 4h14v17H5zM9 2h6v4H9zm0 9h6m-6 5h6',
+  shield:'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5l8-3zm-4 9 3 3 5-5',
+  bars:'M4 19v-6m6 6V4m6 15V8m5 13H2',
+  stage:'M8 3h8m-6 0v7L4 19l1 2h14l1-2-6-9V3M8 14h8',
+  play:'M3 4h18v16H3zM10 8l6 4-6 4V8z',
+  spark:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2zM19 2v4m-2-2h4',
+  check:'M4 12l5 5L20 6'
+}
+const icon=kind=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconData[kind]+'"/></svg>'
+const btn=(cmd,label,cls='line',blocked=false)=>'<button data-cmd="'+cmd+'" class="'+cls+'"'+(blocked?' disabled':'')+'>'+label+'</button>'
+const label=(key,value)=>'<div><dt>'+key+'</dt><dd>'+value+'</dd></div>'
+const money=n=>n.toFixed(2)
+const intro=(title,sub)=>'<div class="intro"><h1>'+title+'</h1><p>'+sub+'</p></div>'
+let s=M.initial(),page=0
+function catalog(){
+  return F.cards.map(([name,kind,cat],i)=>(i===0||F.cards[i-1][2]!==cat?'<div class="cat">'+cat+'</div>':'')+btn('card-'+i,icon(kind)+name+'<span aria-hidden="true">›</span>','resource')).join('')
+}
+$('catalog').innerHTML=catalog()
+
+const thumb=`<svg viewBox="0 0 226 148" role="img" aria-label="顶视示意，甲乙构成轴线，两台机位在轴线下方，一台在另一侧">
+<defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0v15" stroke="#cde1ff" opacity=".2" fill="none"/></pattern></defs>
+<rect width="226" height="148" fill="var(--scene)" rx="10"/><rect width="226" height="148" fill="url(#grid)" rx="10"/>
+<g fill="var(--beam)" fill-opacity=".27"><path d="M36 127L105 53 168 76Z"/><path d="M189 127L58 76 121 53Z"/></g>
+<path d="M12 63H214" stroke="#f9c86c" stroke-width="1.6" stroke-dasharray="6 4"/>
+<g fill="none" stroke="#e1edff" stroke-width="1.6"><circle cx="52" cy="63" r="13"/><path d="M66 58l8 5-8 5"/><circle cx="174" cy="63" r="13"/><path d="M160 58l-8 5 8 5"/></g>
+<g fill="white" font-size="13" text-anchor="middle"><text x="52" y="68">甲</text><text x="174" y="68">乙</text></g>
+<g fill="#d2e7ff"><path d="M26 120h13v11H26zm14 3 6-3v11l-6-3z" transform="rotate(-35 36 125)"/><path d="M199 120h-13v11h13zm-14 3-6-3v11l6-3z" transform="rotate(35 189 125)"/></g>
+<g transform="rotate(19 115 22)" fill="#ffca76"><rect x="104" y="17" width="14" height="10" rx="2"/><path d="M119 19l6-2v11l-6-3z"/></g>
+<g fill="white" text-anchor="middle" font-size="12"><text x="57" y="131">A</text><text x="168" y="131">B</text><text x="139" y="27" fill="#ffca76">C</text></g>
+</svg>`
+function releasePage(){
+  const complete=s.places.length===3
+  const places=['我的作业','课程章节','课件第 5 页'].map((p,i)=>`
+    <div class="place"><div class="row">${icon(['list','book','slide'][i])}${p}</div>
+    ${s.places.includes(p)?'<span class="active">'+icon('check')+(i?'已关联':'首发入口')+'</span>':btn(i===1?'chapter':'slides',i===1?'关联章节':'关联课件','line')}</div>`).join('')
+  return intro('一份作业，三个入口','机位图已发给本班。把它放进章节和课件，看看学生会收到几份任务。')+`
+  <div class="panels"><section class="panel">
+    <div class="sectionHead"><h2>教师 · 关联已有任务</h2><span class="badge">本班已发</span></div>
+    <div class="screen"><div><span class="kicker">W14　／　03</span><h2>顶视机位图</h2><small>双人对话与视线<br>小组交稿 · 10 分</small></div>${thumb}</div>
+    ${places}
+    <div class="note ${complete?'good':''}">${complete?'三个位置都指向同一批。再开一次练习，才会出现另一份待办。':'选择「关联章节」和「关联课件」。原任务的时限、有效稿和成绩不变。'}</div>
+  </section>
+  <section class="panel">
+    <div class="sectionHead"><h2>学生 · 我的作业</h2><span class="tag">同步演算</span></div>
+    <div class="metrics"><div><b>${s.places.length}</b><span>原任务入口</span></div><div><b>${s.again?2:1}</b><span>个人待办</span></div><div><b>1</b><span>计分项</span></div></div>
+    <div class="copy"><strong>顶视机位图</strong>　<span class="badge">计分</span><p>D14-A · 任务版 V1<br>${s.places.join('、')}</p></div>
+    ${s.again?'<div class="copy"><strong>顶视机位图 · 再练</strong>　<span class="tag">不计分</span><p>D14-B · 独立练习，只在我的作业出现</p></div>':''}
+    <div class="buttons">${btn('again',s.again?'已另开一次练习':'另开一次练习','primary',!complete||s.again)}</div>
+    <p class="muted small" style="margin-top:8px">${complete?'另开练习默认不计入原项目。':'先关联章节和课件，再比较另开练习的区别。'}</p>
+    <div class="place"><span class="small">作业母稿 V${s.revised?2:1} · 已发 V1</span>${btn('edit',s.revised?'已修改母稿':'修改母稿','line',s.revised)}</div>
+    ${s.revised?'<p class="small muted">改动保存在草稿中，已发任务仍使用 V1。</p>':''}
+  </section></div>`
+}
+function groupPage(){
+  const i=s.step, [title,action,explanation]=M.steps[i], [a,b]=M.scores(s)
+  const submitted=s.version===2?'摄影同学（代交）':'组长'
+  const lock=i<5?'未锁稿':i===6?'审批中':i===7?'已获准返修':i===8?'待复评':'已正式评价'
+  const phase=i<5?'分数试算':i===8?'上次公布 · V2':i===9?'新公布 · V3':'已公布 · V2'
+  return intro('小组交一份，个人分开算','从组长交稿开始，试一次失败、代交和正式互评，再处理一份返修申请。')+`
+  <div class="panels"><section class="panel">
+    <div class="sectionHead"><h2>机位图 · 本组回执</h2><span class="badge">${i+1} / 10</span></div>
+    <progress aria-label="交稿和复评步骤" max="10" value="${i+1}"></progress>
+    <div class="receipt"><b>V${s.version}</b><div><h2>${title}</h2><small class="muted">当前有效稿 · ${submitted}提交</small></div></div>
+    <dl>${label('交稿角色',i===0?'组长':'组长、摄影同学')+label('批改状态',lock)+label('本组已交','1 份 · 共 1 组')+label('历史稿',s.version===1?'暂无':s.version===2?'V1':'V1、V2')}</dl>
+    <div class="note ${i===2?'warn':i===9?'good':''}">${explanation}</div>
+    <div class="buttons">${i===6?btn('deny','驳回并保留 V2'):''}${btn(i===9?'retry':'advance-'+i,action,'primary')}</div>
+  </section>
+  <section class="panel"><div class="sectionHead"><h2>个人项目成绩</h2><span class="tag">${phase}</span></div>
+    <table aria-label="项目成绩，满分 40 分"><thead><tr><th>子任务</th><th>甲</th><th>乙</th></tr></thead>
+    <tbody>${[['个人判断','solo'],['剧本','scene'],['机位图','map'],['分镜','board']].map(([name,key])=>`<tr style="${key==='map'?'background:var(--tint);color:var(--brand)':''}"><td>${name}</td><td>${money(a[key])}</td><td>${money(b[key])}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>合计 / 40</td><td>${money(a.total)}</td><td>${money(b.total)}</td></tr></tfoot></table>
+    <div class="copy"><h3>${i===9?'两人各增加 0.50 分':i===8?'原公布值暂时保留':'为什么分镜相差 0.36 分？'}</h3><p>${i===9?'只替换机位图的成绩，不重复加分。':i===8?'V2 的评价保留在历史。只复评变动的机位图。':'分镜满分 12 分。个人自评和组内贡献不同，甲折合 88%，乙折合 85%。'}</p></div>
+    <details><summary>查看分镜评分依据</summary>
+    <table aria-label="分镜评价明细"><thead><tr><th>评价</th><th>权重</th><th>甲</th><th>乙</th></tr></thead><tbody>
+    ${F.reviewers.map((key,j)=>`<tr><td>${key}</td><td>${F.weights[j]}%</td><td>${F.students[0].marks[j]}</td><td>${F.students[1].marks[j]}</td></tr>`).join('')}
+    </tbody></table><p>百分制加权得分 × 12 ÷ 100。权重仅供试算。缺评时需补评。</p></details>
+  </section></div>`
+}
+function lessonPage(){
+  const n=F.known+Number(s.evidenceChanged), err=F.issues, wait=F.teams-n
+  const minutes=M.minutes(s), phase=s.adopted?['原示范','教师画轴线','同伴换图纠错','分组创作','个人验证']:['原示范','分组创作','个人验证']
+  return intro('从作品复评到下节课','统计对象是小组作品。先核对已评范围，再决定是否调整本班的教学流程。')+`
+  <div class="panels"><section class="panel">
+    <div class="sectionHead"><h2>顶视机位图 · 交稿 8 组</h2><span class="badge">阶段性建议</span></div>
+    <div class="breakdown" aria-hidden="true">${Array.from({length:F.teams},(_,i)=>`<span class="${i<err?'weak':i<n?'':'wait'}" style="flex:1">${i+1}</span>`).join('')}</div>
+    <p class="small muted">橙色为越轴，虚线为待评，其余已评未见越轴。</p>
+    <div class="copy"><h2>已评 ${n} 组中 ${err} 组越轴</h2><p>还有 ${wait} 组待评。小组作品情况无法直接代表每位同学的个人掌握程度。</p></div>
+    <h3>从原有示范中调出 8 分钟</h3>
+    <p class="muted">先用 3 分钟画出人物轴线，再用 5 分钟交换机位图、移动一台摄影机并说明理由。</p>
+    <div class="buttons">${btn('adopt',s.adopted?'再次采纳，检查重复':'加入下节课草稿','primary',s.evidenceChanged)}${btn('change','再批一组','line',s.evidenceChanged)}</div>
+    ${s.evidenceChanged?'<div class="note warn">依据已变化，请重新核对。现有草稿保持原样。</div>':''}
+  </section>
+  <section class="panel"><div class="sectionHead"><h2>本班 · 下节课</h2><span class="tag">${minutes.reduce((a,b)=>a+b,0)} 分钟</span></div>
+    <p class="muted small">${s.adopted?'已调整 1 次 · 尚未发布':'原始草稿 · 尚未发布'}</p>
+    <dl>${phase.map((name,i)=>label(name,minutes[i]+' 分钟')).join('')}</dl>
+    <div class="note ${s.adopted?'good':''}">${s.adopted?'同一建议重复采纳只保留一份。未改动其他班或已发布的课堂。':'采用后只调整这节课，保留课末个人独立验证。'}</div>
+    <div class="buttons">${btn('undo','撤销本次调整','line',!s.adopted)}</div>
+  </section></div>`
+}
+function toolPage(){
+  const i=s.mode, tasks=['全班马上选一台机位','让学生改图并解释理由','让缺课学生自己补完一节','让多个练习复用同一个场记']
+  const [name,kind,,title,flow,what,result,limit]=F.cards[8+i]
+  return intro('同一节课，什么时候用哪个库？','选择你此刻想完成的事，示例会显示该保存什么、哪些数据能进入正式作业。')+`
+  <div class="panels"><section class="panel"><h2>我想……</h2>${tasks.map((q,j)=>`
+    <button class="pick" data-cmd="tool-${j}" aria-pressed="${i===j}">${icon(F.cards[8+j][1])}<div><strong>${q}</strong><span>${F.cards[8+j][0]}</span></div>${i===j?icon('check'):''}</button>`).join('')}
+    <div class="note">一次实践可出现在一节自学课中，两者都可使用同一位场记。正式交稿仍回到同一个子任务。</div>
+  </section>
+  <section class="panel"><span class="eyebrow">${icon(kind)}　${name}</span><h2>${title}</h2>
+    <div class="steps">${flow}</div><p style="margin-top:14px">${what}</p>
+    <div class="copy"><small class="muted">这一次留下</small><h3>${result}</h3></div>
+    <p class="muted">${limit}</p><div class="buttons">${btn('card-'+(i+8),'查看入口说明')}</div>
+  </section></div>`
+}
+const pages=[releasePage,groupPage,lessonPage,toolPage]
+const drawer=$('drawer')
+function resource(id){
+  const [name,iconName,cat,title,flow,what,result,limit,target]=F.cards[id]
+  drawer.innerHTML=`<div class="sectionHead"><span class="badge">${icon(iconName)} ${cat}</span>${btn('close','关闭')}</div>
+    <h2 id="dialogTitle" style="margin-top:12px">${name}</h2><div class="steps">${flow}</div>
+    <h3>${title}</h3><p>${what}</p><div class="copy"><small class="muted">管理的对象</small><strong style="display:block">${result}</strong></div>
+    <p class="muted">${limit}</p><div class="buttons">${id===5||id===6?btn('card-'+(id===5?6:5),'对照'+(id===5?'作业库':'智能题库')):btn('catalog','全部入口')}${btn('jump-'+id,'试一试 · '+names[target],'primary')}</div>`
+  if(!drawer.open)drawer.showModal()
+  drawer.scrollTop=0
+  drawer.querySelector('button').focus()
+}
+function render(pageChange=false,old=''){
+  if(pageChange) $('nav').innerHTML=names.map((name,i)=>`<button data-cmd="page-${i}" aria-pressed="${page===i}"><b>0${i+1}</b>${name}</button>`).join('')
+  $('main').innerHTML=pages[page]()
+  $('next').textContent=page===3?'回到一次发放 ↑':'下一步 · '+names[page+1]+' →'
+  if(pageChange)window.scrollTo(0,0)
+  else if(old) {
+    let control=Array.from($('main').querySelectorAll('button:not(:disabled)')).find(x=>x.dataset.cmd===old)
+    if(!control&&page===1)control=$('main').querySelector('.primary')
+    if(control)control.focus({preventScroll:true})
+  }
+  $('live').textContent=names[page]+'。'+($('main').querySelector('.note')?.textContent||'')
+}
+document.addEventListener('click',event=>{
+  const key=event.target.closest('button[data-cmd]')?.dataset.cmd
+  if(!key)return
+  if(key==='theme'){
+    const red=document.documentElement.dataset.skin!=='red'
+    document.documentElement.dataset.skin=red?'red':'blue'
+    $('theme').textContent=red?'切换蓝白':'切换红黑'
+  }else if(key==='close')drawer.close()
+  else if(key==='catalog'){
+    drawer.innerHTML='<div class="sectionHead"><h2 id="dialogTitle">教学资源全景库</h2>'+btn('close','关闭')+'</div><div class="catalog">'+catalog()+'</div>'
+    if(!drawer.open)drawer.showModal()
+    drawer.scrollTop=0
+    drawer.querySelector('button').focus()
+  }else if(key.startsWith('card-'))resource(Number(key.slice(5)))
+  else if(key.startsWith('jump-')){
+    const id=Number(key.slice(5))
+    drawer.close()
+    page=F.cards[id][8]
+    if(id>=8)s=M.change(s,'tool-'+(id-8))
+    render(true)
+  }else if(key.startsWith('page-')||key==='next'){
+    page=key==='next'?(page+1)%4:Number(key.slice(5))
+    render(true)
+  }else{
+    s=M.change(s,key)
+    if(key==='reset')page=0
+    render(key==='reset',key)
+  }
+})
+render(true)
+</script>
+</body>
+</html>
