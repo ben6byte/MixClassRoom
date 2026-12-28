@@ -125,7 +125,7 @@ test('网站 | 私人备课、网站关联、明确推荐和学生投影各自�
 test('网站 | 截止日以北京时间计，跨班不可见，撤回后不再提供入口',()=>{
  const {act,view}=setup()
  const {classId}=act('class',{name:'2402 班',term:'秋季',hours:64})
- act('enrollAdmin',{id:'li'},'admin',classId)
+ act('admit',{id:'li'},'teacher',classId)
  act('openWebsite',{...share,expiry:'2026-12-25'})
  assert.equal(view('li',classId).webSites.length,0)
  assert.equal(view('li','k1','2026-12-25T15:59:59.999Z').webSites.length,1)
@@ -146,7 +146,7 @@ test('学情 | 发放快照与下次问卷互相独立，开课前可作答，�
  assert.deepEqual(view('lin').surveys[0].questions,questions)
  assert.equal(view('lin').surveys[0].title,'本班调研')
  const {classId}=act('class',{name:'2402',term:'春季',hours:'32'})
- act('enrollAdmin',{id:'li'},'admin',classId)
+ act('admit',{id:'li'},'teacher',classId)
  assert.throws(()=>act('answerInquiry',answer(id),'li',classId))
  assert.throws(()=>act('answerInquiry',answer(id),'guest'))
  act('answerInquiry',answer(id),'li')

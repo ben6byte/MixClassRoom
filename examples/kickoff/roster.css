@@ -1,0 +1,22 @@
+.roster-board{container:roster/inline-size;border:1px solid var(--rule,var(--line));border-radius:14px;padding:16px;margin:14px 0;min-width:0;overflow-wrap:anywhere;background:var(--field,var(--paper,#fff))}
+.roster-heading,.roster-actions,.roster-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
+.roster-heading{justify-content:space-between}
+.roster-heading h2{margin:0}
+.roster-board>.roster-actions,.roster-filter{margin:14px 0}
+.roster-filter input,.studio .roster-filter input{flex:1 1 150px;margin:0;width:100%;min-width:0}
+.roster-filter select,.studio .roster-filter select{flex:0 1 124px;margin:0;width:auto;max-width:100%}
+.roster-list{max-height:min(62vh,640px);overflow:auto;overscroll-behavior:contain}
+.roster-person{display:grid;align-items:center;gap:12px;grid-template-columns:38px minmax(0,1fr) auto auto;border-top:1px solid var(--rule,var(--line));padding:12px 0}
+.roster-person[hidden],.roster-list [hidden]{display:none!important}
+.roster-person i{display:grid;place-items:center;border-radius:50%;height:36px;width:36px;background:var(--hi,#edf3ff);color:var(--signal,var(--accent));font-style:normal;font-weight:650}
+.roster-person small,.roster-person p{display:block;line-height:1.45;margin:2px 0 0;font-size:.88rem;color:var(--sec)}
+.roster-person .roster-actions{gap:4px}
+@container roster (max-width:490px){
+ .roster-person{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}
+ .roster-person .roster-actions{grid-column:2/-1;justify-content:flex-end}
+}
+@container roster (max-width:300px){
+ .roster-person{grid-template-columns:minmax(0,1fr) auto}
+ .roster-person i{display:none}
+ .roster-person .roster-actions{grid-column:1/-1}
+}

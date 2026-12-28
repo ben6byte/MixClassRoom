@@ -298,9 +298,12 @@ test('十图 | 图谱助手可检查、提取上下游、修改单个字段和�
  assert.equal(H.direct(c,'把模块学时改为9999').edit,undefined)
  assert.equal(H.direct(c,'填入达成判据',[{key:'res:1',text:'只读引用'}]),null)
 })
-test('十图 | 独立单文件、服务端和导航入口按新顺序提供十图',()=>{
+test('十图 | 独立单文件、服务端和课程管理、资源中心都提供十图',()=>{
  const read=file=>readFileSync(require.resolve('./'+file),'utf8')
- assert.match(read('desktop.js'),/home:'教学工作台',graph:'课程图谱',course:'课程标准',knowledge:'课程知识库',inquiry:'学情调研',design:'课程设计',prep:'备课工作台'/)
+ const nav=require('./teacher-nav.js')
+ assert.equal(nav.parent('graph'),'manage')
+ assert.equal(nav.label('graph'),'课程图谱')
+ assert.ok(nav.libraries.some(item=>item.page==='graph'&&item.name==='课程图谱'))
  assert.doesNotMatch(read('desktop.js')+read('course-ui.js'),/课程与结构/)
  const html=read('index.html')
  for(const f of ['atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','atlas.css']){

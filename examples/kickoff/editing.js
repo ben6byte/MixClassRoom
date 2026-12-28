@@ -7,7 +7,7 @@ const drafts=new Map()
 // The recovery copy never leaves this tab. Partition by identity, site path and
 // service run as well as course, class, room, task and question in idFor().
 let opened='',storageWarning=false
-const cacheKey=()=>JSON.stringify(['mix.pending.2',location.pathname,K.shared?ctx.runId:'local',K.user])
+const cacheKey=()=>JSON.stringify([K.prepTrial?'mix.pending.prep049.1':'mix.pending.2',location.pathname,K.shared?ctx.runId:'local',K.user])
 function loadPending(){
  const key=cacheKey()
  if(opened===key)return
@@ -88,6 +88,10 @@ function reconcile(){
 }
 let changes=[],previousQuestion=null
 function readable(el,raw){
+ if(el.name==='prepBook'){try{return PrepCore.describe(JSON.parse(raw))}catch{return '无法显示备课内容'}}
+ if(el.name==='lessonFlow'&&el.form?.dataset.action==='draft'){
+  try{return LessonFlow.describe(JSON.parse(raw))}catch{return '无法显示教学环节'}
+ }
  if(el.name==='graph'&&el.form?.dataset.action==='atlas'){
   try{return JSON.parse(raw).nodes.map(n=>[CourseAtlas.by[n.kind].label+' · '+n.title,...Object.values(n.fields).filter(Boolean),n.source,'关联 '+n.links.join('、'),n.use?'本课选用':'备用'].join('\n')).join('\n\n')}catch{return '无法显示图谱内容'}
  }
@@ -122,7 +126,7 @@ handlers.selectEdits=p=>{
   assign(el,p['v'+i]==='current'?entry.base:entry.mine)
   update(el);el.classList.remove('conflict')
  })
- $('#modal').close();changes=[];banner();K.setDirty(visible().length>0);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore()
+ $('#modal').close();changes=[];banner();K.setDirty(visible().length>0);K.standardFields?.restore();K.editor?.restore();K.atlas?.restore();K.lesson?.restore();K.studio?.mount()
 }
 handlers.previousQuestion=()=>{if(previousQuestion&&previousQuestion.user===K.user&&previousQuestion.course===ctx.course&&previousQuestion.classId===ctx.classId&&previousQuestion.roomId===ctx.roomId)show('上一题的私人草稿',row(previousQuestion.question,previousQuestion.text)+sub('没有提交给教师，也不会自动填入下一题。'))}
 K.edits={

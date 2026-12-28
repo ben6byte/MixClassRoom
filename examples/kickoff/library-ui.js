@@ -117,18 +117,24 @@ function filters(v,isWebsite=false){
 const fmt=f=>f.format||'文本'
 const useOf=f=>f.purpose||'未标用途'
 const linked=(v,f)=>quoted(v).includes(f.id)
-const fBadge=(v,f,valid)=>!valid?tag('授权失效','amber'):linked(v,f)?tag('本课已引用','green'):tag(f.study?'允许自学':'仅教师',f.study?'green':'')
+const reviewLink=f=>btn(f.agent.stage==='waiting'?'接收原片':f.agent.stage==='ready'?(f.agent.deferred?'继续复核':'人工审核'):'查看进度','agOpen',{id:f.agent.jobId},'soft')
+const reviewStatus=f=>f.agent.stage==='waiting'?'等待原片':f.agent.deferred?'存疑待复核':f.agent.stage==='ready'?'待人工审核':f.agent.storedAt?'原件已入库':'来源已保存'
+const fBadge=(v,f,valid)=>!valid?tag('授权失效','amber'):linked(v,f)?tag('本课已引用','green'):tag(f.study?'允许自学':f.displayClass?'仅课堂投屏':'仅教师',f.study?'green':'')
 function resourceLine(v,{f,valid,path},inbox){
  const a=linked(v,f)
  return '<div class="kb-line '+(S.selected===f.id?'kb-current':'')+'">'+
-  press(line('kbChoose',{id:f.id},'kb-pick',ico(fmt(f))+'<span class="kb-info"><b>'+E(f.title)+'</b><small>'+E([fmt(f),useOf(f),inbox?'待确认':path.length>1?'图谱关联':f.sample?'示例':f.shelf].join('　·　'))+'</small></span>'),S.selected===f.id)+
-  (inbox?btn('整理入库','organize',{id:f.id},'soft'):(!valid&&!a?tag('已失效','amber'):btn(a?'已引用':'引用','kbLink',{id:f.id,remove:a},a?'kb-yes':'soft',a?'check':'clip')))+
+  press(line('kbChoose',{id:f.id},'kb-pick',ico(fmt(f))+'<span class="kb-info"><b>'+E(f.title)+'</b><small>'+E([fmt(f),useOf(f),f.status==='stored'?reviewStatus(f):inbox?'待确认':path.length>1?'图谱关联':f.sample?'示例':f.shelf].join('　·　'))+'</small></span>'),S.selected===f.id)+
+  (f.status==='stored'?reviewLink(f):inbox?btn('整理入库','organize',{id:f.id},'soft'):(!valid&&!a?tag('已失效','amber'):f.agent&&K.agent?btn('引用','agPlace',{id:f.id},'soft','clip'):btn(a?'已引用':'引用','kbLink',{id:f.id,remove:a},a?'kb-yes':'soft',a?'check':'clip')))+
   '</div>'
 }
 
 function detail(v,g,entry,inbox){
  if(!entry)return K.blank('未选择资料',inbox?'收集后可以在此核对来源。':'选择一个条目，核对来源和引用范围。')
  const {f,path,valid}=entry,nodes=f.nodeIds||[],a=linked(v,f)
+ if(f.status==='stored')return '<div class="kb-detail"><h2>'+E(f.title)+'</h2><div class="kb-badges">'+tag(fmt(f))+tag(reviewStatus(f),'amber')+tag('仅教师')+'</div>'+
+  '<p>'+E(f.content)+'</p><small>'+E(f.source)+'</small><h3>自动关联</h3>'+
+  (f.agent.stage==='waiting'?sub('收到原片后，智能体将提取内容并关联本课图谱。'):f.agent.stale?sub('图谱或审核经验已变化，打开审核时将重新匹配。'):nodes.map(id=>tag(A.get(g,id)?.title||'原节点已移除')).join('')||sub('暂未关联节点。'))+
+  sub('审核通过后即可用于备课。')+'<div class="kb-footer">'+reviewLink(f)+'</div></div>'
  const art=f.art==='axis'?axis(true):['photo','movie','compare'].includes(f.art)?film(f.art==='compare'):''
  const route=path.length>1?'<div class="kb-route">'+path.map(id=>E(A.get(g,id).title)).join('  ›  ')+'</div>':''
  return '<div class="kb-detail">'+(art?'<figure class="kb-cover">'+art+'<small>教学示意</small></figure>':'')+
@@ -137,19 +143,27 @@ function detail(v,g,entry,inbox){
   (f.sample?sub('示例目录记录，仅含说明和示意。'):'')+
   '<div class="kb-between"><h3>关联图谱</h3>'+btn('编辑关联','kbAssignDialog',{id:f.id},'text','edit')+'</div>'+route+
   nodes.map(id=>{const n=A.get(g,id);return n?line('kbJumpNode',{id},'kb-related',ic(graphIcons[n.kind])+'<span><small>'+E(A.by[n.kind].label)+'</small>'+E(n.title)+'</span>'+ic('next')):sub('原节点已移除，请重新关联。')}).join('')+
+  (K.studio?nodes.map(id=>A.get(g,id)?.use?btn('引用知识 · '+A.get(g,id).title,'wSelectNode',{id},'text','node'):'').join(''):'')+
   (!nodes.length?sub('尚未关联，在全部资料中仍可找到。'):'')+
   (inbox?'':sub((f.expiry?'有效至 '+f.expiry:'未设到期日')+' · '+(f.shelf||'个人知识库'))+
-   (valid?btn('选取文字片段','extract',{id:f.id},'soft','text'):'')+(f.revoked?'':btn('使用授权','organize',{id:f.id},'text','shield')))+
-  '<div class="kb-footer">'+(inbox?btn('整理并确认入库','organize',{id:f.id},'primary'):a||valid?btn(a?'移除草稿引用':'引用到备课','kbLink',{id:f.id,remove:a},a?'':'primary',a?'cross':'clip'):'')+'</div></div>'
+   (valid&&f.agent&&K.agent?btn('查看原件与出处','agRead',{id:f.id},'soft','mbSource'):valid&&K.studio&&f.asset?btn('查看文件','wFileRead',{id:f.id},'soft','eye'):valid?btn('选取文字片段','extract',{id:f.id},'soft','text'):'')+(f.revoked?'':btn('使用授权','organize',{id:f.id},'text','shield')))+
+  (valid&&!inbox&&K.studio&&!f.agent?'<div class="kb-footer">'+btn('加入备课环节','wSelectFile',{id:f.id},'primary','plus')+'</div>'+K.studio.references(v,f):'')+
+  '<div class="kb-footer">'+(inbox?btn('整理并确认入库','organize',{id:f.id},'primary'):valid&&f.agent&&K.agent?btn('引用到备课','agPlace',{id:f.id},'primary','clip'):a||valid&&!K.studio?btn(a?'移除草稿引用':'引用到备课','kbLink',{id:f.id,remove:a},a?'':'primary',a?'cross':'clip'):'')+'</div></div>'
 }
 function references(v,entry){
  const f=entry?.f
+ const stepRefs=(K.studio?.references(v)||'')+(v.draft.lessonFlow?.steps||[]).flatMap(s=>s.resources.flatMap(id=>{
+  const x=v.resources.find(r=>r.id===id)
+  return x?.agent&&K.agent?[K.row(x.title,s.code+' · '+s.title,K.agent.alive(x)?btn('查看','agRead',{id},'text'):tag('授权失效','amber'))]:[]
+ })).join('')
  const record=f?v.releases.filter(a=>a.body.resourceIds.includes(f.id)||a.body.clips?.some(b=>b.sourceId===f.id)):[]
  return '<div class="kb-detail"><h2>当前备课</h2>'+sub(v.draft.lesson)+
  v.draft.resourceIds.map(id=>{const f=v.resources.find(a=>a.id===id);return f?K.row(f.title,K.M.active(f,new Date().toISOString())?fmt(f):'授权已失效',btn('移除','kbLink',{id,remove:true},'text')):''}).join('')+
  (v.draft.clips||[]).map(q=>K.row(v.resources.find(z=>z.id===q.sourceId)?.title,q.kind)).join('')+
- (!v.draft.resourceIds.length&&!v.draft.clips?.length?sub('当前草稿暂无引用。'):'')+go('去备课工作台','prep','soft','arrow')+
- (f?'<h3>已发布的引用</h3>'+sub(f.title)+(record.map(a=>K.row(a.body.lesson,'V'+a.n+' · '+a.className)).join('')||sub('尚未在已发布的课次中使用。')):'')+'</div>'
+ (stepRefs?'<h3>环节引用 · 仅教师</h3>'+stepRefs:'')+
+ (!stepRefs&&!v.draft.resourceIds.length&&!v.draft.clips?.length?sub('当前草稿暂无引用。'):'')+go('去备课工作台','prep','soft','arrow')+
+ (f?.agent&&K.agent?'<h3>这份资料的全部备课引用</h3>'+sub(f.title)+
+  (K.agent.citations(f).map(c=>K.row(c.lesson,c.step.code+' · '+c.step.title,K.agent.alive(f)?btn('调整','agPlace',{id:f.id,planId:c.planId,stepId:c.step.id},'text'):'')).join('')||sub('尚未引用到教学环节。')):f?'<h3>已发布的引用</h3>'+sub(f.title)+(record.map(a=>K.row(a.body.lesson,'V'+a.n+' · '+a.className)).join('')||sub('尚未在已发布的课次中使用。')):'')+'</div>'
 }
 function library(v){
  const inbox=S.tab==='inbox',chosen=mapped(v)
@@ -256,7 +270,7 @@ function page(v){
  const network=['sites','search'].includes(S.tab)
  const {page,details,alt,names}=network?web(v):library(v)
  const content='<div class="kb-wrap">'+page+'</div>'
- const actions=(network&&S.tab==='sites'?btn('添加网站','kbAddWeb',{},'primary','plus'):btn(network?'收集链接':'添加资料','kbCollectDialog',{isLink:network},'primary','plus'))
+ const actions=(!network&&K.studio&&!K.invited?btn('本机文件','wFileAdd',{},'soft','clip'):'')+(network&&S.tab==='sites'?btn('添加网站','kbAddWeb',{},'primary','plus'):btn(network?'收集链接':'添加资料','kbCollectDialog',{isLink:network},'primary','plus'))
  if(!t)return K.h('资源网站图谱',v.member?'仅显示本班获推荐的网站。':'登录示例学生后加入本班。',go('回到学习','home','soft'))+
  (getSites(v).length?'<nav class="kb-tabs">'+press(btn('网站图谱','kbTab',{tab:'sites'},'','kbGlobe'),!S.tab||S.tab==='sites')+press(btn('跨平台搜索','kbTab',{tab:'search'},'','magnify'),S.tab==='search')+'</nav>':'')+
  content+(details?K.scoped('<div class="kb-read">'+details+'</div>'):'')
@@ -377,11 +391,13 @@ Object.assign(H,{
  async kbLink({id,remove}){
   const f=K.view.resources.find(r=>r.id===id)
   if(!f||linked(K.view,f)!==remove)return note('该条目已改变，请核对。')
+  if(K.studio&&!remove)return H.wSelectFile({id})
   if(remove&&!confirm('从当前课次草稿移除「'+f.title+'」？原件和已发布课次保留。'))return
   return send('link',{id},'',remove?'已移除草稿引用':'已引用到「'+K.view.draft.lesson+'」草稿')
  },
  kbAssignDialog({id}){
   const f=K.view.resources.find(a=>a.id===id)
+  if(f.agent?.accepted&&K.agent?.enabled())return H.agRecheck({id})
   show('关联图谱与格式',readonly(form('kbAssignForm',K.para(f.title)+fields(f),'保存关联',{id})))
  },
  kbAssignForm(p){return send('kbAssign',parse(p),'','已更新关联，原件和已发布课次不变')},
@@ -470,5 +486,12 @@ Object.assign(H,{
   return draw({...next,result:'在本课找到 '+n+' 条可引用资料。'+(n?'选择条目后可引用到备课。':'可以缩短关键词或更换格式。')})
  }
 })
-K.kb={route,fields,parse,external}
+K.kb={route,fields,parse,external,async openTab(tab,selected=''){
+ const teacher=K.teacher()
+ const allowed=teacher?['browse','sites','search','inbox','all']:K.student()?['sites','search']:[]
+ if(!allowed.includes(tab)||(!teacher&&tab==='search'&&!getSites(K.view).length)||!K.discard())return
+ Object.assign(state(K.view),{tab,selected,result:'',sendTo:[],...(selected?{node:'',unit:'',format:'',purpose:'',text:'',readyOnly:false}:{})})
+ await K.jump(teacher?'knowledge':'webmap',true)
+ if(teacher&&selected&&S?.selected===selected&&K.page==='knowledge')detailAfter()
+}}
 })(globalThis.Kickoff,globalThis.CourseAtlas,globalThis.CourseLibrary)

@@ -61,7 +61,7 @@ else: print(json.dumps({'full_name':'ben6byte/MixClassRoom','has_issues':True,'d
             test_hook.chmod(0o755)
             self.cmd(d,'git','config','core.hooksPath',str(test_hook.parent))
         self.cmd(self.a,'git','checkout','-qb','codex/15-shared')
-        self.cmd(self.b,'git','checkout','-qb','dev/16-second')
+        self.cmd(self.b,'git','checkout','-qb','feat/16-second')
     def cmd(self,cwd,*args,ok=True):
         result=subprocess.run(args,cwd=cwd,capture_output=True,text=True,env=self.env)
         if ok:self.assertEqual(result.returncode,0,result.stderr)
@@ -91,7 +91,7 @@ else: print(json.dumps({'full_name':'ben6byte/MixClassRoom','has_issues':True,'d
         self.assertIn('超出任务',wrong.stderr)
         self.assertEqual(self.cmd(self.remote,'git','show','main:shared.txt').stdout,'base')
         self.assertEqual(self.cmd(self.remote,'git','show','codex/15-shared:shared.txt').stdout,'alice')
-        self.assertEqual(self.cmd(self.remote,'git','show','dev/16-second:shared.txt').stdout,'base')
-        self.assertEqual(self.cmd(self.remote,'git','show','dev/16-second:second.txt').stdout,'bob')
+        self.assertEqual(self.cmd(self.remote,'git','show','feat/16-second:shared.txt').stdout,'base')
+        self.assertEqual(self.cmd(self.remote,'git','show','feat/16-second:second.txt').stdout,'bob')
 
 if __name__=='__main__':unittest.main()

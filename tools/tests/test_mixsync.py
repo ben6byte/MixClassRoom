@@ -67,7 +67,7 @@ class Scopes(unittest.TestCase):
         changes=m.remote_changes([dict(filename='other.js',status='renamed',previous_filename=self.view)])
         with self.assertRaises(m.Stop):self.check([task(remove=[self.view])],changes)
     def test_branch(self):
-        for name in ['main','fix/0-x','codex/15-x/sub','dev/15','master','feat/new']:
+        for name in ['main','fix/0-x','codex/15-x/sub','dev/15','dev/7-sample','master','feat/new']:
             with self.assertRaises(m.Stop):m.branch_number(name)
         self.assertEqual(m.branch_number("codex/15-views"),15)
     def test_remote(self):
@@ -92,7 +92,7 @@ class GitTests(unittest.TestCase):
         self.g('add','--','中文.txt')
         self.g('commit','-qm','base')
         self.base=self.g('rev-parse','HEAD')
-        self.g('checkout','-qb','dev/7-sample')
+        self.g('checkout','-qb','feat/7-sample')
         self.g('mv','中文.txt','改名.txt')
         self.g('commit','-qm','rename')
         self.head=self.g('rev-parse','HEAD')
@@ -103,16 +103,16 @@ class GitTests(unittest.TestCase):
         self.assertEqual(set(m.git_changes(self.base)),{('改名.txt',False),('中文.txt',True),('extra',False)})
     def test_new_branch_and_forward(self):
         for old in ['0'*40,self.base]:
-            m.validate_push([f'HEAD {self.head} refs/heads/dev/7-sample {old}'],'dev/7-sample','main',self.head)
+            m.validate_push([f'HEAD {self.head} refs/heads/feat/7-sample {old}'],'feat/7-sample','main',self.head)
     def test_stale_or_force(self):
         with self.assertRaises(m.Stop):
-            m.validate_push([f'HEAD {self.base} refs/heads/dev/7-sample {self.head}'],'dev/7-sample','main',self.base)
+            m.validate_push([f'HEAD {self.base} refs/heads/feat/7-sample {self.head}'],'feat/7-sample','main',self.base)
     def test_default_delete_multi(self):
         for lines in [[f'HEAD {self.head} refs/heads/main {self.base}'],['(delete) '+'0'*40+' refs/heads/main '+self.head],['a','b'],[],['bad']]:
-            with self.assertRaises(m.Stop):m.validate_push(lines,'dev/7-sample','main',self.head)
+            with self.assertRaises(m.Stop):m.validate_push(lines,'feat/7-sample','main',self.head)
 
 class Remote(unittest.TestCase):
-    def fixture(self,behind=0,count=1,conflict=False,other_branch='dev/19-else',files=None):
+    def fixture(self,behind=0,count=1,conflict=False,other_branch='feat/19-else',files=None):
         def fake(path,many=False):
             if path=='':return dict(full_name=m.REPO,default_branch='main',has_issues=True)
             if path=='branches/main':return dict(commit={'sha':'b'*40})
@@ -132,7 +132,7 @@ class Remote(unittest.TestCase):
     def test_pr_overlap(self):
         with self.fixture(conflict=True),self.assertRaises(m.Stop):m.check_pr(20)
     def test_same_issue_two_prs(self):
-        with self.fixture(conflict=True,other_branch='dev/15-different'),self.assertRaises(m.Stop):m.check_pr(20)
+        with self.fixture(conflict=True,other_branch='feat/15-different'),self.assertRaises(m.Stop):m.check_pr(20)
     def test_pr_changed(self):
         with self.fixture(),self.assertRaises(m.Stop):m.check_pr(20,'a'*40)
     def test_stale_base(self):

@@ -60,17 +60,17 @@ function classes(v){
   side('<h2>教学班 <small>'+v.classes.length+' 个</small></h2>'+list)+side(K.release.history(v))+
   footer(named('追加发布班级','releaseHistory',{},'','send'))
  const heading=head(cl?.name||'教学班',v.draft.name+'　/　'+(cl?cl.term+'　·　'+cl.hours+' 学时':'暂未开班'),cl?btn('入班链接','invitation',{},'','link'):'')
- const roster=cl?M.students.map(id=>{
+ const roster=cl&&v.registry&&K.roster?K.roster.tools(v):cl?M.students.map(id=>{
   const inClass=cl.members.includes(id),applied=cl.requests.includes(id)
   return '<div class="cp-person"><i>'+esc(who(id).slice(0,1))+'</i><b>'+esc(who(id))+'</b>'+tag(inClass?'已入班':applied?'待审核':'未加入',inClass?'green':'')+
    '<div class="actions">'+(!inClass?btn(applied?'通过':'直接加入','admit',{id},'soft')+(applied?btn('拒绝','reason',{id},'text danger'):''):'')+'</div></div>'
  }).join(''):''
  const content=cl?'<div class="cp-class-meta">'+[['已入班',cl.members.length+' 人'],['待审核',cl.requests.length+' 人'],['执行标准',K.editionLabel(v,cl)]].map(([title,value])=>'<div><small>'+title+'</small><b>'+esc(value)+'</b></div>').join('')+'</div>'+
-  '<div class="dc-between"><h2>学生名单</h2><small>仅使用虚构学生</small></div><div class="dc-table">'+roster+'</div>'+
+  (v.registry&&K.roster?roster:'<div class="dc-between"><h2>学生名单</h2><small>仅使用虚构学生</small></div><div class="dc-table">'+roster+'</div>')+
   '<h3>入班设置</h3>'+form('joinPolicy',select('join','新申请的处理方式',[['request','教师审核'],['auto','自动入班']],cl.join),'保存入班方式',{},'cp-join')+
   '<div class="cp-tip">'+ic('info')+'加入已有发布的班级后，学生可以查看该班已发布的内容。</div>':
   K.blank('这门课程还没有教学班','可以先编制标准和备课。发布时可使用空的默认教学班。',create+go('课程标准','structure'))
- const center=(desktop()?'':list)+heading+content+'<div class="cp-actions">'+btn('管理已发布课次','releaseHistory',{},'','time')+go('备课与发布','prep','','edit')+'</div>'
+ const center=(desktop()?'':(cl?create:'')+list)+heading+content+'<div class="cp-actions">'+btn('管理已发布课次','releaseHistory',{},'','time')+go('备课与发布','prep','','edit')+'</div>'
  return render('classes',center,panel,create,'本页管理名单，发布时再选班')
 }
 handlers.newCourse=({copyFrom:id=''}={})=>{

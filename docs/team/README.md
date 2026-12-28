@@ -1,5 +1,7 @@
 # 同步与交接手册
 
+**本期集成**　[每日融合与冲突检查](parallel/README.md) · [A 学情与设计](parallel/A.md) · [B 智能备课](parallel/B.md) · [C 教务与学生](parallel/C.md)。`main` 为验收版，`dev` 为融合版，`teacher` 为 #20 智能备课开发分支。三项开发任务向 `dev` 提交，#19 和 #21 未指派时保留范围、不开分支。[#17](https://github.com/ben6byte/MixClassRoom/pull/17) 保留历史交接。
+
 ## 协作入口
 
 [开放任务](https://github.com/ben6byte/MixClassRoom/issues?q=is%3Aissue%20is%3Aopen) · [待合并 PR](https://github.com/ben6byte/MixClassRoom/pulls) · [运行记录](https://github.com/ben6byte/MixClassRoom/actions) · [开发步骤](../../CONTRIBUTING.md) · [AI 主规则](../../AGENTS.md)
@@ -23,7 +25,7 @@
 ## 维护者启用与核验
 
 1. 核对仓库的默认分支、已有保护、Issues、Actions、维护人及套餐。保持仓库原有可见性，不为启用检查而公开私有项目。合并保护改动前先确认团队至少有两名可审阅的人。
-2. 在默认分支上保留 [检查流程](../../.github/workflows/mix-sync.yml) 和 [路径负责人](../../.github/CODEOWNERS)。首次引入流程时默认分支还没有校验器，先在隔离克隆复核本次引入。后续 PR 使用默认分支代码执行权限与路径检查。工作流只请求只读权限，不主动发布、发评语或自动合并。
+2. 在默认分支上保留 [检查流程](../../.github/workflows/mix-sync.yml) 和 [路径负责人](../../.github/CODEOWNERS)。首次引入流程时默认分支还没有校验器，先在隔离克隆复核本次引入。后续 PR 使用目标分支代码执行权限与路径检查。工作流只请求只读权限，不主动发布、发评语或自动合并。
 3. 先用小型任务实际运行两项检查。确认检查名称后，在 Settings → Rules → Rulesets 为默认分支配置禁止删除与强推、必须通过 PR、解决讨论、推送新提交后撤销旧批准。具备两位以上独立审阅者时启用至少一次批准。共用文件由相应负责人审核，先安排替补，避免作者是唯一可批准者。
 4. 将 `Mix sync` 和 `Mix tests` 配置为必需，要求分支为最新状态；保留更严格的现有设置。不要安装能够直接绕过保护的自动合并机器人。Actions 不可用时，由维护者在独立克隆运行相同命令并保留结果，仅维护者合并。
 5. 回读保护与 PR 的检查状态。用测试任务覆盖跨路径改动、旧基线、文件改名与正常修改。禁止为了试验而直接破坏主分支。规则设置、提交成功、PR 通过、已合并分别记录。

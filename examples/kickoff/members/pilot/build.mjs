@@ -23,7 +23,7 @@ export async function pilotSource(){
   .replace(/<script src="([^"]+)"><\/script>/g,(_,src)=>'<script nonce="%%NONCE%%">\n'+code(missing(new URL(src,'https://internal.invalid'+entry).pathname))+'\n</script>')
  if(!doc.includes('<!--member-access-->')||!doc.includes('%%NONCE%%')||/<script\s+src=|<link rel="stylesheet"|<a [^>]* onclick=/.test(doc))throw Error('请核对本次客户端清单')
  const gateway=(await read('access.mjs')).replace("import {api as classroom} from '../worker.mjs'",'const classroom=api')
- const model=['vocational.js','atlas.js','library-core.js','questionnaire.js','blueprint.js','model.js','workflow.js'].filter(name=>a[entry+name]).map(name=>a[entry+name])
+ const model=['vocational.js','atlas.js','library-core.js','lesson-flow.js','questionnaire.js','insights.js','blueprint.js','registrar.js','studio-core.js','studio-jobs.js','model.js','workflow.js'].filter(name=>a[entry+name]).map(name=>a[entry+name])
  return [...model,await read('../worker.mjs'),gateway,
   'export default makePilot(globalThis.MixModel,'+JSON.stringify(login)+','+JSON.stringify(doc)+')'
  ].join('\n;\n')

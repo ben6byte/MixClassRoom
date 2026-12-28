@@ -4,7 +4,8 @@ import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 const read=path=>readFile(new URL(path,import.meta.url),'utf8')
 const runtime=[
-  'index.html','ui.css','atlas.css','library.css','forms.css','design.css','blueprint.js','design-files.js','design-ui.js','questionnaire.js','forms-ui.js','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','model.js','workflow.js','app.js','editing.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','workbench.js',
+  'insights.js','insights-ui.js','registrar.js','roster-ui.js','roster.css','studio-core.js','studio-jobs.js','studio-ui.js','studio-room.js','studio-editor.js','teach-assist.js','studio.css',
+  'index.html','ui.css','atlas.css','library.css','forms.css','design.css','teacher-nav.css','teacher-nav.js','brain.css','brain-store.js','brain.js','lesson.css','lesson-flow.js','lesson-ui.js','blueprint.js','design-files.js','design-ui.js','questionnaire.js','survey-chat.js','forms-ui.js','library-core.js','library-ui.js','inquiry.js','atlas.js','atlas-standard.js','atlas-assistant.js','atlas-ui.js','model.js','workflow.js','app.js','editing.js','desktop.js','vocational.js','course-flow.js','standard-chat.js','standard-whole.js','standard-fields.js','chat-ui.js','course-ui.js','standard-editor.js','release.js','workbench.js',
   'prelesson.js','teacher.js','standard-files.js','standards.js','classroom.js','devices.js',
   'blocking.js','review.js','student.js','operations.js','resources.js','critique.js','capture.js'
 ]
@@ -33,6 +34,7 @@ export async function files() {
   // local role picker or localStorage on a private URL.
   let app=out[entry+'app.js']
   app=replaceOnce(app,"shared=params.get('shared')==='1'&&!portable","shared=true")
+  app=replaceOnce(app,'K.invited=false','K.invited=true')
   app=replaceOnce(app,"const result=await response.json()",[
    "if(response.status===403||response.status===401||response.redirected){",
    "  K.dispose?.();if(modal.open)modal.close();modal.replaceChildren()",
@@ -55,7 +57,7 @@ export async function files() {
 export async function bundle() {
   const assets=await files()
   const model=assets[entry+'model.js'],flow=assets[entry+'workflow.js']
-  return [assets[entry+'vocational.js'],assets[entry+'atlas.js'],assets[entry+'library-core.js'],assets[entry+'questionnaire.js'],assets[entry+'blueprint.js'],model,flow,await read('worker.mjs'),
+  return [assets[entry+'vocational.js'],assets[entry+'atlas.js'],assets[entry+'library-core.js'],assets[entry+'questionnaire.js'],assets[entry+'lesson-flow.js'],assets[entry+'insights.js'],assets[entry+'blueprint.js'],assets[entry+'registrar.js'],assets[entry+'studio-core.js'],assets[entry+'studio-jobs.js'],model,flow,await read('worker.mjs'),
     'export default createMemberWorker(globalThis.MixModel, '+JSON.stringify(assets)+')'].join('\n;\n')
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])) {

@@ -162,6 +162,12 @@ function status(q,at){
  if(at<q.opens)return 'pending'
  return 'open'
 }
+// A class can pause within a campaign window. A global pause or deadline
+// always wins. A class cannot accidentally resume another class's intake.
+function classStatus(q,id,at){
+ const phase=status(q,at)
+ return phase==='open'&&q.groups[id]?.held?'paused':phase
+}
 function faculty(c,at){
  return {formDrafts:c.formDrafts||[],formPrefs:c.formPrefs||{order:fieldTypes,hidden:[],bank:[],rev:0},
   // Unsubmitted answers are private on the server. Do not include them in
@@ -169,7 +175,8 @@ function faculty(c,at){
   campaigns:(c.campaigns||[]).map(q=>({...q,status:status(q,at),
    groups:Object.fromEntries(q.targets.map(id=>{
     const {answers,checks,history}=q.groups[id]
-    return [id,{answers,checks,history}]
+    const g=q.groups[id]
+    return [id,{answers,checks,history,held:g.held||'',status:classStatus(q,id,at),scopeRev:g.scopeRev||q.rev}]
    }))}))}
 }
 function learner(c,k,user,at){
@@ -177,7 +184,7 @@ function learner(c,k,user,at){
  const forms=[]
  for(const f of c.campaigns||[]){
   if(!f.targets.includes(k.id)||at<f.opens||f.cancelled)continue
-  const group=f.groups[k.id],s=status(f,at),own=group.answers[user]||null
+  const group=f.groups[k.id],s=classStatus(f,k.id,at),own=group.answers[user]||null
   forms.push({id:f.id,title:f.title,version:f.version,intro:f.intro,
    opens:f.opens,closes:f.closes,status:s,allowEdit:f.allowEdit,
    items:s==='open'||own?f.items:[],own,draft:s==='open'?group.drafts[user]||null:null})
@@ -235,6 +242,16 @@ function install(M){
   }
   const q=lookup(sent,p.id)
   const phase=status(q,at)
+  if(command==='hold'){
+   same(q,p.rev)
+   check(p.confirm===true&&q.targets.includes(p.classId)&&phase==='open','请核对本班与回收时间。')
+   const g=q.groups[p.classId]
+   check(p.pause===!g.held,'本班发放状态已变化，请刷新核对。')
+   for(const id of q.targets)q.groups[id].scopeRev??=q.rev
+   g.held=p.pause?at:''
+   g.scopeRev=++q.rev;q.modified=at
+   return true
+  }
   if(command==='manage'){
    same(q,p.rev);check(p.confirm===true&&phase!=='cancelled','请核对当前发放状态。')
    switch(p.op){
@@ -254,6 +271,7 @@ function install(M){
     default:throw Error('不支持的管理操作。')
    }
    q.rev++;q.modified=at
+   for(const id of q.targets)q.groups[id].scopeRev=q.rev
    return true
   }
   if(command==='check'){
@@ -272,7 +290,7 @@ function install(M){
    return true
   }
   check(command==='answer'||command==='partial','问卷操作不可用。')
-  check(q.targets.includes(k.id)&&phase==='open','当前不在本班问卷的作答时间内。')
+  check(q.targets.includes(k.id)&&classStatus(q,k.id,at)==='open','当前不在本班问卷的作答时间内。')
   const g=q.groups[k.id],a=g.answers[user],temp=g.drafts[user]
   check(!a||q.allowEdit,'这份问卷提交后不能修改。')
   check((a?.rev||0)===p.rev&&(temp?.rev||0)===p.partialRev,'另一窗口已更新答卷，请刷新后再次核对。')
@@ -287,7 +305,7 @@ function install(M){
   return true
  })
 }
-const api={types,choices,triggers,fieldTypes,statuses,field,starter,optionsOf,cleanPlan,validateField,validateAnswers,status,visible,install,faculty,learner}
+const api={types,choices,triggers,fieldTypes,statuses,field,starter,optionsOf,cleanPlan,validateField,validateAnswers,status,classStatus,visible,install,faculty,learner}
 if(typeof module==='object'&&module.exports)module.exports=api
 global.MixSurvey=api
 })(globalThis)

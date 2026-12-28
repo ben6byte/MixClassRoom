@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>微电影编导 · 本机联测 | 弥帧上课</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#172941;--soft:#546783;--line:#dce4f0;--blue:#165cda}
+body{margin:0;background:#f5f8fd;color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header>div,main{width:min(1120px,92%);margin:auto}
+header>div,.lead,.actions,.meter,.heading{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header>div{min-height:66px}
+.identity{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:650}
+.identity svg{border-radius:9px;color:var(--blue)}
+.identity small{padding-left:14px;border-left:1px solid var(--line);font-size:14px;color:var(--soft);font-weight:500}
+#health{font-size:13px;color:#08735c}
+#health:before{content:"";display:inline-block;background:currentColor;height:8px;width:8px;border-radius:50%;margin-right:8px}
+#health.offline{color:#a13e19}
+.lead{margin:32px 0 22px;flex-wrap:wrap}
+.lead strong{color:var(--blue);font-size:14px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,3.4vw,34px);line-height:1.4;letter-spacing:-.4px;margin:6px 0}
+h2{font-size:19px}h3{font-size:17px}
+p,.muted{color:var(--soft)}
+a{display:inline-flex;align-items:center;justify-content:center;color:var(--blue);line-height:1.5;min-height:38px;padding:7px 13px;border:1px solid #cadbf9;background:#f6f9ff;border-radius:8px;text-decoration:none;font-weight:550;gap:8px}
+a:hover{background:#e5eeff;border-color:#95b9fd}a:focus-visible{outline:3px solid #ec9234;outline-offset:3px}
+a span{font-size:15px;font-weight:400}.primary{background:var(--blue);color:white;min-height:46px;padding-inline:21px;border-color:var(--blue)}.primary:hover{background:#104ab7}
+.meter,article,aside{border:1px solid var(--line);background:white;border-radius:14px}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:20px 0;margin:0 0 26px}
+.meter div{padding-left:24px;border-left:1px solid var(--line)}
+.meter div:first-child{border:0}.meter dt{font-size:13px;color:var(--soft)}
+.meter dd{font-size:21px;font-weight:650;line-height:1.4;margin:5px 0 0;font-variant-numeric:tabular-nums}
+.heading{margin:12px 0;flex-wrap:wrap}.heading p{font-size:13px}
+.grid{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;align-items:start}
+article{padding:0 24px}article section{display:grid;grid-template-columns:35px 1fr;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}article section:last-child{border:0}
+section>b{border-radius:50%;background:#edf3ff;color:#175ecd;display:grid;place-items:center;width:33px;height:33px;font-size:14px}
+section p,aside p{margin:6px 0 12px;font-size:14px}
+.actions{justify-content:flex-start;flex-wrap:wrap;gap:9px;font-size:14px}
+aside{padding:21px}aside+aside{margin-top:16px}
+aside>div+div{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+aside h2{margin-bottom:14px}aside p:last-child{margin:0}.tip{background:#ecf4ff;border-color:#cfe0f8}
+footer{font-size:13px;padding:21px 0 35px;color:var(--soft)}
+@media(max-width:875px){.grid{grid-template-columns:1fr}.meter div{padding-left:12px}.meter dd{font-size:18px}}
+@media(max-width:580px){header>div{min-height:58px}.lead{margin:20px 0}.identity small{display:none}.meter{display:flex;gap:14px 0;flex-wrap:wrap;justify-content:flex-start;padding:14px 0}.meter div{width:33.33%}.meter div:nth-child(4){border:0}.meter dt{font-size:12px}.meter dd{font-size:16px}.heading{gap:2px}.grid{gap:14px}article,aside{padding-inline:15px}article section{padding:18px 0;grid-template-columns:28px 1fr;gap:9px}section>b{width:28px;height:28px}a{min-height:42px;padding:8px 10px}.primary{width:100%}}
+</style>
+<script defer src="/phase/status.js"></script>
+</head>
+<body>
+<header><div><div class="identity"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" fill="currentColor"/><path d="M7 11v16h5v-9l6 6 6-6v9h5V11l-11 7z" fill="white"/><path d="m13 7 5 4 5-4" stroke="#b6d8ff" stroke-width="2.6" fill="none"/></svg>弥帧上课 <small>本机联测</small></div><div id="health" role="status">正在连接</div></div></header>
+<main>
+<div class="lead"><div><strong>AI微短剧创作微专业　/　微电影编导　/　2401 班</strong>
+<h1>从一份问卷到一节课</h1><p>林夏已提交示例答卷。先用李晨补交一份，再用王老师查看本班变化。</p></div>
+<a href="/examples/kickoff/index.html?shared=1&amp;as=li&amp;course=c1&amp;classId=k1#inquiry" target="_blank" rel="noopener" class="primary">以李晨身份答题<span aria-hidden="true">↗</span></a></div>
+<dl class="meter" aria-label="2401 班联测进度" aria-live="polite">
+<div><dt>首份调研已交</dt><dd id="response">—</dd></div><div><dt>本班课程设计</dt><dd id="design">—</dd></div><div><dt>当前备课来源</dt><dd id="unit">—</dd></div><div><dt>本班课次发布</dt><dd id="release">—</dd></div><div><dt>最新作业交稿</dt><dd id="receipt">—</dd></div>
+</dl>
+<div class="heading"><h2>按教学顺序试用</h2><p>各入口在新标签页打开，返回本页可看进度。</p></div>
+<div class="grid"><article aria-label="教学流程">
+<section><b>01</b><div><h3>教师 · 看 16 道题的回收结果</h3><p>进入「学情分析」核对已交人数、跳题和 AI 能力自评。再点「用于本班课程设计」，选择要采用的建议。</p>
+<div class="actions"><a href="/examples/kickoff/index.html?shared=1&amp;as=teacher&amp;course=c1&amp;classId=k1#inquiry" target="_blank" rel="noopener">王老师 · 学情调研<span aria-hidden="true">↗</span></a><a href="/examples/kickoff/index.html?shared=1&amp;as=lin&amp;course=c1&amp;classId=k1#inquiry" target="_blank" rel="noopener">林夏 · 已交答卷<span aria-hidden="true">↗</span></a></div></div></section>
+<section><b>02</b><div><h3>课程设计 · 为第 6 次课增加实践时间</h3><p>在「授课计划」点「本班调课」，从第 4 次课调入 2 个实践学时，填写理由。确认总计仍为 64 学时，再选第 6 次课，核对单元流程并转入备课。</p>
+<div class="actions"><a href="/examples/kickoff/index.html?shared=1&amp;as=teacher&amp;course=c1&amp;classId=k1#design" target="_blank" rel="noopener">课程设计<span aria-hidden="true">↗</span></a></div></div></section>
+<section><b>03</b><div><h3>智能备课 · 先排流程，再填内容</h3><p>选「智能备课」预览本机建议，试一次采用与撤销。在 P2 环节添加任务单，保留「等教师开放」，保存草稿并检查发布范围。</p>
+<div class="actions"><a href="/examples/kickoff/index.html?shared=1&amp;as=teacher&amp;course=c1&amp;classId=k1#tasks" target="_blank" rel="noopener">教学任务<span aria-hidden="true">↗</span></a><a href="/examples/kickoff/index.html?shared=1&amp;as=teacher&amp;course=c1&amp;classId=k1#prep" target="_blank" rel="noopener">当前备课<span aria-hidden="true">↗</span></a></div></div></section>
+<section><b>04</b><div><h3>课堂 · 验证学生实际收到的内容</h3><p>向 2401 班发布。李晨应先看到等待开放。王老师开放作业后，再用李晨交稿，核对同一班的学生收件与教师记录。</p>
+<div class="actions"><a href="/examples/kickoff/index.html?shared=1&amp;as=teacher&amp;course=c1&amp;classId=k1#live" target="_blank" rel="noopener">课堂控制<span aria-hidden="true">↗</span></a><a href="/examples/kickoff/index.html?shared=1&amp;as=li&amp;course=c1&amp;classId=k1#work" target="_blank" rel="noopener">李晨 · 作业<span aria-hidden="true">↗</span></a><a href="/examples/kickoff/index.html?shared=1&amp;as=screen&amp;course=c1&amp;classId=k1#home" target="_blank" rel="noopener">公共大屏<span aria-hidden="true">↗</span></a></div></div></section>
+</article><div>
+<aside><h2>班级与教务</h2><div><b>2401 班 · 试授权</b><p>教务员默认只能看汇总。在王老师页面授予「名单只读」1 小时，再试撤回。</p>
+<div class="actions"><a href="/examples/kickoff/index.html?shared=1&amp;as=teacher&amp;course=c1&amp;classId=k1#classes" target="_blank" rel="noopener">王老师<span aria-hidden="true">↗</span></a><a href="/examples/kickoff/index.html?shared=1&amp;as=admin&amp;course=c1&amp;classId=k1#home" target="_blank" rel="noopener">教务员<span aria-hidden="true">↗</span></a></div></div>
+<div><b>2402 班 · 对照班</b><p>名单中有两位同名的顾言。可试按学号检索、转班、分组，或只暂停这个班的问卷。</p>
+<div class="actions"><a href="/examples/kickoff/index.html?shared=1&amp;as=teacher&amp;course=c1&amp;classId=k2#classes" target="_blank" rel="noopener">2402 班名单<span aria-hidden="true">↗</span></a><a href="/examples/kickoff/index.html?shared=1&amp;as=guest&amp;course=c1&amp;classId=k2#inquiry" target="_blank" rel="noopener">陈佳 · 答卷<span aria-hidden="true">↗</span></a></div></div>
+</aside>
+<aside class="tip"><h3>仅供这台电脑试用</h3><p>两个班共用同一份模拟数据，无需密码。请使用虚构内容。重启本联测服务会恢复示例。</p><p>本机规则可直接使用。此入口与个人课程、已保存的模型设置及云站相互独立。</p></aside>
+</div></div>
+<footer>弥帧上课 · 课程设计、智能备课与班级管理联测　/　已交人数按当前在班名单统计，交稿份数包含修订稿。</footer>
+</main>
+</body></html>

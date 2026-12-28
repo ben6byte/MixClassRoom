@@ -6,7 +6,7 @@ const prefKey='mixclass.home.layout.v1'
 const blocks={
  metrics:'教学数据',steps:'本次进度',tools:'教学工具',tasks:'待处理事项',recent:'最近的课次',inbox:'收件箱'
 }
-const defaults=['metrics','steps','tools','tasks']
+const defaults=['tools','metrics','steps','tasks']
 const preferences=()=>{
  try{const saved=JSON.parse(localStorage.getItem(prefKey));if(saved?.length&&saved.every(q=>Object.hasOwn(blocks,q)))return saved}catch{}
  return [...defaults]
@@ -21,9 +21,9 @@ K.toolsHome=(v,metrics,steps,tools)=>{
  const rows=[
   [pending,'入班申请','classes'],[issues,'学生求助','live'],[reviews,'待确认能力','grade'],[work,'待批个人作品','grade'],[posted,'共建投稿待审','share']
  ].filter(x=>x[0])
- const tasks=card('待处理事项',rows.map(([n,title,p])=>row(title,n+' 项',go('查看',p,'text','arrow'))).join('')||sub('当前没有待处理的申请或作业。'))
+ const tasks=card('待处理事项',rows.map(([n,title,p])=>row(title,n+' 项',go('查看',p,'text','arrow'))).join('')||'<div class="tn-empty-tasks">'+ic('check2')+sub('当前没有待处理的申请或作业。')+'</div>')
  const recent=card('最近的课次',v.releases.filter(q=>q.classId===v.classId).slice(-4).reverse().map(q=>row(q.body.lesson,day(q.time)+' · V'+q.n,btn('查看版本','snapshot',{id:q.id},'text'))).join('')||sub('本班尚未发布课次。'))
- const inbox=card('待整理资源',v.resources.filter(q=>q.status==='inbox').slice(-4).reverse().map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||sub('当前没有待整理的资源。'),go('资源中心','resource','text'))
+ const inbox=card('待整理资源',v.resources.filter(q=>q.status==='inbox').slice(-4).reverse().map(a=>row(a.title,a.source,btn('整理','organize',{id:a.id},'soft'))).join('')||sub('当前没有待整理的资源。'),go('资料库','materials','text'))
  const items={metrics,steps,tools,tasks,recent,inbox}
  return '<div class="homeBlocks">'+preferences().map(key=>'<div class="home-'+key+'">'+items[key]+'</div>').join('')+'</div>'
 }
@@ -53,10 +53,11 @@ const lessonTemplates={
 }
 handlers.fusion=()=>{
  const v=K.view,d=v.draft,assets=v.resources.filter(a=>a.status==='ready'&&M.active(a,new Date().toISOString()))
+ if(K.page==='prep'&&K.edits.before('publish',{}))return fail('请先保存本课修改，再开始融合备课。')
  if(!discard())return
  show('融合备课',tag('本机规则 · 不外发资料')+form('planFusion',
  check('goal','课程目标',true)+check('standard','课程标准各节',true)+check('modules','教学模块',true)+check('lesson','当前课次任务',true)+
- check('flow','保留当前教学流程')+check('reviews','最近一条课后复盘')+
+ check('flow','保留当前教学流程',!!d.lessonFlow||!!v.unitOrigin)+check('reviews','最近一条课后复盘')+
  select('mode','教学组织方式',Object.keys(lessonTemplates),M.moduleOf(d)?.mode||M.modulesOf(d)[0]?.mode)+
  input('need','本次重点（可选）','','text',120,false)+
  '<details><summary>已入库资料 · '+assets.length+' 份</summary>'+assets.map(q=>check('r_'+q.id,q.title,d.resourceIds.includes(q.id))).join('')+'</details>'+
@@ -76,12 +77,12 @@ handlers.planFusion=p=>{
   memo:[d.memo,p.standard?'标准核对 · '+d.standard.map(q=>q.label).join('、'):'',names.length?'备课参考 · '+names.join('、'):'',review?'复盘提醒 · '+review:''].filter(Boolean).join('\n')
  }
  show('逐项核对建议',sub('确认后仅写入当前草稿。原稿可在课次历史中找回。')+form('adoptFusion',
- Object.entries({task:'实践任务',prompt:'观察问题',flow:'教学流程',memo:'教师私密备注'}).map(([k,t])=>check('pick_'+k,'采用'+t,k==='task')+area(k,t,suggestions[k],k==='flow'?440:1600,false,k==='task'?5:3)).join(''),
+ Object.entries({task:'实践任务',prompt:'观察问题',flow:'教学流程',memo:'教师私密备注'}).map(([k,t])=>check('pick_'+k,'采用'+t,k==='task')+area(k,t,suggestions[k],k==='flow'?(d.lessonFlow?5200:440):1600,false,k==='task'?5:3)).join(''),
  '确认写入草稿')+btn('暂不处理','close',{},'text'))
 }
 handlers.adoptFusion=p=>{
  const selected={}
- for(const key of ['task','prompt','flow','memo'])if(p['pick_'+key])selected[key]=p[key]
+ for(const key of ['task','prompt','flow','memo'])if(p['pick_'+key]&&(key!=='flow'||p.flow!==K.view.draft.flow.join('\n')))selected[key]=p[key]
  if(!Object.keys(selected).length)return fail('请勾选需要采纳的项目，或暂不处理。')
  return send('draft',selected,'prep')
 }

@@ -3,6 +3,7 @@
 'use strict'
 ;(function(global){
 const Q=typeof module==='object'&&module.exports?require('./questionnaire.js'):global.MixSurvey
+const I=typeof module==='object'&&module.exports?require('./insights.js'):global.ClassInsights
 const copy=x=>structuredClone(x)
 const check=(ok,msg)=>{if(!ok)throw Error(msg)}
 const clip=(text,n)=>String(text||'').trim().slice(0,n)
@@ -63,8 +64,8 @@ function aggregate(q,k){
   }
  }
  const latest=rows.concat(reviews).map(a=>a.at).sort().at(-1)||''
- const detail=items.sort((a,b)=>Number(a.kind==='matrix')-Number(b.kind==='matrix')).slice(0,14)
- return {id:q.id,title:q.title,version:q.version,revision:q.rev,total:k.members.length,submitted:rows.length,reviewed:reviews.length,available,latest,
+ const detail=items.sort((a,b)=>Number(a.kind==='matrix')-Number(b.kind==='matrix')).slice(0,60)
+ return {id:q.id,title:q.title,version:q.version,revision:g.scopeRev||q.rev,total:k.members.length,submitted:rows.length,reviewed:reviews.length,available,latest,
   numbers,levels,numSelf,activeAI,items:detail}
 }
 function findings(stats){
@@ -255,7 +256,7 @@ function detached(plan,uid){
   if(Object.hasOwn(next.units,r.id))units[id]=next.units[r.id]
   r.id=id
  }
- next.units=units
+ next.units=units;delete next.moves
  return next
 }
 function minutesOf(plan,row){return Number(row.hours)*Number(plan.minutes)}
@@ -375,13 +376,20 @@ function parsePlan(raw,src){
   }
   if(Object.keys(item).length)plan.units[id]=item
  }
+ if(raw.moves!==undefined){
+  check(src.linked&&Array.isArray(raw.moves)&&raw.moves.length<=60,'仅本班计划可保留调课说明。')
+  plan.moves=raw.moves.map(x=>{
+   check(record(x)&&x.from!==x.to&&typeof x.reason==='string'&&x.reason.trim()&&x.note,'请核对本班调课说明。')
+   return {from:text(x.from,40),to:text(x.to,40),note:text(x.note,240),reason:text(x.reason,200),batch:text(x.batch,90),version:asInt(x.version,0,100000,'请核对依据版本。')}
+  })
+ }
  check(Object.keys(raw.units).every(id=>ids.has(id)),'有不再对应授课计划的单元，请核对。')
  check(new TextEncoder().encode(JSON.stringify(plan)).length<=218000,'本份设计的文字过多，请缩短长段内容，将参考材料放入知识库。')
  return plan
 }
 function faculty(c,k){
  const select=x=>x?{...x,history:x.history||[]}:null
- return {designs:{general:select(c.designBase),current:select(k&&c.designGroups?.[k.id])},
+ return {practiceSignals:I.evidence(c,k),designs:{general:select(c.designBase),current:select(k&&c.designGroups?.[k.id])},
    unitOrigin:c.unitOrigins?.[c.planId]||null}
 }
 function usable(m,resource,src,klass,at){
@@ -430,12 +438,13 @@ function install(M){
    c.plans.push({id:c.planId||c.id+'-base',body:M.lessonCopy(d),at})
    c.planId=uid('plan')
    const base=M.lessonCopy(M.seedDraft(d.name))
-   Object.assign(d,base,lesson)
+   Object.assign(d,base,lesson,{lessonFlow:null})
    // Do not store grade criteria, private guidance or survey analysis in
    // the public draft. This teacher-only reference follows the new plan ID.
    c.unitOrigins??={}
    c.unitOrigins[c.planId]={id:row.id,scope,week:row.week,edition:src.edition,rev:entry.rev,label:src.title,
-    topic:row.topic,goal:u.goal,outcome:row.outcome,mode:u.mode,rubric:u.rubric,flow:copy(u.flow),at,
+    basisLabel:src.survey?'《'+src.survey.title+'》V'+src.survey.version+' · '+src.survey.submitted+'/'+src.survey.total+' 人已交':'',
+    moves:(plan.moves||[]).filter(m=>[m.from,m.to].includes(row.id)),topic:row.topic,project:row.project,goal:u.goal,outcome:row.outcome,mode:u.mode,rubric:u.rubric,flow:copy(u.flow),at,
     support:u.support,stretch:u.stretch,practice:u.practice,feedback:u.feedback,adjustment:u.adjustment}
    result.designPlan=c.planId
   }

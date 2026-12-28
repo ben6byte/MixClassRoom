@@ -109,7 +109,7 @@ function evidence(v,s){
  const choose=list.length?'<select aria-label="学情依据" data-bp="batch">'+opts([['','暂不引用问卷'],...list.map(x=>[x.id,x.title+' · V'+x.version])],src.basis.batch)+'</select>':''
  const body=src.linked?(a?'<b>'+a.submitted+' / '+a.total+' 人已交</b>　<span>教师已核对 '+a.reviewed+' 份</span>':'可按课堂观察填写学生分析，也可关联本班问卷。'):'通用设计不引用任何班级的调研结果。可先写整体安排，建班后再按班调整。'
  return '<section class="bp-evidence"><div class="bp-line"><strong>'+ic('kbSurvey')+(src.linked?'本班学情':'设计依据')+'</strong>'+choose+'</div>'+
-  '<div class="bp-line"><p>'+body+'</p>'+actions((a?B('查看汇总','bpFindings',{},'text'):src.linked?go('学情调研','inquiry','text'):go('课程标准','structure','text'))+
+  '<div class="bp-line"><p>'+body+'</p>'+actions((a?B('查看汇总','bpFindings',{},'text')+(a.submitted?B('选用分题依据','bpSelectEvidence',{},'soft'):''):src.linked?go('学情调研','inquiry','text'):go('课程标准','structure','text'))+
   (src.linked&&v.designs.general?B('沿用通用设计','bpAdapt',{},'text'):'') )+'</div></section>'
 }
 const outlineLabels={aim:'目标达成证据',students:'学生分析',timing:'进程安排'}
@@ -132,7 +132,7 @@ const units=s=>select('选择课次','focus',s.plan.rows.map((r,i)=>[r.id,course
 function timetable(v,s){
  const p=s.plan,r=itemOf(s),i=p.rows.indexOf(r)
  const add=disable(B('添加课次','bpAdd',{},'soft','plus'),p.rows.length>=120)
- const tools=actions(B('重新排课','bpReset',{},'text','bpPlan')+add)
+ const tools=actions((s.src.linked?disable(B('本班调课','bpShift',{},'soft','bpPlan'),p.rows.length<2):'')+B('重新排课','bpReset',{},'text','bpPlan')+add)
  const line=p.rows.map((t,j)=>'<button type="button" data-a="bpPick" data-p="'+e(JSON.stringify({id:t.id,tab:'schedule'}))+'" aria-pressed="'+(t.id===r.id)+'"><small>'+num(j+1)+'</small><span>第 '+e(t.week)+' 周</span><b>'+e(t.topic||'待命名')+'<small>'+e([t.project,t.variant].filter(Boolean).join(' · '))+'</small></b><span>'+e(t.hours)+'</span><span>'+e(t.theory)+'</span><span>'+(t.hours-t.theory)+'</span></button>').join('')
  const table='<div class="bp-grid" aria-label="周次与任务"><div><span>课次</span><span>周次</span><span>任务 / 项目</span><span>学时</span><span>理论</span><span>实践</span></div><div class="bp-scroll">'+line+'</div></div>'
  const movements=actions(act('上移课次','bpMove','qbUp',{dir:-1},!i)+act('下移课次','bpMove','qbDown',{dir:1},i===p.rows.length-1)+
@@ -140,7 +140,8 @@ function timetable(v,s){
  const data=(k,label,lines)=>value(label,'row.'+k,r[k],D.fieldLimits[k],lines)
  const moduleNames=[['','暂不关联'],...s.src.modules.map(m=>[m.id,m.title])]
  if(r.moduleId&&!s.src.modules.some(m=>m.id===r.moduleId))moduleNames.push([r.moduleId,'原模块已移除 · 请重选'])
- return stats(s)+group('周次与任务',tools)+table+
+ const moves=p.moves?.length?details(s,'moves','本班调课记录 · '+p.moves.length,p.moves.map(m=>row(m.note,m.reason)).join('')):''
+ return stats(s)+moves+group('周次与任务',tools)+table+
   '<section id="bp-details">'+group('第 '+num(i+1)+' 次课',movements)+units(s)+
   '<div class="bp-hours">'+numeric('周次','row.week',r.week,1,80)+numeric('总学时','row.hours',r.hours,1,40)+numeric('理论学时','row.theory',r.theory,0,40)+
   numeric('分钟 / 学时','minutes',p.minutes,30,50)+'</div>'+
@@ -329,6 +330,63 @@ function swapped(list,i,dir){
 function changed(s,fn,target){
  remember(s);fn();mark(s);close();repaint(target)
 }
+const insights=globalThis.ClassInsights
+const selectedItems=s=>{
+ const q=K.view.campaigns.find(x=>x.id===s.batch)
+ if(!q||s.scope!==K.view.classId||s.stale||s.conflict)throw Error('依据有变化，请先核对本班版本。')
+ return insights.matrix(q,K.view.klass).items.filter(x=>x.n&&x.counts.length)
+}
+H.bpSelectEvidence=()=>{
+ const s=state()
+ if(s.stale)return H.bpBasis()
+ const items=selectedItems(s)
+ if(!items.length)return H.bpFindings()
+ const q=s.src.survey
+ show('选用分题依据',sub('《'+q.title+'》V'+q.version+' · '+s.src.title+' · '+q.submitted+'/'+q.total+' 人已交。仅追加勾选的选项统计，保留原文。')+
+  form('bpAppendEvidence',items.map((x,i)=>K.check('stat'+i,x.summary,false)).join('')+
+   K.area('reason','教学判断与调整建议','',340,true)+
+   sub('请结合课前操作或作品验证。自评与学习习惯不直接定级。'),'追加到学生分析',{revision:K.view.revision,batch:s.batch,scope:s.scope}))
+}
+H.bpAppendEvidence=p=>{
+ const s=state()
+ if(K.view.revision!==p.revision||s.batch!==p.batch||s.scope!==p.scope)return K.fail('本班依据已更新，请重新选择。')
+ const items=selectedItems(s).filter((x,i)=>p['stat'+i]===true)
+ if(!items.length)return K.fail('请至少选择一条统计。')
+ const a=s.src.survey,reason=M.need(p.reason,340)
+ const text=[s.plan.outline.students.trim(),'《'+a.title+'》V'+a.version+' · '+a.submitted+'/'+a.total+' 人已交',...items.map(x=>x.summary),'教师判断　'+reason].filter(Boolean).join('\n')
+ if(text.length>2200)return K.fail('学生分析超过 2200 字，请少选几条或先精简原文。')
+ changed(s,()=>{s.plan.outline.students=text;s.tab='overall';s.anchor='students'},'#bp-students')
+}
+H.bpShift=()=>{
+ const s=state(),rows=s.plan.rows,r=itemOf(s)
+ if(s.stale)return H.bpBasis()
+ const picks=rows.map((x,i)=>[x.id,courseLabel(x,i)+' · 理论 '+x.theory+' / 实践 '+(x.hours-x.theory)])
+ show('本班调课',sub('适用 '+s.src.title+'。保持班级总学时、理论与实践总量不变。')+
+  form('bpShiftPreview',K.select('from','调出课次',picks,r.id)+K.select('destination','调入课次',picks,rows[(rows.indexOf(r)+1)%rows.length].id)+
+   pair(K.select('type','学时类型',[['practice','实践'],['theory','理论']],'practice'),input('amount','调整学时','1','number',2))+
+   K.area('reason','本班调整理由','',200,true),'预览两次课',{rev:K.view.revision,scope:s.scope}))
+}
+function shifted(p){
+ const s=state()
+ if(s.stale||s.conflict||K.view.revision!==p.rev||s.scope!==p.scope)throw Error('班级或依据有更新，请重新预览。')
+ return insights.moveHours(D,s.src,s.plan,{...p,to:p.destination})
+}
+H.bpShiftPreview=p=>{
+ const s=state(),plan=shifted(p),item=plan.moves.at(-1)
+ const before=D.total(s.plan),after=D.total(plan)
+ const change=id=>{
+  const r=s.plan.rows.find(x=>x.id===id),out=plan.rows.find(x=>x.id===id)
+  return row('第 '+r.week+' 周 · '+r.topic,r.hours+' → '+out.hours+' 学时 · '+D.minutesOf(s.plan,r)+' → '+D.minutesOf(plan,out)+' 分钟')
+ }
+ show('核对本班调整',para(s.src.title+' · '+item.reason)+change(p.from)+change(p.destination)+
+  row('总学时',before.hours+' → '+after.hours+'　理论 '+after.theory+' · 实践 '+after.practice)+
+  sub('同步配平两份单元的流程时长。已保存的课次草稿和已发布版本保持原样。保存本班设计后生效。')+
+  actions(B('取消','close',{},'soft')+B('采用本班调整','bpShiftApply',p,'primary')))
+}
+H.bpShiftApply=p=>{
+ const s=state(),plan=shifted(p)
+ changed(s,()=>{s.plan=plan;s.focus=p.destination;s.tab='schedule';s.step=0;s.open.add('moves')},'top')
+}
 H.bpMove=({dir})=>{
  const s=state(),rows=s.plan.rows,i=rows.indexOf(itemOf(s))
  if(!rows[i+dir])return
@@ -480,7 +538,7 @@ function validated(v,s,exporting=false){
 async function commit(prepare=false){
  const s=state(),v=K.view,plan=validated(v,s)
  const payload={scope:s.scope,rev:s.rev,batch:s.basis.batch,basis:s.basis,plan}
- if(prepare)Object.assign(payload,{unit:s.focus,planId:v.planId,confirm:true})
+ if(prepare)Object.assign(payload,{unit:s.focus,planId:v.planId,confirm:true,structured:!!K.prepTrial})
  if(s.saving)return
  s.saving=true
  try{
@@ -497,7 +555,7 @@ H.bpPreview=()=>{
  const lesson=D.toLesson(s.src,p,s.focus),r=itemOf(s),u=unitOf(s)
  if(!r.topic.trim()||!r.task.trim()||!r.outcome.trim()||!u.goal.trim()||!lesson.prompt||!lesson.task)return K.fail('请补齐主题、学习任务、成果、目标、问题与学生任务单。')
  if(u.flow.reduce((n,x)=>n+Number(x.minutes),0)!==lesson.minutes)return H.bpBalance()
- show('确认转入备课',para(lesson.lesson)+'<div class="bp-dialog">'+row('课次流程 · '+lesson.minutes+' 分钟',lesson.flow.join('\n'))+
+ show('确认转入备课',(K.studio?.transfer(v,s.focus,s.scope)||'')+para(lesson.lesson)+'<div class="bp-dialog">'+row('课次流程 · '+lesson.minutes+' 分钟',lesson.flow.join('\n'))+
   row('观察问题',lesson.prompt)+row('学生任务单',lesson.task)+
   row('引用资源',lesson.resourceIds.map(id=>v.resources.find(r=>r.id===id).title).join('、')||'暂未引用')+'</div>'+
   sub('将保存本次设计，并另建课次草稿。原草稿「'+v.draft.lesson+'」可在课次草稿中找回。教师活动、评价依据、学情分析保留在教师端。')+
@@ -581,9 +639,10 @@ H.bpResource=()=>{
 H.bpAsk=({kind})=>{
  const s=state(),raw=s.question.trim(),match=raw.match(/([0-9]{1,2})\s*周/)
  const action=kind||(match&&/排|计划|调整|生成/.test(raw)?'schedule':
-  /学情|调研|问卷|能力|习惯|学习模式/.test(raw)?'survey':/互评|小组/.test(raw)?'peer':
+  /调课|调出|调入/.test(raw)&&s.src.linked?'shift':/学情|调研|问卷|能力|习惯|学习模式/.test(raw)?'survey':/互评|小组/.test(raw)?'peer':
   /检查|核对|冲突|缺|纠错/.test(raw)?'check':/配平|时间|分配|分钟/.test(raw)?'balance':
   /资源|资料|引用/.test(raw)?'resource':/目标/.test(raw)?'goal':'')
+ if(action==='shift')return H.bpShift()
  if(action==='survey')return s.tab==='unit'?H.bpGuide():H.bpFindings()
  if(action==='schedule')return H.bpReset({count:+match[1]})
  if(action==='check')return show('设计检查',checklist(K.view,s)+sub('仅核对时间、授权和填写缺口。教学内容和方法请自行确认。'))

@@ -1,0 +1,70 @@
+{
+  "integration": "dev",
+  "lines": [
+    {
+      "id": "A",
+      "title": "学情调研、分析与课程设计",
+      "issue": 19,
+      "branch": "codex/19-course-design",
+      "port": 8801,
+      "scope": [
+        "examples/kickoff/questionnaire.js",
+        "examples/kickoff/questionnaire.test.cjs",
+        "examples/kickoff/forms-ui.js",
+        "examples/kickoff/forms.css",
+        "examples/kickoff/survey-chat.js",
+        "examples/kickoff/agent/survey.cjs",
+        "examples/kickoff/agent/survey-convert.cjs",
+        "examples/kickoff/agent/survey-tasks.cjs",
+        "examples/kickoff/insights.js",
+        "examples/kickoff/insights-ui.js",
+        "examples/kickoff/insights.test.cjs",
+        "examples/kickoff/blueprint.js",
+        "examples/kickoff/blueprint.test.cjs",
+        "examples/kickoff/design-ui.js",
+        "examples/kickoff/design-files.js",
+        "examples/kickoff/design.css",
+        "examples/kickoff/course-design/"
+      ]
+    },
+    {
+      "id": "B",
+      "title": "智能备课与教学流程",
+      "issue": 20,
+      "branch": "teacher",
+      "port": 8802,
+      "scope": [
+        "examples/kickoff/studio-core.js",
+        "examples/kickoff/studio-editor.js",
+        "examples/kickoff/studio-example.js",
+        "examples/kickoff/studio-jobs.js",
+        "examples/kickoff/studio-room.js",
+        "examples/kickoff/studio-ui.js",
+        "examples/kickoff/studio.css",
+        "examples/kickoff/studio.test.cjs",
+        "examples/kickoff/lesson-flow.js",
+        "examples/kickoff/lesson-flow.test.cjs",
+        "examples/kickoff/lesson-ui.js",
+        "examples/kickoff/lesson.css",
+        "examples/kickoff/teach-assist.js",
+        "examples/kickoff/teach-assist.test.cjs",
+        "examples/kickoff/agent/prepare.cjs",
+        "examples/kickoff/smart-prep/"
+      ]
+    },
+    {
+      "id": "C",
+      "title": "教务、班级与学生管理",
+      "issue": 21,
+      "branch": "codex/21-class-admin",
+      "port": 8803,
+      "scope": [
+        "examples/kickoff/registrar.js",
+        "examples/kickoff/registrar.test.cjs",
+        "examples/kickoff/roster-ui.js",
+        "examples/kickoff/roster.css",
+        "examples/kickoff/class-admin/"
+      ]
+    }
+  ]
+}
