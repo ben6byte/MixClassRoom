@@ -1,8 +1,12 @@
 # 弥帧上课 · 教学工作台
 
-**[下载单文件试用版](https://github.com/ben6byte/MixClassRoom/raw/refs/heads/main/examples/kickoff/MixClassRoom.html)**　·　[成员试用步骤和反馈模板](members/README.md)　·　[完整项目 ZIP](https://github.com/ben6byte/MixClassRoom/archive/refs/heads/main.zip)　·　[课程设计 #10](https://github.com/ben6byte/MixClassRoom/issues/10)　·　[操作清单](COURSE-DESIGN.md)
+**[当前分支的 MixClassRoom.html](MixClassRoom.html)**　·　[成员试用步骤和反馈模板](members/README.md)　·　[课程设计 #10](https://github.com/ben6byte/MixClassRoom/issues/10)　·　[操作清单](COURSE-DESIGN.md)
 
-## 在线联测
+在 GitHub 先选中本阶段的测试分支。打开上方文件页并点「Download raw file」，在本机双击下载的 HTML。只需模拟身份，详见下方[从首页开始](#从首页开始)。每次收到复测通知，请重新核对分支与提交号，下载最新文件。
+
+## 在线联测 · 已部署版本
+
+下面的入口使用独立的云站数据。测试分支在合并和部署前，请在本机核对新改动。
 
 **[打开师生登录页](https://47.98.34.27/)**　·　[问卷操作、身份与技术说明](members/pilot/README.md)
 
@@ -27,7 +31,7 @@
 
 ![教师启动首页，左侧可进入图谱、标准、知识库和学情调研，右上方可新建课程](home.png)
 
-**双击后空白或无法保存时**，下载上方「完整项目 ZIP」并完整解压。可先双击 `examples/kickoff/index.html`，保留文件夹结构。也可以在包含 `examples` 的目录打开终端，使用 Node.js 24 运行下面的命令。无需安装其他依赖。
+**双击后空白或无法保存时**，回到仓库首页，选中同一分支，点「Code → Download ZIP」并完整解压。可先双击 `examples/kickoff/index.html`，保留文件夹结构。也可以在包含 `examples` 的目录打开终端，使用 Node.js 24 运行下面的命令。无需安装其他依赖。
 
 ```sh
 node examples/kickoff/portable.cjs --serve
@@ -90,10 +94,10 @@ GitHub 只展示源码和说明。启动预览后从 [一体化工作台](http:/
 
 ## 开发者从仓库启动
 
-在电脑终端运行，使用 Git、Python 3.9+ 和 Node.js 24。使用有权访问本仓库的个人账号。
+在电脑终端运行，使用 Git、Python 3.9+ 和 Node.js 24。用自己的仓库账号，将 `<本轮分支名>` 整段替换为草稿 PR 的来源分支。核对稳定版时才填写 `main`。
 
 ```sh
-git clone --branch main --single-branch https://github.com/ben6byte/MixClassRoom.git MixClassRoom-v1
+git clone --branch "<本轮分支名>" --single-branch https://github.com/ben6byte/MixClassRoom.git MixClassRoom-v1
 cd MixClassRoom-v1
 node --test examples/kickoff/*.test.cjs examples/kickoff/members/*.test.mjs
 python3 tools/preview.py
